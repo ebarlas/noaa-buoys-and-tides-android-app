@@ -9,9 +9,9 @@ import java.util.List;
 
 import barlas.noaa.buoy.Buoy;
 import barlas.noaa.buoy.BuoyObservation;
-import barlas.noaa.buoy.client.BuoyObservationClient;
+import barlas.noaa.buoy.client.BuoyClient;
 
-public class HttpBuoyObservationClient implements BuoyObservationClient {
+public class HttpBuoyClient implements BuoyClient {
 
     /**
      * Sample: http://www.ndbc.noaa.gov/data/5day2/46013_5day.txt
@@ -23,9 +23,9 @@ public class HttpBuoyObservationClient implements BuoyObservationClient {
      */
     private static final String FORTY_FIVE_DAY_URL_FORMAT = "http://www.ndbc.noaa.gov/data/realtime2/%s.txt";
 
-    private static int TIMEOUT_CONNECT = 15000;
-    private static int TIMEOUT_READ = 30000;
-    private static String METHOD_GET = "GET";
+    private static final int TIMEOUT_CONNECT = 15000;
+    private static final int TIMEOUT_READ = 30000;
+    private static final String METHOD_GET = "GET";
 
     @Override
     public @NonNull List<BuoyObservation> getFiveDay(@NonNull Buoy buoy) throws IOException {

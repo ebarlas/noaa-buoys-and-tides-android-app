@@ -11,7 +11,7 @@ import barlas.noaa.buoy.BuoyObservation;
 /**
  * Query interface for obtaining a {@link BuoyObservation} given a {@link Buoy}.
  */
-public interface BuoyObservationClient {
+public interface BuoyClient {
 
     /**
      * Query observations for a buoy over the last five days.
