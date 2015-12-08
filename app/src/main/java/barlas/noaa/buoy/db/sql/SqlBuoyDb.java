@@ -5,11 +5,15 @@ import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.support.annotation.NonNull;
 import android.support.annotation.Nullable;
+import android.support.annotation.Size;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 import barlas.noaa.buoy.Buoy;
+import barlas.noaa.buoy.BuoyCallback;
 import barlas.noaa.buoy.BuoyObservation;
 import barlas.noaa.buoy.db.BuoyDb;
 
@@ -17,8 +21,14 @@ public class SqlBuoyDb implements BuoyDb {
 
     private final SqlBuoyDbHelper dbHelper;
 
+    /**
+     * Single-thread executor service, for servicing async query methods.
+     */
+    private final ExecutorService executor;
+
     public SqlBuoyDb(SqlBuoyDbHelper dbHelper) {
         this.dbHelper = dbHelper;
+        executor = Executors.newSingleThreadExecutor();
     }
 
     @Override
@@ -59,13 +69,31 @@ public class SqlBuoyDb implements BuoyDb {
     }
 
     @Override
-    public @NonNull List<BuoyObservation> getMostRecent(@NonNull Buoy buoy, int count) {
+    public @NonNull List<BuoyObservation> getMostRecent(@NonNull Buoy buoy, @Size(min = 1) int count) {
         return get("buoy = ?", new String[] {buoy.getId()}, ""+count);
     }
 
     @Override
     public @NonNull List<BuoyObservation> getSince(@NonNull Buoy buoy, long time) {
         return get("buoy = ? and time > ?", new String[] {buoy.getId(), ""+time}, null);
+    }
+
+    @Override
+    public void getSince(@NonNull final Buoy buoy, final long time, @NonNull final BuoyCallback callback) {
+        executor.execute(new Runnable() {
+            public void run() {
+                callback.accept(buoy, getSince(buoy, time));
+            }
+        });
+    }
+
+    @Override
+    public void getMostRecent(@NonNull final Buoy buoy, @Size(min = 1) final int count, @NonNull final BuoyCallback callback) {
+        executor.execute(new Runnable() {
+            public void run() {
+                callback.accept(buoy, getMostRecent(buoy, count));
+            }
+        });
     }
 
     private List<BuoyObservation> get(String selection, String[] selectionArgs, String limit) {
