@@ -28,22 +28,25 @@ public interface BuoyDb {
      * Get most recent {@link BuoyObservation} for {@link Buoy}
      * This method may be time-consuming, it should be called from a {@link WorkerThread}.
      */
+    @Nullable
     @WorkerThread
-    @Nullable BuoyObservation getMostRecent(@NonNull Buoy buoy);
+    BuoyObservation getMostRecent(@NonNull Buoy buoy);
 
     /**
      * Get {@link List} of most recent {@link BuoyObservation} for {@link Buoy}
      * This method may be time-consuming, it should be called from a {@link WorkerThread}.
      */
+    @NonNull
     @WorkerThread
-    @NonNull List<BuoyObservation> getMostRecent(@NonNull Buoy buoy, @Size(min = 1) int count);
+    List<BuoyObservation> getMostRecent(@NonNull Buoy buoy, @Size(min = 1) int count);
 
     /**
      * Get {@link List} of all {@link BuoyObservation} since target epoch time.
      * This method may be time-consuming, it should be called from a {@link WorkerThread}.
      */
+    @NonNull
     @WorkerThread
-    @NonNull List<BuoyObservation> getSince(@NonNull Buoy buoy, long time);
+    List<BuoyObservation> getSince(@NonNull Buoy buoy, long time);
 
     /**
      * Get {@link List} of most recent {@link BuoyObservation} for {@link Buoy}

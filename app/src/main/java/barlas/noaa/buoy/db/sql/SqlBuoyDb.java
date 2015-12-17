@@ -37,7 +37,7 @@ public class SqlBuoyDb implements BuoyDb {
 
         db.beginTransaction();
         try {
-            db.delete("buoyobservations", "buoy = ?", new String[] {buoy.getId()});
+            db.delete("buoyobservations", "buoy = ?", new String[]{buoy.getId()});
 
             for (BuoyObservation observation : observations) {
                 ContentValues values = new ContentValues();
@@ -63,19 +63,22 @@ public class SqlBuoyDb implements BuoyDb {
     }
 
     @Override
-    public @Nullable BuoyObservation getMostRecent(@NonNull Buoy buoy) {
+    @Nullable
+    public BuoyObservation getMostRecent(@NonNull Buoy buoy) {
         List<BuoyObservation> list = getMostRecent(buoy, 1);
         return list.isEmpty() ? null : list.get(0);
     }
 
     @Override
-    public @NonNull List<BuoyObservation> getMostRecent(@NonNull Buoy buoy, @Size(min = 1) int count) {
-        return get("buoy = ?", new String[] {buoy.getId()}, ""+count);
+    @NonNull
+    public List<BuoyObservation> getMostRecent(@NonNull Buoy buoy, @Size(min = 1) int count) {
+        return get("buoy = ?", new String[]{buoy.getId()}, "" + count);
     }
 
     @Override
-    public @NonNull List<BuoyObservation> getSince(@NonNull Buoy buoy, long time) {
-        return get("buoy = ? and time > ?", new String[] {buoy.getId(), ""+time}, null);
+    @NonNull
+    public List<BuoyObservation> getSince(@NonNull Buoy buoy, long time) {
+        return get("buoy = ? and time > ?", new String[]{buoy.getId(), "" + time}, null);
     }
 
     @Override
@@ -112,15 +115,15 @@ public class SqlBuoyDb implements BuoyDb {
                 "watertemperature"
         };
 
-        Cursor cursor = db.query ("buoyobservations", projection, selection, selectionArgs, null, null, "time desc", limit);
+        Cursor cursor = db.query("buoyobservations", projection, selection, selectionArgs, null, null, "time desc", limit);
 
         List<BuoyObservation> list = new ArrayList<>();
 
-        if(cursor.moveToFirst()) {
+        if (cursor.moveToFirst()) {
             list.add(assemble(cursor));
         }
 
-        while(cursor.moveToNext()) {
+        while (cursor.moveToNext()) {
             list.add(assemble(cursor));
         }
 
