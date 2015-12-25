@@ -22,6 +22,7 @@ import barlas.noaa.buoy.client.BuoyClient;
 import barlas.noaa.buoy.db.BuoyDb;
 import barlas.noaa.buoy.repository.BuoyRepository;
 import barlas.noaa.buoy.repository.memory.InMemoryBuoyRepository;
+import barlas.noaa.logger.Logger;
 
 public class BuoyTaskImplTest extends AndroidTestCase {
 
@@ -37,7 +38,7 @@ public class BuoyTaskImplTest extends AndroidTestCase {
         TestBuoyClient client = new TestBuoyClient(map);
         TestBuoyCallback callback = new TestBuoyCallback();
 
-        BuoyTaskImpl task = new BuoyTaskImpl(getContext(), repository, db, client);
+        BuoyTaskImpl task = new BuoyTaskImpl(getContext(), new TestLogger(), repository, db, client);
         task.register(callback);
 
         task.disable(bodegaBay);
@@ -111,6 +112,22 @@ public class BuoyTaskImplTest extends AndroidTestCase {
             this.buoy = buoy;
             this.observations = observations;
         }
+    }
+
+    static class TestLogger implements Logger {
+        @Override
+        public void debug(@NonNull String message) {}
+        @Override
+        public void info(@NonNull String message) {}
+        @Override
+        public void warn(@NonNull String message) {}
+        @Override
+        public void error(@NonNull String message) {}
+        @Override
+        public void error(@NonNull String message, @NonNull Throwable t) {}
+        @NonNull
+        @Override
+        public List<String> logs() { return null; }
     }
 
 }

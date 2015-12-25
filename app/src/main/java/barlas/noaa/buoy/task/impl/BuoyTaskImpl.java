@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
 import barlas.noaa.buoy.Buoy;
@@ -19,6 +20,7 @@ import barlas.noaa.buoy.db.BuoyDb;
 import barlas.noaa.buoy.task.BuoyObservable;
 import barlas.noaa.buoy.task.BuoyTask;
 import barlas.noaa.buoy.repository.BuoyRepository;
+import barlas.noaa.logger.Logger;
 
 public class BuoyTaskImpl implements BuoyTask, BuoyObservable, Runnable {
 
@@ -47,6 +49,7 @@ public class BuoyTaskImpl implements BuoyTask, BuoyObservable, Runnable {
      */
     private final Context context;
 
+    private final Logger logger;
     private final BuoyRepository repository;
     private final BuoyDb db;
     private final BuoyClient client;
@@ -58,8 +61,9 @@ public class BuoyTaskImpl implements BuoyTask, BuoyObservable, Runnable {
 
     private final List<BuoyCallback> callbacks;
 
-    public BuoyTaskImpl(Context context, BuoyRepository repository, BuoyDb db, BuoyClient client) {
+    public BuoyTaskImpl(Context context, Logger logger, BuoyRepository repository, BuoyDb db, BuoyClient client) {
         this.context = context;
+        this.logger = logger;
         this.repository = repository;
         this.db = db;
         this.client = client;
@@ -104,40 +108,50 @@ public class BuoyTaskImpl implements BuoyTask, BuoyObservable, Runnable {
     }
 
     @Override
-    public void start() {
-        executor.execute(this);
+    public Future<?> start() {
+        return executor.submit(this);
     }
 
     @Override
     public void run() {
         try {
-            for (Buoy buoy : repository.getBuoys()) {
+            List<Buoy> buoys = repository.getBuoys();
+            logger.info("starting buoy task for " + buoys);
+
+            for (Buoy buoy : buoys) {
                 update(buoy);
             }
-        } catch (IOException e) {
-            // log...
+
+            logger.info("completed buoy task");
+        } catch (Exception e) {
+            logger.error("error occurred executing buoy task", e);
         }
     }
 
     private void update(Buoy buoy) throws IOException {
         // verify data-collection enabled for buoy
         if (!enabled(buoy)) {
+            logger.info("data collection disabled for " + buoy);
             return;
         }
 
         // verify that most recent observation is sufficiently old
         BuoyObservation mostRecent = db.getMostRecent(buoy);
         if (mostRecent != null && System.currentTimeMillis() - mostRecent.getTime() < OBSERVATION_INTERVAL) {
+            logger.info("most recent observation for " + buoy + " is not sufficiently old");
             return;
         }
 
         // verify sufficient time has elapsed since last data-collection
         if (!ready(buoy)) {
+            logger.info("insufficient time since previous collection for " + buoy);
             return;
         }
 
         // notify observers about new data
         List<BuoyObservation> observations = client.getFortyFiveDay(buoy);
+        logger.info("downloaded " + observations.size() + " observations for " + buoy);
+
         if (mostRecent == null || mostRecent.getTime() != observations.get(0).getTime()) {
             for (BuoyCallback callback : callbacks) {
                 callback.accept(buoy, observations);

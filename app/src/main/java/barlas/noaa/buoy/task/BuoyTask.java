@@ -2,6 +2,8 @@ package barlas.noaa.buoy.task;
 
 import android.support.annotation.NonNull;
 
+import java.util.concurrent.Future;
+
 import barlas.noaa.buoy.Buoy;
 
 /**
@@ -22,6 +24,6 @@ public interface BuoyTask {
     /**
      * Start data-collection task.
      */
-    void start();
+    Future<?> start();
 
 }
