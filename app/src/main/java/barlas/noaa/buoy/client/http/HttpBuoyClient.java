@@ -7,7 +7,6 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.List;
 
-import barlas.noaa.buoy.Buoy;
 import barlas.noaa.buoy.BuoyObservation;
 import barlas.noaa.buoy.client.BuoyClient;
 
@@ -28,13 +27,13 @@ public class HttpBuoyClient implements BuoyClient {
     private static final String METHOD_GET = "GET";
 
     @Override
-    public @NonNull List<BuoyObservation> getFiveDay(@NonNull Buoy buoy) throws IOException {
-        return getMeteorologicalData(String.format(FIVE_DAY_URL_FORMAT, buoy.getId()));
+    public @NonNull List<BuoyObservation> getFiveDay(@NonNull String buoyId) throws IOException {
+        return getMeteorologicalData(String.format(FIVE_DAY_URL_FORMAT, buoyId));
     }
 
     @Override
-    public @NonNull List<BuoyObservation> getFortyFiveDay(@NonNull Buoy buoy) throws IOException {
-        return getMeteorologicalData(String.format(FORTY_FIVE_DAY_URL_FORMAT, buoy.getId()));
+    public @NonNull List<BuoyObservation> getFortyFiveDay(@NonNull String buoyId) throws IOException {
+        return getMeteorologicalData(String.format(FORTY_FIVE_DAY_URL_FORMAT, buoyId));
     }
 
     private static List<BuoyObservation> getMeteorologicalData(String url) throws IOException {

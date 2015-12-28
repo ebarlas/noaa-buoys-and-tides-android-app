@@ -10,16 +10,26 @@ import android.view.Menu;
 import android.view.MenuItem;
 import android.widget.TextView;
 
-import java.util.List;
+import java.util.Collections;
 import java.util.concurrent.TimeUnit;
 
 import barlas.noaa.R;
-import barlas.noaa.android.application.RegistryApplication;
-import barlas.noaa.android.registry.Registry;
 import barlas.noaa.buoy.Buoy;
-import barlas.noaa.buoy.repository.BuoyRepository;
+import barlas.noaa.buoy.BuoyConfiguration;
+import barlas.noaa.buoy.BuoyExpression;
+import barlas.noaa.buoy.BuoyFunction;
+import barlas.noaa.buoy.BuoyFunctionOperand;
+import barlas.noaa.buoy.BuoyLiteralOperand;
+import barlas.noaa.buoy.BuoyMetric;
+import barlas.noaa.buoy.BuoyOperator;
+import barlas.noaa.buoy.Buoys;
+import barlas.noaa.buoy.db.AsyncBuoyDb;
+import barlas.noaa.buoy.db.BuoyDbLocator;
 import barlas.noaa.buoy.task.BuoyTask;
+import barlas.noaa.buoy.task.BuoyTaskLocator;
+import barlas.noaa.function.Callback;
 import barlas.noaa.logger.Logger;
+import barlas.noaa.logger.LoggerLocator;
 
 public class TestActivity extends ActionBarActivity {
 
@@ -37,20 +47,59 @@ public class TestActivity extends ActionBarActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_test);
 
-        RegistryApplication application = (RegistryApplication) getApplication();
-        Registry registry = application.registry();
-        Logger logger = registry.getLogger();
+        final Logger logger = ((LoggerLocator) getApplication()).logger();
         logger.info("TestActivity onCreate");
 
-        BuoyRepository buoyRepository = registry.getBuoyRepository();
-        List<Buoy> buoys = buoyRepository.getBuoys();
+        final AsyncBuoyDb buoyDb = ((BuoyDbLocator) getApplication()).asyncBuoyDb();
+        final BuoyTask buoyTask = ((BuoyTaskLocator) getApplication()).buoyTask();
 
-        BuoyTask buoyTask = registry.getBuoyTask();
-        for (Buoy buoy : buoys) {
-            buoyTask.enable(buoy);
-        }
+        final Buoy buoy = Buoys.getBuoys().get(0);
 
-        buoyTask.start();
+        final BuoyExpression expression = new BuoyExpression(
+                BuoyOperator.GREATER_THAN,
+                new BuoyFunctionOperand(BuoyMetric.WAVE_HEIGHT, BuoyFunction.AVERAGE, 3, 0),
+                new BuoyLiteralOperand(1.0));
+
+        Callback<Void> callback = new Callback<Void>() {
+            @Override
+            public void onSuccess(Void aVoid) {
+                buoyTask.start();
+                logger.info("rule created!");
+            }
+
+            @Override
+            public void onError(Throwable t) {
+                logger.error("error occurred updating configuration", t);
+            }
+        };
+
+        final Callback<Void> updateCallback = new Callback<Void>() {
+            @Override
+            public void onSuccess(Void aVoid) {
+                logger.info("rule updated!");
+            }
+
+            @Override
+            public void onError(Throwable t) {
+                logger.error("unexpected error occurred updating rule", t);
+            }
+        };
+
+        Callback<Long> createCallback = new Callback<Long>() {
+            @Override
+            public void onSuccess(Long ruleId) {
+                buoyDb.updateRule(ruleId, Collections.singleton(buoy.getId()), updateCallback);
+                buoyDb.updateRule(ruleId, Collections.singletonList(expression), updateCallback);
+            }
+
+            @Override
+            public void onError(Throwable t) {
+                logger.info("rule already exists!");
+            }
+        };
+
+        buoyDb.updateConfiguration(new BuoyConfiguration(buoy.getId(), true), callback);
+        buoyDb.createRule("test", createCallback);
 
         TextView textView = (TextView) findViewById(R.id.text);
         textView.setText(TextUtils.join("\n", logger.logs()));

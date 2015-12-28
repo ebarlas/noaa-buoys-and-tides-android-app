@@ -5,29 +5,23 @@ import android.content.SharedPreferences;
 import android.support.annotation.NonNull;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
 import barlas.noaa.buoy.Buoy;
-import barlas.noaa.buoy.BuoyCallback;
+import barlas.noaa.buoy.BuoyConfiguration;
 import barlas.noaa.buoy.BuoyObservation;
+import barlas.noaa.buoy.BuoyRule;
 import barlas.noaa.buoy.client.BuoyClient;
 import barlas.noaa.buoy.db.BuoyDb;
-import barlas.noaa.buoy.task.BuoyObservable;
 import barlas.noaa.buoy.task.BuoyTask;
-import barlas.noaa.buoy.repository.BuoyRepository;
 import barlas.noaa.logger.Logger;
 
-public class BuoyTaskImpl implements BuoyTask, BuoyObservable, Runnable {
-
-    /**
-     * Preference bundle name for buoy enabled status.
-     */
-    private static final String PREFERENCES_ENABLED = "barlas.noaa.BuoyTaskEnabled";
+public class BuoyTaskImpl implements BuoyTask, Runnable {
 
     /**
      * Preference bundle name for buoy collection time.
@@ -47,64 +41,28 @@ public class BuoyTaskImpl implements BuoyTask, BuoyObservable, Runnable {
     /**
      * Context for accessing {@link SharedPreferences}.
      */
+    @NonNull
     private final Context context;
 
+    @NonNull
     private final Logger logger;
-    private final BuoyRepository repository;
+    @NonNull
     private final BuoyDb db;
+    @NonNull
     private final BuoyClient client;
 
     /**
      * Single-thread executor service, for servicing async query methods.
      */
+    @NonNull
     private final ExecutorService executor;
 
-    private final List<BuoyCallback> callbacks;
-
-    public BuoyTaskImpl(Context context, Logger logger, BuoyRepository repository, BuoyDb db, BuoyClient client) {
+    public BuoyTaskImpl(@NonNull Context context, @NonNull Logger logger, @NonNull BuoyDb db, @NonNull BuoyClient client) {
         this.context = context;
         this.logger = logger;
-        this.repository = repository;
         this.db = db;
         this.client = client;
-        executor = Executors.newSingleThreadExecutor();
-        callbacks = new CopyOnWriteArrayList<>();
-    }
-
-    @Override
-    public void register(@NonNull BuoyCallback callback) {
-        callbacks.add(callback);
-    }
-
-    @Override
-    public void unregister(@NonNull BuoyCallback callback) {
-        callbacks.remove(callback);
-    }
-
-    @Override
-    public void enable(@NonNull Buoy buoy) {
-        SharedPreferences.Editor editor = editor(PREFERENCES_ENABLED);
-        editor.putBoolean(buoy.getId(), true);
-        editor.apply();
-    }
-
-    @Override
-    public void disable(@NonNull Buoy buoy) {
-        SharedPreferences.Editor editor = editor(PREFERENCES_ENABLED);
-        editor.remove(buoy.getId());
-        editor.apply();
-    }
-
-    private boolean enabled(Buoy buoy) {
-        return preferences(PREFERENCES_ENABLED).getBoolean(buoy.getId(), false);
-    }
-
-    private SharedPreferences.Editor editor(String name) {
-        return preferences(name).edit();
-    }
-
-    private SharedPreferences preferences(String name) {
-        return context.getSharedPreferences(name, Context.MODE_PRIVATE);
+        this.executor = Executors.newSingleThreadExecutor();
     }
 
     @Override
@@ -115,11 +73,13 @@ public class BuoyTaskImpl implements BuoyTask, BuoyObservable, Runnable {
     @Override
     public void run() {
         try {
-            List<Buoy> buoys = repository.getBuoys();
-            logger.info("starting buoy task for " + buoys);
+            logger.info("starting buoy task");
 
-            for (Buoy buoy : buoys) {
-                update(buoy);
+            List<BuoyRule> rules = db.getRules(true);
+            List<BuoyConfiguration> buoys = db.getConfigurations(true);
+
+            for (BuoyConfiguration buoy : buoys) {
+                update(buoy.getId(), filterRules(rules, buoy.getId()));
             }
 
             logger.info("completed buoy task");
@@ -128,49 +88,59 @@ public class BuoyTaskImpl implements BuoyTask, BuoyObservable, Runnable {
         }
     }
 
-    private void update(Buoy buoy) throws IOException {
-        // verify data-collection enabled for buoy
-        if (!enabled(buoy)) {
-            logger.info("data collection disabled for " + buoy);
-            return;
+    private static List<BuoyRule> filterRules(List<BuoyRule> rules, String buoyId) {
+        List<BuoyRule> filtered = new ArrayList<>();
+        for (BuoyRule rule : rules) {
+            if (rule.getBuoyIds().contains(buoyId)){
+                filtered.add(rule);
+            }
         }
+        return filtered;
+    }
 
+    private void update(String buoyId, List<BuoyRule> rules) throws IOException {
         // verify that most recent observation is sufficiently old
-        BuoyObservation mostRecent = db.getMostRecent(buoy);
+        BuoyObservation mostRecent = db.getObservation(buoyId);
         if (mostRecent != null && System.currentTimeMillis() - mostRecent.getTime() < OBSERVATION_INTERVAL) {
-            logger.info("most recent observation for " + buoy + " is not sufficiently old");
+            logger.info("most recent observation for " + buoyId + " is not sufficiently old");
             return;
         }
 
         // verify sufficient time has elapsed since last data-collection
-        if (!ready(buoy)) {
-            logger.info("insufficient time since previous collection for " + buoy);
+        if (!ready(buoyId)) {
+            logger.info("insufficient time since previous collection for " + buoyId);
             return;
         }
 
-        // notify observers about new data
-        List<BuoyObservation> observations = client.getFortyFiveDay(buoy);
-        logger.info("downloaded " + observations.size() + " observations for " + buoy);
+        // download buoy observations
+        List<BuoyObservation> observations = client.getFortyFiveDay(buoyId);
+        logger.info("downloaded " + observations.size() + " observations for " + buoyId);
 
-        if (mostRecent == null || mostRecent.getTime() != observations.get(0).getTime()) {
-            for (BuoyCallback callback : callbacks) {
-                callback.accept(buoy, observations);
-            }
+        // no change in observation data
+        if (mostRecent != null && mostRecent.getTime() == observations.get(0).getTime()) {
+            return;
         }
 
         // replace data set for buoy
-        db.set(buoy, observations);
+        db.setObservations(buoyId, observations);
+        logger.info("stored observations for " + buoyId);
+
+        for (BuoyRule rule : rules) {
+            if (rule.evaluate(observations)) {
+                logger.info("rule " + rule.getName() + " evaluated to true");
+            }
+        }
     }
 
-    private boolean ready(Buoy buoy) {
-        SharedPreferences preferences = preferences(PREFERENCES_TIME);
-        long time = preferences.getLong(buoy.getId(), 0);
+    private boolean ready(String buoyId) {
+        SharedPreferences preferences = context.getSharedPreferences(PREFERENCES_TIME, Context.MODE_PRIVATE);
+        long time = preferences.getLong(buoyId, 0);
         long now = System.currentTimeMillis();
         long elapsed = now - time;
 
         if (elapsed >= MIN_COLLECTION_PERIOD) {
             SharedPreferences.Editor editor = preferences.edit();
-            editor.putLong(buoy.getId(), now);
+            editor.putLong(buoyId, now);
             editor.apply();
             return true;
         }

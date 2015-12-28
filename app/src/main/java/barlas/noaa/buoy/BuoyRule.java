@@ -1,0 +1,54 @@
+package barlas.noaa.buoy;
+
+import android.support.annotation.NonNull;
+
+import java.util.List;
+import java.util.Set;
+
+public class BuoyRule {
+
+    @NonNull
+    private final String name;
+    @NonNull
+    private final List<BuoyExpression> expressions;
+    @NonNull
+    private final Set<String> buoyIds;
+    private final boolean enabled;
+
+    public BuoyRule(@NonNull String name, @NonNull List<BuoyExpression> expressions, @NonNull Set<String> buoyIds, boolean enabled) {
+        this.name = name;
+        this.expressions = expressions;
+        this.buoyIds = buoyIds;
+        this.enabled = enabled;
+    }
+
+    @NonNull
+    public String getName() {
+        return name;
+    }
+
+    @NonNull
+    public List<BuoyExpression> getExpressions() {
+        return expressions;
+    }
+
+    @NonNull
+    public Set<String> getBuoyIds() {
+        return buoyIds;
+    }
+
+    public boolean isEnabled() {
+        return enabled;
+    }
+
+    public boolean evaluate(@NonNull List<BuoyObservation> observations) {
+        for (BuoyExpression expression : expressions) {
+            if (!expression.evaluate(observations)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+}

@@ -2,58 +2,390 @@ package barlas.noaa.buoy.db.sql;
 
 import android.content.ContentValues;
 import android.database.Cursor;
+import android.database.sqlite.SQLiteConstraintException;
 import android.database.sqlite.SQLiteDatabase;
 import android.support.annotation.NonNull;
 import android.support.annotation.Nullable;
-import android.support.annotation.Size;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.Map;
+import java.util.Set;
 
-import barlas.noaa.buoy.Buoy;
-import barlas.noaa.buoy.BuoyCallback;
+import barlas.noaa.buoy.BuoyConfiguration;
+import barlas.noaa.buoy.BuoyExpression;
+import barlas.noaa.buoy.BuoyFunction;
+import barlas.noaa.buoy.BuoyFunctionOperand;
+import barlas.noaa.buoy.BuoyLiteralOperand;
+import barlas.noaa.buoy.BuoyMetric;
 import barlas.noaa.buoy.BuoyObservation;
+import barlas.noaa.buoy.BuoyOperand;
+import barlas.noaa.buoy.BuoyOperator;
+import barlas.noaa.buoy.BuoyRule;
 import barlas.noaa.buoy.db.BuoyDb;
+import barlas.noaa.buoy.db.InvalidBuoyIdException;
+import barlas.noaa.buoy.db.DuplicateRuleNameException;
+import barlas.noaa.buoy.db.InvalidRuleIdException;
 
 public class SqlBuoyDb implements BuoyDb {
 
+    private static final String TABLE_BUOYS = "buoys";
+    private static final String TABLE_RULES = "buoyrules";
+    private static final String TABLE_MEMBERS = "buoyrulemembers";
+    private static final String TABLE_EXPRESSIONS = "buoyexpressions";
+    private static final String TABLE_OBSERVATIONS = "buoyobservations";
+
+    private static final String CONFIG_ID = "id";
+    private static final String CONFIG_ENABLED = "enabled";
+
+    private static final String RULE_ID = "id";
+    private static final String RULE_NAME = "name";
+    private static final String RULE_ENABLED = "enabled";
+
+    private static final String MEMBER_RULEID = "ruleid";
+    private static final String MEMBER_BUOYID = "buoyid";
+
+    private static final String EXPRESSION_RULEID = "ruleid";
+    private static final String EXPRESSION_OPERATOR = "operator";
+    private static final String EXPRESSION_LEFTMETRIC = "leftmetric";
+    private static final String EXPRESSION_LEFTFUNCTION = "leftfunction";
+    private static final String EXPRESSION_LEFTFROM = "leftfrom";
+    private static final String EXPRESSION_LEFTTO = "leftto";
+    private static final String EXPRESSION_LEFTLITERAL = "leftliteral";
+    private static final String EXPRESSION_RIGHTMETRIC = "rightmetric";
+    private static final String EXPRESSION_RIGHTFUNCTION = "rightfunction";
+    private static final String EXPRESSION_RIGHTFROM = "rightfrom";
+    private static final String EXPRESSION_RIGHTTO = "rightto";
+    private static final String EXPRESSION_RIGHTLITERAL = "rightliteral";
+
+    private static final String OBSERVATION_BUOYID = "buoyid";
+    private static final String OBSERVATION_TIME = "time";
+    private static final String OBSERVATION_WINDDIRECTION = "winddirection";
+    private static final String OBSERVATION_WINDSPEED = "windspeed";
+    private static final String OBSERVATION_WINDGUSTSPEED = "windgustspeed";
+    private static final String OBSERVATION_WAVEHEIGHT = "waveheight";
+    private static final String OBSERVATION_WAVEDIRECTION = "wavedirection";
+    private static final String OBSERVATION_DOMINANTPERIOD = "dominantperiod";
+    private static final String OBSERVATION_AVERAGEPERIOD = "averageperiod";
+    private static final String OBSERVATION_AIRTEMPERATURE = "airtemperature";
+    private static final String OBSERVATION_WATERTEMPERATURE = "watertemperature";
+
+    @NonNull
     private final SqlBuoyDbHelper dbHelper;
 
-    /**
-     * Single-thread executor service, for servicing async query methods.
-     */
-    private final ExecutorService executor;
-
-    public SqlBuoyDb(SqlBuoyDbHelper dbHelper) {
+    public SqlBuoyDb(@NonNull SqlBuoyDbHelper dbHelper) {
         this.dbHelper = dbHelper;
-        executor = Executors.newSingleThreadExecutor();
+    }
+
+    @NonNull
+    @Override
+    public List<BuoyConfiguration> getConfigurations() {
+        SQLiteDatabase db = dbHelper.getReadableDatabase();
+
+        String[] columns = {
+                CONFIG_ID,
+                CONFIG_ENABLED
+        };
+
+        Cursor cursor = db.query(TABLE_BUOYS, columns, null, null, null, null, null);
+
+        List<BuoyConfiguration> configurations = new ArrayList<>();
+        while (cursor.moveToNext()) {
+            configurations.add(assembleConfiguration(cursor));
+        }
+
+        return configurations;
+    }
+
+    @NonNull
+    @Override
+    public List<BuoyConfiguration> getConfigurations(boolean enabled) {
+        SQLiteDatabase db = dbHelper.getReadableDatabase();
+
+        String[] columns = {
+                CONFIG_ID,
+                CONFIG_ENABLED
+        };
+
+        Cursor cursor = db.query(TABLE_BUOYS, columns, CONFIG_ENABLED + " = ?", new String[]{"1"}, null, null, null);
+
+        List<BuoyConfiguration> configurations = new ArrayList<>();
+        while (cursor.moveToNext()) {
+            configurations.add(assembleConfiguration(cursor));
+        }
+
+        return configurations;
+    }
+
+    @NonNull
+    @Override
+    public BuoyConfiguration getConfiguration(@NonNull String buoyId) {
+        SQLiteDatabase db = dbHelper.getReadableDatabase();
+
+        String[] columns = {
+                CONFIG_ID,
+                CONFIG_ENABLED
+        };
+
+        Cursor cursor = db.query(TABLE_BUOYS, columns, CONFIG_ID + " = ?", new String[]{buoyId}, null, null, null);
+
+        if (!cursor.moveToFirst()) {
+            throw new InvalidBuoyIdException(buoyId);
+        }
+
+        return assembleConfiguration(cursor);
     }
 
     @Override
-    public void set(@NonNull Buoy buoy, @NonNull List<BuoyObservation> observations) {
+    public void updateConfiguration(@NonNull BuoyConfiguration configuration) {
+        SQLiteDatabase db = dbHelper.getWritableDatabase();
+        ContentValues values = new ContentValues();
+        values.put(CONFIG_ENABLED, configuration.isEnabled() ? 1 : 0);
+
+        int count = db.update(TABLE_BUOYS, values, CONFIG_ID + " = ?", new String[]{configuration.getId()});
+        if (count == 0) {
+            throw new InvalidBuoyIdException(configuration.getId());
+        }
+    }
+
+    @NonNull
+    @Override
+    public List<BuoyRule> getRules() {
+        SQLiteDatabase db = dbHelper.getReadableDatabase();
+
+        String[] columns = {
+                RULE_ID,
+                RULE_NAME,
+                RULE_ENABLED
+        };
+
+        Cursor cursor = db.query(TABLE_RULES, columns, null, null, null, null, null);
+
+        Map<Long, List<BuoyExpression>> expressions = getBuoyExpressions(db);
+        Map<Long, Set<String>> members = getBuoyRuleMembers(db);
+
+        List<BuoyRule> rules = new ArrayList<>();
+        while (cursor.moveToNext()) {
+            long ruleId = getLong(cursor, RULE_ID);
+            String name = getString(cursor, RULE_NAME);
+            boolean enabled = getInt(cursor, RULE_ENABLED) == 1;
+
+            List<BuoyExpression> list = expressions.get(ruleId);
+            if (list == null) {
+                list = new ArrayList<>();
+            }
+
+            Set<String> set = members.get(ruleId);
+            if (set == null) {
+                set = new HashSet<>();
+            }
+
+            rules.add(new BuoyRule(name, list, set, enabled));
+        }
+
+        return rules;
+    }
+
+    @NonNull
+    @Override
+    public List<BuoyRule> getRules(boolean enabled) {
+        SQLiteDatabase db = dbHelper.getReadableDatabase();
+
+        String[] columns = {
+                RULE_ID,
+                RULE_NAME
+        };
+
+        Cursor cursor = db.query(TABLE_RULES, columns, RULE_ENABLED + " = ?", new String[]{enabled ? "1" : "0"}, null, null, null);
+
+        Map<Long, List<BuoyExpression>> expressions = getBuoyExpressions(db);
+        Map<Long, Set<String>> members = getBuoyRuleMembers(db);
+
+        List<BuoyRule> rules = new ArrayList<>();
+        while (cursor.moveToNext()) {
+            long ruleId = getLong(cursor, RULE_ID);
+            String name = getString(cursor, RULE_NAME);
+
+            List<BuoyExpression> list = expressions.get(ruleId);
+            if (list == null) {
+                list = new ArrayList<>();
+            }
+
+            Set<String> set = members.get(ruleId);
+            if (set == null) {
+                set = new HashSet<>();
+            }
+
+            rules.add(new BuoyRule(name, list, set, enabled));
+        }
+
+        return rules;
+    }
+
+    @NonNull
+    @Override
+    public BuoyRule getRule(long ruleId) {
+        SQLiteDatabase db = dbHelper.getReadableDatabase();
+
+        String[] columns = {
+                RULE_NAME,
+                RULE_ENABLED
+        };
+
+        Cursor cursor = db.query(TABLE_RULES, columns, RULE_ID + " = ?", new String[]{Long.toString(ruleId)}, null, null, null);
+
+        if (!cursor.moveToFirst()) {
+            throw new InvalidRuleIdException(ruleId);
+        }
+
+        String name = getString(cursor, RULE_NAME);
+        boolean enabled = getInt(cursor, RULE_ENABLED) == 1;
+
+        return new BuoyRule(name, getBuoyExpressions(db, ruleId), getBuoyRuleMembers(db, ruleId), enabled);
+    }
+
+    @Override
+    public long createRule(@NonNull String name) {
+        SQLiteDatabase db = dbHelper.getWritableDatabase();
+        ContentValues values = new ContentValues();
+        values.put(RULE_NAME, name);
+        values.put(RULE_ENABLED, 1);
+
+        try {
+            return db.insertOrThrow(TABLE_RULES, null, values);
+        } catch (SQLiteConstraintException e) {
+            throw new DuplicateRuleNameException(name);
+        }
+    }
+
+    @Override
+    public void updateRule(long ruleId, @NonNull String name) {
+        SQLiteDatabase db = dbHelper.getWritableDatabase();
+        ContentValues values = new ContentValues();
+        values.put(RULE_NAME, name);
+
+        int count = db.update(TABLE_RULES, values, RULE_ID + " = ?", new String[]{Long.toString(ruleId)});
+        if (count == 0) {
+            throw new InvalidRuleIdException(ruleId);
+        }
+    }
+
+    @Override
+    public void updateRule(long ruleId, boolean enabled) {
+        SQLiteDatabase db = dbHelper.getWritableDatabase();
+        ContentValues values = new ContentValues();
+        values.put(RULE_ENABLED, enabled ? 1 : 0);
+
+        int count = db.update(TABLE_RULES, values, RULE_ID + " = ?", new String[]{Long.toString(ruleId)});
+        if (count == 0) {
+            throw new InvalidRuleIdException(ruleId);
+        }
+    }
+
+    @Override
+    public void updateRule(long ruleId, @NonNull Set<String> buoyIds) {
         SQLiteDatabase db = dbHelper.getWritableDatabase();
 
         db.beginTransaction();
         try {
-            db.delete("buoyobservations", "buoy = ?", new String[]{buoy.getId()});
+            db.delete(TABLE_MEMBERS, MEMBER_RULEID + " = ?", new String[]{Long.toString(ruleId)});
+
+            for (String buoyId : buoyIds) {
+                ContentValues values = new ContentValues();
+                values.put(MEMBER_RULEID, ruleId);
+                values.put(MEMBER_BUOYID, buoyId);
+
+                try {
+                    db.insertOrThrow(TABLE_MEMBERS, null, values);
+                } catch (SQLiteConstraintException e) {
+                    throw new InvalidRuleIdException(ruleId);
+                }
+            }
+
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+    }
+
+    @Override
+    public void updateRule(long ruleId, @NonNull List<BuoyExpression> expressions) {
+        SQLiteDatabase db = dbHelper.getWritableDatabase();
+
+        db.beginTransaction();
+        try {
+            db.delete(TABLE_EXPRESSIONS, EXPRESSION_RULEID + " = ?", new String[]{Long.toString(ruleId)});
+
+            for (BuoyExpression expression : expressions) {
+                ContentValues values = new ContentValues();
+                values.put(EXPRESSION_RULEID, ruleId);
+                values.put(EXPRESSION_OPERATOR, expression.getOperator().name());
+                serialize(true, expression.getLeft(), values);
+                serialize(false, expression.getRight(), values);
+
+                try {
+                    db.insertOrThrow(TABLE_EXPRESSIONS, null, values);
+                } catch (Exception e) {
+                    throw new InvalidRuleIdException(ruleId);
+                }
+            }
+
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+    }
+
+    @Override
+    public void deleteRule(long ruleId) {
+        SQLiteDatabase db = dbHelper.getWritableDatabase();
+        int count = db.delete(TABLE_RULES, RULE_ID + " = ?", new String[]{Long.toString(ruleId)});
+        if (count == 0) {
+            throw new InvalidRuleIdException(ruleId);
+        }
+    }
+
+    @Override
+    public void deleteRules() {
+        SQLiteDatabase db = dbHelper.getWritableDatabase();
+        db.delete(TABLE_RULES, null, null);
+    }
+
+    private static BuoyConfiguration assembleConfiguration(Cursor cursor) {
+        String id = getString(cursor, CONFIG_ID);
+        Integer enabled = getInt(cursor, CONFIG_ENABLED);
+        return new BuoyConfiguration(id, enabled == 1);
+    }
+
+    @Override
+    public void setObservations(@NonNull String buoyId, @NonNull List<BuoyObservation> observations) {
+        SQLiteDatabase db = dbHelper.getWritableDatabase();
+
+        db.beginTransaction();
+        try {
+            db.delete(TABLE_OBSERVATIONS, OBSERVATION_BUOYID + " = ?", new String[]{buoyId});
 
             for (BuoyObservation observation : observations) {
                 ContentValues values = new ContentValues();
-                values.put("buoy", buoy.getId());
-                values.put("time", observation.getTime());
-                values.put("winddirection", observation.getWindDirection());
-                values.put("windspeed", observation.getWindSpeed());
-                values.put("windgustspeed", observation.getWindGustSpeed());
-                values.put("waveheight", observation.getWaveHeight());
-                values.put("wavedirection", observation.getWaveDirection());
-                values.put("dominantperiod", observation.getDominantPeriod());
-                values.put("averageperiod", observation.getAveragePeriod());
-                values.put("airtemperature", observation.getAirTemperature());
-                values.put("watertemperature", observation.getWaterTemperature());
+                values.put(OBSERVATION_BUOYID, buoyId);
+                values.put(OBSERVATION_TIME, observation.getTime());
+                values.put(OBSERVATION_WINDDIRECTION, observation.getWindDirection());
+                values.put(OBSERVATION_WINDSPEED, observation.getWindSpeed());
+                values.put(OBSERVATION_WINDGUSTSPEED, observation.getWindGustSpeed());
+                values.put(OBSERVATION_WAVEHEIGHT, observation.getWaveHeight());
+                values.put(OBSERVATION_WAVEDIRECTION, observation.getWaveDirection());
+                values.put(OBSERVATION_DOMINANTPERIOD, observation.getDominantPeriod());
+                values.put(OBSERVATION_AVERAGEPERIOD, observation.getAveragePeriod());
+                values.put(OBSERVATION_AIRTEMPERATURE, observation.getAirTemperature());
+                values.put(OBSERVATION_WATERTEMPERATURE, observation.getWaterTemperature());
 
-                db.insert("buoyobservations", null, values);
+                try {
+                    db.insertOrThrow(TABLE_OBSERVATIONS, null, values);
+                } catch (Exception e) {
+                    throw new InvalidBuoyIdException(buoyId);
+                }
             }
 
             db.setTransactionSuccessful();
@@ -64,98 +396,208 @@ public class SqlBuoyDb implements BuoyDb {
 
     @Override
     @Nullable
-    public BuoyObservation getMostRecent(@NonNull Buoy buoy) {
-        List<BuoyObservation> list = getMostRecent(buoy, 1);
+    public BuoyObservation getObservation(@NonNull String buoyId) {
+        List<BuoyObservation> list = getObservations(buoyId, 1);
         return list.isEmpty() ? null : list.get(0);
     }
 
     @Override
     @NonNull
-    public List<BuoyObservation> getMostRecent(@NonNull Buoy buoy, @Size(min = 1) int count) {
-        return get("buoy = ?", new String[]{buoy.getId()}, "" + count);
+    public List<BuoyObservation> getObservations(@NonNull String buoyId, int count) {
+        return getObservations(OBSERVATION_BUOYID + " = ?", new String[]{buoyId}, Integer.toString(count));
     }
 
     @Override
     @NonNull
-    public List<BuoyObservation> getSince(@NonNull Buoy buoy, long time) {
-        return get("buoy = ? and time > ?", new String[]{buoy.getId(), "" + time}, null);
+    public List<BuoyObservation> getObservations(@NonNull String buoyId, long time) {
+        return getObservations(OBSERVATION_BUOYID + " = ? and " + OBSERVATION_TIME + " > ?", new String[]{buoyId, Long.toString(time)}, null);
     }
 
-    @Override
-    public void getSince(@NonNull final Buoy buoy, final long time, @NonNull final BuoyCallback callback) {
-        executor.execute(new Runnable() {
-            public void run() {
-                callback.accept(buoy, getSince(buoy, time));
-            }
-        });
-    }
-
-    @Override
-    public void getMostRecent(@NonNull final Buoy buoy, @Size(min = 1) final int count, @NonNull final BuoyCallback callback) {
-        executor.execute(new Runnable() {
-            public void run() {
-                callback.accept(buoy, getMostRecent(buoy, count));
-            }
-        });
-    }
-
-    private List<BuoyObservation> get(String selection, String[] selectionArgs, String limit) {
+    private List<BuoyObservation> getObservations(String selection, String[] selectionArgs, String limit) {
         SQLiteDatabase db = dbHelper.getReadableDatabase();
 
         String[] projection = {
-                "time",
-                "winddirection",
-                "windspeed",
-                "windgustspeed",
-                "waveheight",
-                "wavedirection",
-                "dominantperiod",
-                "averageperiod",
-                "airtemperature",
-                "watertemperature"
+                OBSERVATION_TIME,
+                OBSERVATION_WINDDIRECTION,
+                OBSERVATION_WINDSPEED,
+                OBSERVATION_WINDGUSTSPEED,
+                OBSERVATION_WAVEHEIGHT,
+                OBSERVATION_WAVEDIRECTION,
+                OBSERVATION_DOMINANTPERIOD,
+                OBSERVATION_AVERAGEPERIOD,
+                OBSERVATION_AIRTEMPERATURE,
+                OBSERVATION_WATERTEMPERATURE
         };
 
-        Cursor cursor = db.query("buoyobservations", projection, selection, selectionArgs, null, null, "time desc", limit);
+        Cursor cursor = db.query(TABLE_OBSERVATIONS, projection, selection, selectionArgs, null, null, OBSERVATION_TIME + " desc", limit);
 
         List<BuoyObservation> list = new ArrayList<>();
-
-        if (cursor.moveToFirst()) {
-            list.add(assemble(cursor));
-        }
-
         while (cursor.moveToNext()) {
-            list.add(assemble(cursor));
+            list.add(assembleBuoyObservation(cursor));
         }
 
         return list;
     }
 
-    private BuoyObservation assemble(Cursor cursor) {
+    private static Set<String> getBuoyRuleMembers(SQLiteDatabase db, long ruleId) {
+        String[] columns = {MEMBER_BUOYID};
+
+        Cursor cursor = db.query(TABLE_MEMBERS, columns, MEMBER_RULEID + " = ?", new String[]{Long.toString(ruleId)}, null, null, null);
+
+        Set<String> buoyIds = new HashSet<>();
+        while (cursor.moveToNext()) {
+            buoyIds.add(getString(cursor, MEMBER_BUOYID));
+        }
+
+        return buoyIds;
+    }
+
+    private static Map<Long, Set<String>> getBuoyRuleMembers(SQLiteDatabase db) {
+        String[] columns = {
+                MEMBER_RULEID,
+                MEMBER_BUOYID
+        };
+
+        Cursor cursor = db.query(TABLE_MEMBERS, columns, null, null, null, null, null);
+
+        Map<Long, Set<String>> map = new HashMap<>();
+        while (cursor.moveToNext()) {
+            long ruleId = getLong(cursor, MEMBER_RULEID);
+
+            Set<String> buoyIds = map.get(ruleId);
+            if (buoyIds == null) {
+                buoyIds = new HashSet<>();
+                map.put(ruleId, buoyIds);
+            }
+
+            buoyIds.add(getString(cursor, MEMBER_BUOYID));
+        }
+
+        return map;
+    }
+
+    private static List<BuoyExpression> getBuoyExpressions(SQLiteDatabase db, long ruleId) {
+        String[] columns = {
+                EXPRESSION_OPERATOR,
+                EXPRESSION_LEFTMETRIC,
+                EXPRESSION_LEFTFUNCTION,
+                EXPRESSION_LEFTFROM,
+                EXPRESSION_LEFTTO,
+                EXPRESSION_LEFTLITERAL,
+                EXPRESSION_RIGHTMETRIC,
+                EXPRESSION_RIGHTFUNCTION,
+                EXPRESSION_RIGHTFROM,
+                EXPRESSION_RIGHTTO,
+                EXPRESSION_RIGHTLITERAL
+        };
+
+        Cursor cursor = db.query(TABLE_EXPRESSIONS, columns, EXPRESSION_RULEID + " = ?", new String[]{Long.toString(ruleId)}, null, null, null);
+
+        List<BuoyExpression> expressions = new ArrayList<>();
+        while (cursor.moveToNext()) {
+            expressions.add(assembleBuoyExpression(cursor));
+        }
+
+        return expressions;
+    }
+
+    private static Map<Long, List<BuoyExpression>> getBuoyExpressions(SQLiteDatabase db) {
+        String[] columns = {
+                EXPRESSION_RULEID,
+                EXPRESSION_OPERATOR,
+                EXPRESSION_LEFTMETRIC,
+                EXPRESSION_LEFTFUNCTION,
+                EXPRESSION_LEFTFROM,
+                EXPRESSION_LEFTTO,
+                EXPRESSION_LEFTLITERAL,
+                EXPRESSION_RIGHTMETRIC,
+                EXPRESSION_RIGHTFUNCTION,
+                EXPRESSION_RIGHTFROM,
+                EXPRESSION_RIGHTTO,
+                EXPRESSION_RIGHTLITERAL
+        };
+
+        Cursor cursor = db.query(TABLE_EXPRESSIONS, columns, null, null, null, null, null);
+
+        Map<Long, List<BuoyExpression>> map = new HashMap<>();
+        while (cursor.moveToNext()) {
+            long ruleId = getLong(cursor, EXPRESSION_RULEID);
+
+            List<BuoyExpression> expressions = map.get(ruleId);
+            if (expressions == null) {
+                expressions = new ArrayList<>();
+                map.put(ruleId, expressions);
+            }
+
+            expressions.add(assembleBuoyExpression(cursor));
+        }
+
+        return map;
+    }
+
+    private static BuoyObservation assembleBuoyObservation(Cursor cursor) {
         BuoyObservation observation = new BuoyObservation();
-        observation.setTime(getLong(cursor, "time"));
-        observation.setWindDirection(getInt(cursor, "winddirection"));
-        observation.setWaveDirection(getInt(cursor, "wavedirection"));
-        observation.setDominantPeriod(getDouble(cursor, "dominantperiod"));
-        observation.setAveragePeriod(getDouble(cursor, "averageperiod"));
-        observation.setWindSpeed(getDouble(cursor, "windspeed"));
-        observation.setWindGustSpeed(getDouble(cursor, "windgustspeed"));
-        observation.setWaveHeight(getDouble(cursor, "waveheight"));
-        observation.setAirTemperature(getDouble(cursor, "airtemperature"));
-        observation.setWaterTemperature(getDouble(cursor, "watertemperature"));
+        observation.setTime(getLong(cursor, OBSERVATION_TIME));
+        observation.setWindDirection(getInt(cursor, OBSERVATION_WINDDIRECTION));
+        observation.setWaveDirection(getInt(cursor, OBSERVATION_WAVEDIRECTION));
+        observation.setDominantPeriod(getDouble(cursor, OBSERVATION_DOMINANTPERIOD));
+        observation.setAveragePeriod(getDouble(cursor, OBSERVATION_AVERAGEPERIOD));
+        observation.setWindSpeed(getDouble(cursor, OBSERVATION_WINDSPEED));
+        observation.setWindGustSpeed(getDouble(cursor, OBSERVATION_WINDGUSTSPEED));
+        observation.setWaveHeight(getDouble(cursor, OBSERVATION_WAVEHEIGHT));
+        observation.setAirTemperature(getDouble(cursor, OBSERVATION_AIRTEMPERATURE));
+        observation.setWaterTemperature(getDouble(cursor, OBSERVATION_WATERTEMPERATURE));
         return observation;
     }
 
-    private Long getLong(Cursor cursor, String name) {
+    private void serialize(boolean left, BuoyOperand operand, ContentValues values) {
+        if (operand instanceof BuoyLiteralOperand) {
+            BuoyLiteralOperand literal = (BuoyLiteralOperand) operand;
+            values.put(left ? EXPRESSION_LEFTLITERAL : EXPRESSION_RIGHTLITERAL, literal.getLiteral());
+        }
+        if (operand instanceof BuoyFunctionOperand) {
+            BuoyFunctionOperand function = (BuoyFunctionOperand) operand;
+            values.put(left ? EXPRESSION_LEFTMETRIC : EXPRESSION_RIGHTMETRIC, function.getMetric().name());
+            values.put(left ? EXPRESSION_LEFTFUNCTION : EXPRESSION_RIGHTFUNCTION, function.getFunction().name());
+            values.put(left ? EXPRESSION_LEFTFROM : EXPRESSION_RIGHTFUNCTION, function.getFrom());
+            values.put(left ? EXPRESSION_LEFTTO : EXPRESSION_RIGHTTO, function.getTo());
+        }
+    }
+
+    private static BuoyExpression assembleBuoyExpression(Cursor cursor) {
+        String operator = getString(cursor, EXPRESSION_OPERATOR);
+        BuoyOperand left = assembleBuoyOperand(true, cursor);
+        BuoyOperand right = assembleBuoyOperand(false, cursor);
+        return new BuoyExpression(BuoyOperator.valueOf(operator), left, right);
+    }
+
+    private static BuoyOperand assembleBuoyOperand(boolean left, Cursor cursor) {
+        Double literal = getDouble(cursor, left ? EXPRESSION_LEFTLITERAL : EXPRESSION_RIGHTLITERAL);
+        String aggregateFunction = getString(cursor, left ? EXPRESSION_LEFTFUNCTION : EXPRESSION_RIGHTFUNCTION);
+        String metric = getString(cursor, left ? EXPRESSION_LEFTMETRIC : EXPRESSION_RIGHTMETRIC);
+        Integer from = getInt(cursor, left ? EXPRESSION_LEFTFROM : EXPRESSION_RIGHTFROM);
+        Integer to = getInt(cursor, left ? EXPRESSION_LEFTTO : EXPRESSION_RIGHTTO);
+        return literal != null
+                ? new BuoyLiteralOperand(literal)
+                : new BuoyFunctionOperand(BuoyMetric.valueOf(metric), BuoyFunction.valueOf(aggregateFunction), from, to);
+    }
+
+    private static String getString(Cursor cursor, String name) {
+        int index = cursor.getColumnIndexOrThrow(name);
+        return cursor.isNull(index) ? null : cursor.getString(index);
+    }
+
+    private static Long getLong(Cursor cursor, String name) {
         int index = cursor.getColumnIndexOrThrow(name);
         return cursor.isNull(index) ? null : cursor.getLong(index);
     }
 
-    private Integer getInt(Cursor cursor, String name) {
+    private static Integer getInt(Cursor cursor, String name) {
         int index = cursor.getColumnIndexOrThrow(name);
         return cursor.isNull(index) ? null : cursor.getInt(index);
     }
 
-    private Double getDouble(Cursor cursor, String name) {
+    private static Double getDouble(Cursor cursor, String name) {
         int index = cursor.getColumnIndexOrThrow(name);
         return cursor.isNull(index) ? null : cursor.getDouble(index);
     }

@@ -1,4 +1,4 @@
-package barlas.noaa.buoy.expression;
+package barlas.noaa.buoy;
 
 import java.util.List;
 

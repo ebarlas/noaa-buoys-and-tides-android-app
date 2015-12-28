@@ -1,9 +1,11 @@
-package barlas.noaa.buoy.expression;
+package barlas.noaa.buoy;
 
 import junit.framework.Assert;
 import junit.framework.TestCase;
 
 import java.util.Arrays;
+
+import barlas.noaa.buoy.BuoyFunction;
 
 public class BuoyFunctionTest extends TestCase {
 

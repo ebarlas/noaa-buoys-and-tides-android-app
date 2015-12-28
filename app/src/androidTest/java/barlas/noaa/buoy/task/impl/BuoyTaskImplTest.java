@@ -13,46 +13,39 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 import barlas.noaa.buoy.Buoy;
-import barlas.noaa.buoy.BuoyCallback;
+import barlas.noaa.buoy.BuoyConfiguration;
+import barlas.noaa.buoy.BuoyExpression;
 import barlas.noaa.buoy.BuoyObservation;
+import barlas.noaa.buoy.BuoyRule;
 import barlas.noaa.buoy.client.BuoyClient;
 import barlas.noaa.buoy.db.BuoyDb;
-import barlas.noaa.buoy.repository.BuoyRepository;
-import barlas.noaa.buoy.repository.memory.InMemoryBuoyRepository;
 import barlas.noaa.logger.Logger;
 
 public class BuoyTaskImplTest extends AndroidTestCase {
 
     public void testTask() {
-        Buoy bodegaBay = new Buoy("46013", "Bodega Bay", 38.242, -123.301);
+        Buoy buoy = new Buoy("1234", "Test", 38.242, -123.301);
 
         long now = System.currentTimeMillis();
         List<BuoyObservation> list = Collections.singletonList(newBuoyObservation(now, 10.0));
-        Map<Buoy, List<BuoyObservation>> map = Collections.singletonMap(bodegaBay, list);
+        Map<String, List<BuoyObservation>> map = Collections.singletonMap(buoy.getId(), list);
 
-        BuoyRepository repository = new InMemoryBuoyRepository(new Buoy[] {bodegaBay});
         TestBuoyDb db = new TestBuoyDb();
         TestBuoyClient client = new TestBuoyClient(map);
-        TestBuoyCallback callback = new TestBuoyCallback();
 
-        BuoyTaskImpl task = new BuoyTaskImpl(getContext(), new TestLogger(), repository, db, client);
-        task.register(callback);
+        BuoyTaskImpl task = new BuoyTaskImpl(getContext(), new TestLogger(), db, client);
 
-        task.disable(bodegaBay);
         task.run();
         Assert.assertTrue(db.map.isEmpty());
-        Assert.assertNull(callback.buoy);
-        Assert.assertNull(callback.observations);
 
-        task.enable(bodegaBay);
+        db.configurations = Collections.singletonList(new BuoyConfiguration(buoy.getId(), true));
         task.run();
-        Assert.assertEquals(bodegaBay, callback.buoy);
-        Assert.assertEquals(list, callback.observations);
         Assert.assertEquals(1, db.map.size());
-        Assert.assertEquals(bodegaBay, db.map.keySet().iterator().next());
+        Assert.assertEquals(buoy.getId(), db.map.keySet().iterator().next());
         Assert.assertEquals(1, db.map.values().iterator().next().size());
     }
 
@@ -64,9 +57,87 @@ public class BuoyTaskImplTest extends AndroidTestCase {
     }
 
     static class TestBuoyDb implements BuoyDb {
-        final Map<Buoy, List<BuoyObservation>> map = new ConcurrentHashMap<>();
+        List<BuoyConfiguration> configurations = new ArrayList<>();
+        final Map<String, List<BuoyObservation>> map = new ConcurrentHashMap<>();
+
+        @NonNull
         @Override
-        public void set(@NonNull Buoy buoy, @NonNull List<BuoyObservation> observations) {
+        public List<BuoyConfiguration> getConfigurations() {
+            return null;
+        }
+
+        @NonNull
+        @Override
+        public List<BuoyConfiguration> getConfigurations(boolean enabled) {
+            return configurations;
+        }
+
+        @NonNull
+        @Override
+        public BuoyConfiguration getConfiguration(@NonNull String buoyId) {
+            return null;
+        }
+
+        @Override
+        public void updateConfiguration(@NonNull BuoyConfiguration configuration) {
+
+        }
+
+        @NonNull
+        @Override
+        public List<BuoyRule> getRules() {
+            return null;
+        }
+
+        @NonNull
+        @Override
+        public List<BuoyRule> getRules(boolean enabled) {
+            return new ArrayList<>();
+        }
+
+        @NonNull
+        @Override
+        public BuoyRule getRule(long ruleId) {
+            return null;
+        }
+
+        @Override
+        public long createRule(@NonNull String name) {
+            return 0;
+        }
+
+        @Override
+        public void updateRule(long ruleId, @NonNull String name) {
+
+        }
+
+        @Override
+        public void updateRule(long ruleId, boolean enabled) {
+
+        }
+
+        @Override
+        public void updateRule(long ruleId, @NonNull Set<String> buoyIds) {
+
+        }
+
+        @Override
+        public void updateRule(long ruleId, @NonNull List<BuoyExpression> expressions) {
+
+        }
+
+        @Override
+        public void deleteRule(long ruleId) {
+
+        }
+
+        @Override
+        public void deleteRules() {
+
+        }
+
+        @Override
+        public void setObservations(@NonNull String buoyId, @NonNull List<BuoyObservation> observations) {
             List<BuoyObservation> copy = new ArrayList<>(observations);
             Collections.sort(copy, new Comparator<BuoyObservation>() {
                 @Override
@@ -74,43 +145,39 @@ public class BuoyTaskImplTest extends AndroidTestCase {
                     return Long.valueOf(rhs.getTime()).compareTo(lhs.getTime());
                 }
             });
-            map.put(buoy, copy);
+            map.put(buoyId, copy);
         }
+
+        @Nullable
         @Override
-        public @Nullable BuoyObservation getMostRecent(@NonNull Buoy buoy) {
-            List<BuoyObservation> observations = map.get(buoy);
+        public BuoyObservation getObservation(@NonNull String buoyId) {
+            List<BuoyObservation> observations = map.get(buoyId);
             return observations == null || observations.isEmpty() ? null : observations.get(0);
         }
+
+        @NonNull
         @Override
-        public @NonNull List<BuoyObservation> getMostRecent(@NonNull Buoy buoy, @Size(min = 1) int count) {return null;}
+        public List<BuoyObservation> getObservations(@NonNull String buoyId, @Size(min = 1) int count) {
+            return null;
+        }
+
+        @NonNull
         @Override
-        public @NonNull List<BuoyObservation> getSince(@NonNull Buoy buoy, long time) {return null;}
-        @Override
-        public void getSince(@NonNull Buoy buoy, long time, @NonNull BuoyCallback callback) {}
-        @Override
-        public void getMostRecent(@NonNull Buoy buoy, @Size(min = 1) int count, @NonNull BuoyCallback callback) {}
+        public List<BuoyObservation> getObservations(@NonNull String buoyId, long time) {
+            return null;
+        }
     }
 
     static class TestBuoyClient implements BuoyClient {
-        final Map<Buoy, List<BuoyObservation>> observations;
-        TestBuoyClient(Map<Buoy, List<BuoyObservation>> observations) {
+        final Map<String, List<BuoyObservation>> observations;
+        TestBuoyClient(Map<String, List<BuoyObservation>> observations) {
             this.observations = observations;
         }
         @Override
-        public @NonNull List<BuoyObservation> getFiveDay(@NonNull Buoy buoy) throws IOException {return null;}
+        public @NonNull List<BuoyObservation> getFiveDay(@NonNull String buoyId) throws IOException {return null;}
         @Override
-        public @NonNull List<BuoyObservation> getFortyFiveDay(@NonNull Buoy buoy) throws IOException {
-            return observations.get(buoy);
-        }
-    }
-
-    static class TestBuoyCallback implements BuoyCallback {
-        Buoy buoy;
-        List<BuoyObservation> observations;
-        @Override
-        public void accept(@NonNull Buoy buoy, @NonNull List<BuoyObservation> observations) {
-            this.buoy = buoy;
-            this.observations = observations;
+        public @NonNull List<BuoyObservation> getFortyFiveDay(@NonNull String buoyId) throws IOException {
+            return observations.get(buoyId);
         }
     }
 

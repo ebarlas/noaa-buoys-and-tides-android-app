@@ -4,8 +4,6 @@ import android.app.Service;
 import android.content.Intent;
 import android.os.IBinder;
 
-import barlas.noaa.android.application.RegistryApplication;
-
 /**
  * Define a Service that returns an IBinder for the sync adapter class, allowing the sync
  * adapter framework to call onPerformSync().
@@ -16,7 +14,7 @@ public class SyncService extends Service {
 
     @Override
     public void onCreate() {
-        syncAdapter = ((RegistryApplication) getApplication()).registry().getSyncAdapter();
+        syncAdapter = ((SyncAdapterLocator) getApplication()).syncAdapter();
     }
 
     /**

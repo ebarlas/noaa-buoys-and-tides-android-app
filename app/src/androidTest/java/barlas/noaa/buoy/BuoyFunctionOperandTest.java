@@ -1,4 +1,4 @@
-package barlas.noaa.buoy.expression;
+package barlas.noaa.buoy;
 
 import junit.framework.Assert;
 import junit.framework.TestCase;
@@ -6,6 +6,8 @@ import junit.framework.TestCase;
 import java.util.Arrays;
 import java.util.List;
 
+import barlas.noaa.buoy.BuoyFunction;
+import barlas.noaa.buoy.BuoyFunctionOperand;
 import barlas.noaa.buoy.BuoyMetric;
 import barlas.noaa.buoy.BuoyObservation;
 

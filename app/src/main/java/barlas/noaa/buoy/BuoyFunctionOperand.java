@@ -1,13 +1,10 @@
-package barlas.noaa.buoy.expression;
+package barlas.noaa.buoy;
 
 import android.support.annotation.NonNull;
 import android.support.annotation.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
-
-import barlas.noaa.buoy.BuoyMetric;
-import barlas.noaa.buoy.BuoyObservation;
 
 /**
  * Buoy function operand that executes an aggregate function over a range

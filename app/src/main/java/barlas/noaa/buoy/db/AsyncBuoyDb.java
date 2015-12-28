@@ -1,0 +1,43 @@
+package barlas.noaa.buoy.db;
+
+import android.support.annotation.NonNull;
+
+import java.util.List;
+import java.util.Set;
+import java.util.concurrent.Future;
+
+import barlas.noaa.buoy.BuoyConfiguration;
+import barlas.noaa.buoy.BuoyExpression;
+import barlas.noaa.buoy.BuoyRule;
+import barlas.noaa.function.Callback;
+
+/**
+ * Buoy DB that performs tasks asynchronously and accepts {@link Callback} for notifying clients.
+ */
+public interface AsyncBuoyDb {
+
+    /**
+     * Update {@link BuoyConfiguration}.
+     */
+    @NonNull
+    Future<?> updateConfiguration(@NonNull BuoyConfiguration configuration, @NonNull Callback<Void> callback);
+
+    /**
+     * Create new {@link BuoyRule} with given name.
+     */
+    @NonNull
+    Future<?> createRule(@NonNull String name, @NonNull Callback<Long> callback);
+
+    /**
+     * Update {@link BuoyRule} buoy members.
+     */
+    @NonNull
+    Future<?> updateRule(long ruleId, @NonNull Set<String> buoyIds, @NonNull Callback<Void> callback);
+
+    /**
+     * Update {@link BuoyRule} expressions.
+     */
+    @NonNull
+    Future<?> updateRule(long ruleId, @NonNull List<BuoyExpression> expressions, @NonNull Callback<Void> callback);
+
+}

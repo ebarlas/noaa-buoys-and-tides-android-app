@@ -1,19 +1,35 @@
 package barlas.noaa.buoy.db.sql;
 
 import android.content.Context;
+import android.database.SQLException;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
+import android.text.TextUtils;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import barlas.noaa.buoy.Buoy;
+import barlas.noaa.buoy.Buoys;
 
 public class SqlBuoyDbHelper extends SQLiteOpenHelper {
 
+    private static final String SQL_INSERT = "insert into buoys (id, enabled) values ('%s', 0)";
+    private static final String SQL_DELETE = "delete from buoys where id not in (%s)";
+
     public SqlBuoyDbHelper(Context context) {
-        super(context, "buoyobservations", null, 1);
+        super(context, "buoys", null, 1);
     }
 
     @Override
     public void onCreate(SQLiteDatabase db) {
+        db.execSQL("create table buoys (" +
+                "id text primary key," +
+                "enabled integer not null" +
+                ")");
+
         db.execSQL("create table buoyobservations (" +
-                "buoy text not null," +
+                "buoyid text not null," +
                 "time integer not null," +
                 "winddirection integer," +
                 "windspeed real," +
@@ -24,13 +40,83 @@ public class SqlBuoyDbHelper extends SQLiteOpenHelper {
                 "averageperiod real," +
                 "airtemperature real," +
                 "watertemperature real," +
-                "primary key (buoy, time)" +
+                "primary key (buoyid, time)," +
+                "foreign key (buoyid) references buoys (id) on delete cascade" +
                 ")");
+
+        db.execSQL("create table buoyrules (" +
+                "id integer primary key autoincrement," +
+                "name text unique not null," +
+                "enabled integer not null" +
+                ")");
+
+        db.execSQL("create index idx_buoyrules_name on buoyrules (name asc)");
+
+        db.execSQL("create table buoyexpressions (" +
+                "id integer primary key autoincrement," +
+                "ruleid integer not null," +
+                "operator text not null," +
+                "leftmetric text," +
+                "leftfunction text," +
+                "leftfrom integer," +
+                "leftto integer," +
+                "leftliteral real," +
+                "rightmetric text," +
+                "rightfunction text," +
+                "rightfrom integer," +
+                "rightto integer," +
+                "rightliteral real," +
+                "foreign key (ruleid) references buoyrules (id) on delete cascade" +
+                ")");
+
+        db.execSQL("create index idx_buoyexpressions_ruleid on buoyexpressions (ruleid asc)");
+
+        db.execSQL("create table buoyrulemembers (" +
+                "ruleid integer not null," +
+                "buoyid text not null," +
+                "primary key (ruleid, buoyid)," +
+                "foreign key (ruleid) references buoyrules (id) on delete cascade," +
+                "foreign key (buoyid) references buoys (id) on delete cascade" +
+                ")");
+
+        db.execSQL("create index idx_buoyrulemembers_buoyid on buoyrulemembers (buoyid asc)");
+
+        updateBuoys(db);
+    }
+
+    @Override
+    public void onOpen(SQLiteDatabase db) {
+        super.onOpen(db);
+
+        if (!db.isReadOnly()) {
+            db.execSQL("PRAGMA foreign_keys=ON;");
+        }
     }
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        // nothing for now...
+        updateBuoys(db);
+    }
+
+    private void updateBuoys(SQLiteDatabase db) {
+        List<Buoy> buoys = Buoys.getBuoys();
+
+        List<String> buoyIds = new ArrayList<>();
+        for (Buoy buoy : buoys) {
+            buoyIds.add("'" + buoy.getId() + "'");
+        }
+
+        // remove defunct buoys
+        db.execSQL(String.format(SQL_DELETE, TextUtils.join(", ", buoyIds)));
+
+        // insert new buoys
+        for (Buoy buoy : buoys) {
+            try {
+                db.execSQL(String.format(SQL_INSERT, buoy.getId()));
+            } catch (SQLException e) {
+                e.printStackTrace();
+            }
+        }
     }
 
 }

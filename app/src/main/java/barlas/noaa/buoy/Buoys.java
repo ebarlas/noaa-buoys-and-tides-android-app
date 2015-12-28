@@ -1,4 +1,4 @@
-package barlas.noaa.buoy.repository.memory;
+package barlas.noaa.buoy;
 
 import android.support.annotation.NonNull;
 
@@ -9,33 +9,30 @@ import java.util.Comparator;
 import java.util.Iterator;
 import java.util.List;
 
-import barlas.noaa.buoy.Buoy;
-import barlas.noaa.buoy.repository.BuoyRepository;
 import barlas.noaa.units.ConversionUtil;
 
-public class InMemoryBuoyRepository implements BuoyRepository {
+public class Buoys {
 
-    private final Buoy[] buoys;
+    private static final Buoy[] buoys = {
+            new Buoy("46013", "Bodega Bay", 38.242, -123.301),
+            new Buoy("46214", "Point Reyes", 37.946, -123.469)
+    };
 
-    public InMemoryBuoyRepository(Buoy[] buoys) {
-        this.buoys = buoys;
-    }
-
-    @Override
-    public @NonNull List<Buoy> getBuoys() {
+    @NonNull
+    public static List<Buoy> getBuoys() {
         return new ArrayList<>(Arrays.asList(buoys));
     }
 
-    @Override
-    public @NonNull List<Buoy> getBuoysOrderByDistance(double latitude, double longitude) {
+    @NonNull
+    public static List<Buoy> getBuoysOrderByDistance(double latitude, double longitude) {
         List<Buoy> buoys = getBuoys();
         DistanceComparator comparator = new DistanceComparator(latitude, longitude);
         Collections.sort(buoys, comparator);
         return buoys;
     }
 
-    @Override
-    public @NonNull List<Buoy> getBuoysInRange(double latitude, double longitude, double distance) {
+    @NonNull
+    public static List<Buoy> getBuoysInRange(double latitude, double longitude, double distance) {
         List<Buoy> buoys = getBuoys();
 
         Iterator<Buoy> it = buoys.iterator();

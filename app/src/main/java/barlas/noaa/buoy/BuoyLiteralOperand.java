@@ -1,10 +1,8 @@
-package barlas.noaa.buoy.expression;
+package barlas.noaa.buoy;
 
 import android.support.annotation.NonNull;
 
 import java.util.List;
-
-import barlas.noaa.buoy.BuoyObservation;
 
 /**
  * Buoy literal operand that simply houses a double value.

@@ -1,4 +1,4 @@
-package barlas.noaa.buoy.expression;
+package barlas.noaa.buoy;
 
 /**
  * Simple numeric comparison operators for comparing buoy metrics.

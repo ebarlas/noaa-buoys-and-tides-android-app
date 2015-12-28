@@ -1,10 +1,8 @@
-package barlas.noaa.buoy.expression;
+package barlas.noaa.buoy;
 
 import android.support.annotation.NonNull;
 
 import java.util.List;
-
-import barlas.noaa.buoy.BuoyObservation;
 
 /**
  * A buoy expression is composed of an operator and two operands.

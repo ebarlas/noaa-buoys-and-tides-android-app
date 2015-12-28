@@ -6,11 +6,10 @@ import android.support.annotation.WorkerThread;
 import java.io.IOException;
 import java.util.List;
 
-import barlas.noaa.buoy.Buoy;
 import barlas.noaa.buoy.BuoyObservation;
 
 /**
- * Query interface for obtaining a {@link BuoyObservation} given a {@link Buoy}.
+ * Query interface for obtaining a {@link BuoyObservation} given a buoy ID.
  */
 public interface BuoyClient {
 
@@ -18,12 +17,14 @@ public interface BuoyClient {
      * Query observations for a buoy over the last five days.
      */
     @WorkerThread
-    @NonNull List<BuoyObservation> getFiveDay(@NonNull Buoy buoy) throws IOException;
+    @NonNull
+    List<BuoyObservation> getFiveDay(@NonNull String buoyId) throws IOException;
 
     /**
      * Query observations for a buoy over the last forty-five days.
      */
     @WorkerThread
-    @NonNull List<BuoyObservation> getFortyFiveDay(@NonNull Buoy buoy) throws IOException;
+    @NonNull
+    List<BuoyObservation> getFortyFiveDay(@NonNull String buoyId) throws IOException;
 
 }
