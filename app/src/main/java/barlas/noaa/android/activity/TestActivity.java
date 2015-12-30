@@ -3,25 +3,18 @@ package barlas.noaa.android.activity;
 import android.accounts.Account;
 import android.accounts.AccountManager;
 import android.content.ContentResolver;
-import android.support.v7.app.ActionBarActivity;
 import android.os.Bundle;
+import android.support.v7.app.AppCompatActivity;
 import android.text.TextUtils;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.widget.TextView;
 
-import java.util.Collections;
 import java.util.concurrent.TimeUnit;
 
 import barlas.noaa.R;
 import barlas.noaa.buoy.Buoy;
 import barlas.noaa.buoy.BuoyConfiguration;
-import barlas.noaa.buoy.BuoyExpression;
-import barlas.noaa.buoy.BuoyFunction;
-import barlas.noaa.buoy.BuoyFunctionOperand;
-import barlas.noaa.buoy.BuoyLiteralOperand;
-import barlas.noaa.buoy.BuoyMetric;
-import barlas.noaa.buoy.BuoyOperator;
 import barlas.noaa.buoy.Buoys;
 import barlas.noaa.buoy.db.AsyncBuoyDb;
 import barlas.noaa.buoy.db.BuoyDbLocator;
@@ -30,8 +23,15 @@ import barlas.noaa.buoy.task.BuoyTaskLocator;
 import barlas.noaa.function.Callback;
 import barlas.noaa.logger.Logger;
 import barlas.noaa.logger.LoggerLocator;
+import barlas.noaa.tide.TideStation;
+import barlas.noaa.tide.TideStations;
+import barlas.noaa.tide.db.AsyncTideDb;
+import barlas.noaa.tide.db.TideConfiguration;
+import barlas.noaa.tide.db.TideDbLocator;
+import barlas.noaa.tide.task.TideTask;
+import barlas.noaa.tide.task.TideTaskLocator;
 
-public class TestActivity extends ActionBarActivity {
+public class TestActivity extends AppCompatActivity {
 
     // Content provider authority
     public static final String AUTHORITY = "barlas.noaa.provider";
@@ -50,56 +50,41 @@ public class TestActivity extends ActionBarActivity {
         final Logger logger = ((LoggerLocator) getApplication()).logger();
         logger.info("TestActivity onCreate");
 
-        final AsyncBuoyDb buoyDb = ((BuoyDbLocator) getApplication()).asyncBuoyDb();
+        AsyncBuoyDb buoyDb = ((BuoyDbLocator) getApplication()).asyncBuoyDb();
         final BuoyTask buoyTask = ((BuoyTaskLocator) getApplication()).buoyTask();
 
-        final Buoy buoy = Buoys.getBuoys().get(0);
+        AsyncTideDb tideDb = ((TideDbLocator) getApplication()).asyncTideDb();
+        final TideTask tideTask = ((TideTaskLocator) getApplication()).tideTask();
 
-        final BuoyExpression expression = new BuoyExpression(
-                BuoyOperator.GREATER_THAN,
-                new BuoyFunctionOperand(BuoyMetric.WAVE_HEIGHT, BuoyFunction.AVERAGE, 3, 0),
-                new BuoyLiteralOperand(1.0));
+        Buoy buoy = Buoys.getBuoys().get(0);
+        TideStation tideStation = TideStations.getTideStations().get(0);
 
-        Callback<Void> callback = new Callback<Void>() {
+        Callback<Void> buoyCallback = new Callback<Void>() {
             @Override
             public void onSuccess(Void aVoid) {
                 buoyTask.start();
-                logger.info("rule created!");
             }
 
             @Override
             public void onError(Throwable t) {
-                logger.error("error occurred updating configuration", t);
+                logger.error("unexpected error occurred", t);
             }
         };
 
-        final Callback<Void> updateCallback = new Callback<Void>() {
+        Callback<Void> tideCallback = new Callback<Void>() {
             @Override
             public void onSuccess(Void aVoid) {
-                logger.info("rule updated!");
+                tideTask.start();
             }
 
             @Override
             public void onError(Throwable t) {
-                logger.error("unexpected error occurred updating rule", t);
+                logger.error("unexpected error occurred", t);
             }
         };
 
-        Callback<Long> createCallback = new Callback<Long>() {
-            @Override
-            public void onSuccess(Long ruleId) {
-                buoyDb.updateRule(ruleId, Collections.singleton(buoy.getId()), updateCallback);
-                buoyDb.updateRule(ruleId, Collections.singletonList(expression), updateCallback);
-            }
-
-            @Override
-            public void onError(Throwable t) {
-                logger.info("rule already exists!");
-            }
-        };
-
-        buoyDb.updateConfiguration(new BuoyConfiguration(buoy.getId(), true), callback);
-        buoyDb.createRule("test", createCallback);
+        buoyDb.updateConfiguration(new BuoyConfiguration(buoy.getId(), true), buoyCallback);
+        tideDb.updateConfiguration(new TideConfiguration(tideStation.getId(), true, false, false), tideCallback);
 
         TextView textView = (TextView) findViewById(R.id.text);
         textView.setText(TextUtils.join("\n", logger.logs()));

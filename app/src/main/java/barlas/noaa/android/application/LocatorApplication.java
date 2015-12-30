@@ -14,12 +14,20 @@ import barlas.noaa.buoy.db.sql.SqlAsyncBuoyDb;
 import barlas.noaa.buoy.db.sql.SqlBuoyDbHelper;
 import barlas.noaa.buoy.task.BuoyTask;
 import barlas.noaa.buoy.task.BuoyTaskLocator;
-import barlas.noaa.buoy.task.impl.BuoyTaskImpl;
 import barlas.noaa.logger.Logger;
 import barlas.noaa.logger.LoggerLocator;
 import barlas.noaa.logger.impl.LoggerImpl;
+import barlas.noaa.tide.client.TideClient;
+import barlas.noaa.tide.client.http.HttpTideClient;
+import barlas.noaa.tide.db.AsyncTideDb;
+import barlas.noaa.tide.db.TideDb;
+import barlas.noaa.tide.db.TideDbLocator;
+import barlas.noaa.tide.db.sql.SqlAsyncTideDb;
+import barlas.noaa.tide.db.sql.SqlTideDbHelper;
+import barlas.noaa.tide.task.TideTask;
+import barlas.noaa.tide.task.TideTaskLocator;
 
-public class LocatorApplication extends Application implements SyncAdapterLocator, BuoyDbLocator, BuoyTaskLocator, LoggerLocator {
+public class LocatorApplication extends Application implements SyncAdapterLocator, BuoyDbLocator, BuoyTaskLocator, LoggerLocator, TideDbLocator, TideTaskLocator {
 
     private Logger logger;
     private SyncAdapter syncAdapter;
@@ -27,6 +35,10 @@ public class LocatorApplication extends Application implements SyncAdapterLocato
     private BuoyTask buoyTask;
     private BuoyDb buoyDb;
     private AsyncBuoyDb asyncBuoyDb;
+    private TideClient tideClient;
+    private TideTask tideTask;
+    private TideDb tideDb;
+    private AsyncTideDb asyncTideDb;
 
     @Override
     public void onCreate() {
@@ -37,8 +49,13 @@ public class LocatorApplication extends Application implements SyncAdapterLocato
         SqlAsyncBuoyDb buoyDb = new SqlAsyncBuoyDb(new SqlBuoyDbHelper(this));
         this.buoyDb = buoyDb;
         this.asyncBuoyDb = buoyDb;
-        buoyTask = new BuoyTaskImpl(this, logger, buoyDb, buoyClient);
-        syncAdapter = new SyncAdapter(this, true, logger, buoyTask);
+        buoyTask = new BuoyTask(this, logger, buoyDb, buoyClient);
+        tideClient = new HttpTideClient();
+        SqlAsyncTideDb tideDb = new SqlAsyncTideDb(new SqlTideDbHelper(this));
+        this.tideDb = tideDb;
+        this.asyncTideDb = tideDb;
+        tideTask = new TideTask(this, logger(), tideDb, tideClient);
+        syncAdapter = new SyncAdapter(this, true, logger, buoyTask, tideTask);
     }
 
 
@@ -70,5 +87,23 @@ public class LocatorApplication extends Application implements SyncAdapterLocato
     @Override
     public AsyncBuoyDb asyncBuoyDb() {
         return asyncBuoyDb;
+    }
+
+    @NonNull
+    @Override
+    public TideDb tideDb() {
+        return tideDb;
+    }
+
+    @NonNull
+    @Override
+    public AsyncTideDb asyncTideDb() {
+        return asyncTideDb;
+    }
+
+    @NonNull
+    @Override
+    public TideTask tideTask() {
+        return tideTask;
     }
 }

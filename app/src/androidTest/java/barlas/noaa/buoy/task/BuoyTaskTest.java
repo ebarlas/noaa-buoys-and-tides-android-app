@@ -1,4 +1,4 @@
-package barlas.noaa.buoy.task.impl;
+package barlas.noaa.buoy.task;
 
 import android.support.annotation.NonNull;
 import android.support.annotation.Nullable;
@@ -25,7 +25,7 @@ import barlas.noaa.buoy.client.BuoyClient;
 import barlas.noaa.buoy.db.BuoyDb;
 import barlas.noaa.logger.Logger;
 
-public class BuoyTaskImplTest extends AndroidTestCase {
+public class BuoyTaskTest extends AndroidTestCase {
 
     public void testTask() {
         Buoy buoy = new Buoy(38.242, -123.301, "1234", "Test");
@@ -37,7 +37,7 @@ public class BuoyTaskImplTest extends AndroidTestCase {
         TestBuoyDb db = new TestBuoyDb();
         TestBuoyClient client = new TestBuoyClient(map);
 
-        BuoyTaskImpl task = new BuoyTaskImpl(getContext(), new TestLogger(), db, client);
+        BuoyTask task = new BuoyTask(getContext(), new TestLogger(), db, client);
 
         task.run();
         Assert.assertTrue(db.map.isEmpty());

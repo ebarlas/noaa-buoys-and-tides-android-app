@@ -8,8 +8,11 @@ import android.content.SyncResult;
 import android.os.Bundle;
 import android.support.annotation.NonNull;
 
+import java.util.concurrent.Future;
+
 import barlas.noaa.buoy.task.BuoyTask;
 import barlas.noaa.logger.Logger;
+import barlas.noaa.tide.task.TideTask;
 
 public class SyncAdapter extends AbstractThreadedSyncAdapter {
 
@@ -17,11 +20,14 @@ public class SyncAdapter extends AbstractThreadedSyncAdapter {
     private final Logger logger;
     @NonNull
     private final BuoyTask buoyTask;
+    @NonNull
+    private final TideTask tideTask;
 
-    public SyncAdapter(@NonNull Context context, boolean autoInitialize, @NonNull Logger logger, @NonNull BuoyTask buoyTask) {
+    public SyncAdapter(@NonNull Context context, boolean autoInitialize, @NonNull Logger logger, @NonNull BuoyTask buoyTask, @NonNull TideTask tideTask) {
         super(context, autoInitialize);
         this.logger = logger;
         this.buoyTask = buoyTask;
+        this.tideTask = tideTask;
     }
 
     @Override
@@ -29,7 +35,10 @@ public class SyncAdapter extends AbstractThreadedSyncAdapter {
         logger.info("sync adapter fired");
 
         try {
-            buoyTask.start().get();
+            Future<?> buoyFuture = buoyTask.start();
+            Future<?> tideFuture = tideTask.start();
+            buoyFuture.get();
+            tideFuture.get();
         } catch (Exception e) {
             logger.error("sync adapter error occurred", e);
         }

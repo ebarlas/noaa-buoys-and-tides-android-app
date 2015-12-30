@@ -1,12 +1,14 @@
 package barlas.noaa.tide;
 
 import android.support.annotation.NonNull;
+import android.support.annotation.Nullable;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
 import barlas.noaa.geolocation.GeoLocation;
+import barlas.noaa.geolocation.Station;
 
 public class TideStations {
 
@@ -18,6 +20,11 @@ public class TideStations {
     @NonNull
     public static List<TideStation> getTideStations() {
         return new ArrayList<>(Arrays.asList(stations));
+    }
+
+    @Nullable
+    public static TideStation find(String id) {
+        return Station.find(stations, id);
     }
 
     @NonNull

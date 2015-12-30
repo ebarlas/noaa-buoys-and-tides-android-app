@@ -13,6 +13,8 @@ import barlas.noaa.buoy.BuoyExpression;
 import barlas.noaa.buoy.db.AsyncBuoyDb;
 import barlas.noaa.buoy.db.BuoyDb;
 import barlas.noaa.function.Callback;
+import barlas.noaa.function.CallbackRunnable;
+import barlas.noaa.function.CallbackSupplier;
 import barlas.noaa.function.Supplier;
 
 public class SqlAsyncBuoyDb extends SqlBuoyDb implements BuoyDb, AsyncBuoyDb {
@@ -67,46 +69,6 @@ public class SqlAsyncBuoyDb extends SqlBuoyDb implements BuoyDb, AsyncBuoyDb {
                 updateRule(ruleId, expressions);
             }
         }, callback));
-    }
-
-    static class CallbackRunnable implements Runnable {
-        final Runnable runnable;
-        final Callback<Void> callback;
-
-        CallbackRunnable(Runnable runnable, Callback<Void> callback) {
-            this.runnable = runnable;
-            this.callback = callback;
-        }
-
-        @Override
-        public void run() {
-            try {
-                runnable.run();
-                callback.onSuccess(null);
-            } catch (Throwable t) {
-                callback.onError(t);
-            }
-        }
-    }
-
-    static class CallbackSupplier<T> implements Runnable {
-        final Supplier<T> supplier;
-        final Callback<T> callback;
-
-        CallbackSupplier(Supplier<T> supplier, Callback<T> callback) {
-            this.supplier = supplier;
-            this.callback = callback;
-        }
-
-        @Override
-        public void run() {
-            try {
-                T val = supplier.get();
-                callback.onSuccess(val);
-            } catch (Throwable t) {
-                callback.onError(t);
-            }
-        }
     }
 
 }
