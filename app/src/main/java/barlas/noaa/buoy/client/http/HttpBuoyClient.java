@@ -3,12 +3,11 @@ package barlas.noaa.buoy.client.http;
 import android.support.annotation.NonNull;
 
 import java.io.IOException;
-import java.net.HttpURLConnection;
-import java.net.URL;
 import java.util.List;
 
 import barlas.noaa.buoy.BuoyObservation;
 import barlas.noaa.buoy.client.BuoyClient;
+import barlas.noaa.http.HttpClient;
 
 public class HttpBuoyClient implements BuoyClient {
 
@@ -22,10 +21,6 @@ public class HttpBuoyClient implements BuoyClient {
      */
     private static final String FORTY_FIVE_DAY_URL_FORMAT = "http://www.ndbc.noaa.gov/data/realtime2/%s.txt";
 
-    private static final int TIMEOUT_CONNECT = 15000;
-    private static final int TIMEOUT_READ = 30000;
-    private static final String METHOD_GET = "GET";
-
     @Override
     public @NonNull List<BuoyObservation> getFiveDay(@NonNull String buoyId) throws IOException {
         return getMeteorologicalData(String.format(FIVE_DAY_URL_FORMAT, buoyId));
@@ -37,24 +32,7 @@ public class HttpBuoyClient implements BuoyClient {
     }
 
     private static List<BuoyObservation> getMeteorologicalData(String url) throws IOException {
-        // make request
-        URL u = new URL(url);
-        HttpURLConnection connection = (HttpURLConnection) u.openConnection();
-        connection.setConnectTimeout(TIMEOUT_CONNECT);
-        connection.setReadTimeout(TIMEOUT_READ);
-        connection.setRequestMethod(METHOD_GET);
-
-        // verify status
-        int responseCode = connection.getResponseCode();
-        assertThat(responseCode >= 200 && responseCode < 300, "unexpected status code: " + responseCode);
-
-        return BuoyObservationParser.parse(connection.getInputStream());
-    }
-
-    private static void assertThat(boolean condition, String message) throws IOException {
-        if(!condition) {
-            throw new IOException(message);
-        }
+        return BuoyObservationParser.parse(HttpClient.openStream(url));
     }
 
 }

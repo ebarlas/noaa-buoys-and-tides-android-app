@@ -15,7 +15,7 @@ import barlas.noaa.buoy.BuoyRule;
 
 /**
  * Persistence interface for managing buoy records.
- * Method may be time-consuming, they should be called from a {@link WorkerThread}.
+ * Methods may be time-consuming, they should be called from a {@link WorkerThread}.
  */
 @WorkerThread
 public interface BuoyDb {

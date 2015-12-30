@@ -10,20 +10,20 @@ import barlas.noaa.buoy.BuoyObservation;
 
 /**
  * Query interface for obtaining a {@link BuoyObservation} given a buoy ID.
+ * Methods may be time-consuming, they should be called from a {@link WorkerThread}.
  */
+@WorkerThread
 public interface BuoyClient {
 
     /**
      * Query observations for a buoy over the last five days.
      */
-    @WorkerThread
     @NonNull
     List<BuoyObservation> getFiveDay(@NonNull String buoyId) throws IOException;
 
     /**
      * Query observations for a buoy over the last forty-five days.
      */
-    @WorkerThread
     @NonNull
     List<BuoyObservation> getFortyFiveDay(@NonNull String buoyId) throws IOException;
 

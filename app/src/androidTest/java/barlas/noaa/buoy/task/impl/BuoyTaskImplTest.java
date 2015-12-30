@@ -28,7 +28,7 @@ import barlas.noaa.logger.Logger;
 public class BuoyTaskImplTest extends AndroidTestCase {
 
     public void testTask() {
-        Buoy buoy = new Buoy("1234", "Test", 38.242, -123.301);
+        Buoy buoy = new Buoy(38.242, -123.301, "1234", "Test");
 
         long now = System.currentTimeMillis();
         List<BuoyObservation> list = Collections.singletonList(newBuoyObservation(now, 10.0));

@@ -1,7 +1,13 @@
 package barlas.noaa.units;
 
+import android.support.annotation.NonNull;
+
+import java.text.ParseException;
+import java.text.SimpleDateFormat;
 import java.util.Arrays;
+import java.util.Date;
 import java.util.GregorianCalendar;
+import java.util.Locale;
 import java.util.TimeZone;
 
 public class ConversionUtil {
@@ -35,6 +41,15 @@ public class ConversionUtil {
      * Multiple for converting miles to knots (nautical mile)
      */
     private static final double KNOTS_PER_MILE = 0.868976;
+
+    /**
+     * UTC {@link SimpleDateFormat}.
+     */
+    private static final SimpleDateFormat DATE_FORMAT = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.ENGLISH);
+
+    static {
+        DATE_FORMAT.setTimeZone(UTC);
+    }
 
     public static double metersToFeet(double meters) {
         return meters * FEET_PER_METER;
@@ -79,6 +94,14 @@ public class ConversionUtil {
         double a = Math.sin(dLat/2) * Math.sin(dLat/2) + Math.sin(dLon/2) * Math.sin(dLon/2) * Math.cos(lat1) * Math.cos(lat2);
         double c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
         return R * c;
+    }
+
+    public synchronized static long parseDateText(@NonNull String text) throws ParseException {
+        return DATE_FORMAT.parse(text).getTime();
+    }
+
+    public synchronized static String getDateText(long time) {
+        return DATE_FORMAT.format(new Date(time));
     }
 
 }
