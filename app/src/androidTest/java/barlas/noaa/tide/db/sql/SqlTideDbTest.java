@@ -58,15 +58,19 @@ public class SqlTideDbTest extends AndroidTestCase {
         Assert.assertNotNull(configuration);
         Assert.assertEquals(station.getId(), configuration.getId());
 
-        TideConfiguration update = new TideConfiguration(station.getId(), true);
+        TideConfiguration update = new TideConfiguration(station.getId(), true, true, true);
         db.updateConfiguration(update);
         configuration = db.getConfiguration(station.getId());
         Assert.assertTrue(configuration.isEnabled());
+        Assert.assertTrue(configuration.isAlertHigh());
+        Assert.assertTrue(configuration.isAlertLow());
 
-        update = new TideConfiguration(station.getId(), false);
+        update = new TideConfiguration(station.getId(), false, false, false);
         db.updateConfiguration(update);
         configuration = db.getConfiguration(station.getId());
         Assert.assertFalse(configuration.isEnabled());
+        Assert.assertFalse(configuration.isAlertHigh());
+        Assert.assertFalse(configuration.isAlertLow());
     }
 
 }

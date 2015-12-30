@@ -22,6 +22,8 @@ public class SqlTideDb extends SqlDbSupport implements TideDb {
 
     private static final String STATION_ID = "id";
     private static final String STATION_ENABLED = "enabled";
+    private static final String STATION_ALERTHIGH = "alerthigh";
+    private static final String STATION_ALERTLOW = "alertlow";
 
     private static final String TIDE_STATIONID = "stationid";
     private static final String TIDE_HIGH = "high";
@@ -42,7 +44,9 @@ public class SqlTideDb extends SqlDbSupport implements TideDb {
 
         String[] columns = {
                 STATION_ID,
-                STATION_ENABLED
+                STATION_ENABLED,
+                STATION_ALERTHIGH,
+                STATION_ALERTLOW
         };
 
         Cursor cursor = db.query(TABLE_TIDESTATIONS, columns, null, null, null, null, null);
@@ -62,7 +66,9 @@ public class SqlTideDb extends SqlDbSupport implements TideDb {
 
         String[] columns = {
                 STATION_ID,
-                STATION_ENABLED
+                STATION_ENABLED,
+                STATION_ALERTHIGH,
+                STATION_ALERTLOW
         };
 
         Cursor cursor = db.query(TABLE_TIDESTATIONS, columns, STATION_ENABLED + " = ?", new String[]{"1"}, null, null, null);
@@ -82,7 +88,9 @@ public class SqlTideDb extends SqlDbSupport implements TideDb {
 
         String[] columns = {
                 STATION_ID,
-                STATION_ENABLED
+                STATION_ENABLED,
+                STATION_ALERTHIGH,
+                STATION_ALERTLOW
         };
 
         Cursor cursor = db.query(TABLE_TIDESTATIONS, columns, STATION_ID + " = ?", new String[]{stationId}, null, null, null);
@@ -99,6 +107,8 @@ public class SqlTideDb extends SqlDbSupport implements TideDb {
         SQLiteDatabase db = dbHelper.getWritableDatabase();
         ContentValues values = new ContentValues();
         values.put(STATION_ENABLED, configuration.isEnabled() ? 1 : 0);
+        values.put(STATION_ALERTHIGH, configuration.isAlertHigh() ? 1 : 0);
+        values.put(STATION_ALERTLOW, configuration.isAlertLow() ? 1 : 0);
 
         int count = db.update(TABLE_TIDESTATIONS, values, STATION_ID + " = ?", new String[]{configuration.getId()});
         if (count == 0) {
@@ -210,6 +220,10 @@ public class SqlTideDb extends SqlDbSupport implements TideDb {
     }
 
     private static TideConfiguration assembleConfiguration(Cursor cursor) {
-        return new TideConfiguration(getString(cursor, STATION_ID), getBoolean(cursor, STATION_ENABLED));
+        return new TideConfiguration(
+                getString(cursor, STATION_ID),
+                getBoolean(cursor, STATION_ENABLED),
+                getBoolean(cursor, STATION_ALERTHIGH),
+                getBoolean(cursor, STATION_ALERTLOW));
     }
 }
