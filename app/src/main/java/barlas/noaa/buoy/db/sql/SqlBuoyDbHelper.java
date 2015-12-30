@@ -1,7 +1,7 @@
 package barlas.noaa.buoy.db.sql;
 
 import android.content.Context;
-import android.database.SQLException;
+import android.database.sqlite.SQLiteConstraintException;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
 import android.text.TextUtils;
@@ -113,9 +113,7 @@ public class SqlBuoyDbHelper extends SQLiteOpenHelper {
         for (Buoy buoy : buoys) {
             try {
                 db.execSQL(String.format(SQL_INSERT, buoy.getId()));
-            } catch (SQLException e) {
-                e.printStackTrace();
-            }
+            } catch (SQLiteConstraintException ignore) {}
         }
     }
 

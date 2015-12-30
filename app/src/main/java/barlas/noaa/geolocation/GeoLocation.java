@@ -1,5 +1,11 @@
 package barlas.noaa.geolocation;
 
+import android.support.annotation.NonNull;
+
+import java.util.Collections;
+import java.util.Iterator;
+import java.util.List;
+
 import barlas.noaa.units.ConversionUtil;
 
 /**
@@ -23,8 +29,22 @@ public class GeoLocation {
         return longitude;
     }
 
-    public double distanceTo(GeoLocation arg) {
+    public double distanceTo(@NonNull GeoLocation arg) {
         return ConversionUtil.distance(latitude, longitude, arg.latitude, arg.longitude);
+    }
+
+    public void orderByDistance(@NonNull List<? extends GeoLocation> list) {
+        Collections.sort(list, new DistanceComparator<>(this));
+    }
+
+    public void filterByProximity(@NonNull List<? extends GeoLocation> list, double distance) {
+        Iterator<? extends GeoLocation> it = list.iterator();
+        while(it.hasNext()) {
+            GeoLocation location = it.next();
+            if (location.distanceTo(this) > distance) {
+                it.remove();
+            }
+        }
     }
 
 }

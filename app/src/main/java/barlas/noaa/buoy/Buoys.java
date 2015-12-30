@@ -4,11 +4,8 @@ import android.support.annotation.NonNull;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
-import java.util.Iterator;
 import java.util.List;
 
-import barlas.noaa.geolocation.DistanceComparator;
 import barlas.noaa.geolocation.GeoLocation;
 
 public class Buoys {
@@ -24,25 +21,16 @@ public class Buoys {
     }
 
     @NonNull
-    public static List<Buoy> getBuoysOrderByDistance(GeoLocation location) {
+    public static List<Buoy> getBuoysOrderByDistance(@NonNull GeoLocation location) {
         List<Buoy> buoys = getBuoys();
-        DistanceComparator<Buoy> comparator = new DistanceComparator<>(location);
-        Collections.sort(buoys, comparator);
+        location.orderByDistance(buoys);
         return buoys;
     }
 
     @NonNull
-    public static List<Buoy> getBuoysInRange(GeoLocation location, double distance) {
+    public static List<Buoy> getBuoysInRange(@NonNull GeoLocation location, double distance) {
         List<Buoy> buoys = getBuoys();
-
-        Iterator<Buoy> it = buoys.iterator();
-        while(it.hasNext()) {
-            Buoy buoy = it.next();
-            if (location.distanceTo(buoy) > distance) {
-                it.remove();
-            }
-        }
-
+        location.filterByProximity(buoys, distance);
         return buoys;
     }
 

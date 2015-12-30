@@ -1,0 +1,61 @@
+package barlas.noaa.tide.db;
+
+import android.support.annotation.NonNull;
+import android.support.annotation.Nullable;
+import android.support.annotation.WorkerThread;
+
+import java.util.List;
+
+import barlas.noaa.tide.Tide;
+
+@WorkerThread
+public interface TideDb {
+
+    /**
+     * Get list of all {@link TideConfiguration}.
+     */
+    @NonNull
+    List<TideConfiguration> getConfigurations();
+
+    /**
+     * Get list of {@link TideConfiguration} in the desired enabled state.
+     */
+    @NonNull
+    List<TideConfiguration> getConfigurations(boolean enabled);
+
+    /**
+     * Get {@link TideConfiguration} by buoy ID.
+     */
+    @NonNull
+    TideConfiguration getConfiguration(@NonNull String buoyId);
+
+    /**
+     * Update {@link TideConfiguration}.
+     */
+    void updateConfiguration(@NonNull TideConfiguration configuration);
+
+    /**
+     * Replace existing {@link Tide} records with argument.
+     */
+    void setTides(@NonNull String stationId, @NonNull List<Tide> tides);
+
+    /**
+     * Get list tides during time period.  Returned {@link Tide} list in
+     * descending order, with later tides occurring first.
+     */
+    @NonNull
+    List<Tide> getTides(@NonNull String stationId, long from, long to);
+
+    /**
+     * Get latest {@link Tide} given a station ID.
+     */
+    @Nullable
+    Tide getLastTide(@NonNull String stationId);
+
+    /**
+     * Get next {@link Tide} given a station ID and a reference time.
+     */
+    @Nullable
+    Tide getNextTide(long time, @NonNull String stationId);
+
+}

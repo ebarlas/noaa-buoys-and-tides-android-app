@@ -28,8 +28,9 @@ import barlas.noaa.buoy.db.BuoyDb;
 import barlas.noaa.buoy.db.InvalidBuoyIdException;
 import barlas.noaa.buoy.db.DuplicateRuleNameException;
 import barlas.noaa.buoy.db.InvalidRuleIdException;
+import barlas.noaa.sql.SqlDbSupport;
 
-public class SqlBuoyDb implements BuoyDb {
+public class SqlBuoyDb extends SqlDbSupport implements BuoyDb {
 
     private static final String TABLE_BUOYS = "buoys";
     private static final String TABLE_RULES = "buoyrules";
@@ -37,8 +38,8 @@ public class SqlBuoyDb implements BuoyDb {
     private static final String TABLE_EXPRESSIONS = "buoyexpressions";
     private static final String TABLE_OBSERVATIONS = "buoyobservations";
 
-    private static final String CONFIG_ID = "id";
-    private static final String CONFIG_ENABLED = "enabled";
+    private static final String BUOY_ID = "id";
+    private static final String BUOY_ENABLED = "enabled";
 
     private static final String RULE_ID = "id";
     private static final String RULE_NAME = "name";
@@ -85,8 +86,8 @@ public class SqlBuoyDb implements BuoyDb {
         SQLiteDatabase db = dbHelper.getReadableDatabase();
 
         String[] columns = {
-                CONFIG_ID,
-                CONFIG_ENABLED
+                BUOY_ID,
+                BUOY_ENABLED
         };
 
         Cursor cursor = db.query(TABLE_BUOYS, columns, null, null, null, null, null);
@@ -105,11 +106,11 @@ public class SqlBuoyDb implements BuoyDb {
         SQLiteDatabase db = dbHelper.getReadableDatabase();
 
         String[] columns = {
-                CONFIG_ID,
-                CONFIG_ENABLED
+                BUOY_ID,
+                BUOY_ENABLED
         };
 
-        Cursor cursor = db.query(TABLE_BUOYS, columns, CONFIG_ENABLED + " = ?", new String[]{"1"}, null, null, null);
+        Cursor cursor = db.query(TABLE_BUOYS, columns, BUOY_ENABLED + " = ?", new String[]{"1"}, null, null, null);
 
         List<BuoyConfiguration> configurations = new ArrayList<>();
         while (cursor.moveToNext()) {
@@ -125,11 +126,11 @@ public class SqlBuoyDb implements BuoyDb {
         SQLiteDatabase db = dbHelper.getReadableDatabase();
 
         String[] columns = {
-                CONFIG_ID,
-                CONFIG_ENABLED
+                BUOY_ID,
+                BUOY_ENABLED
         };
 
-        Cursor cursor = db.query(TABLE_BUOYS, columns, CONFIG_ID + " = ?", new String[]{buoyId}, null, null, null);
+        Cursor cursor = db.query(TABLE_BUOYS, columns, BUOY_ID + " = ?", new String[]{buoyId}, null, null, null);
 
         if (!cursor.moveToFirst()) {
             throw new InvalidBuoyIdException(buoyId);
@@ -142,9 +143,9 @@ public class SqlBuoyDb implements BuoyDb {
     public void updateConfiguration(@NonNull BuoyConfiguration configuration) {
         SQLiteDatabase db = dbHelper.getWritableDatabase();
         ContentValues values = new ContentValues();
-        values.put(CONFIG_ENABLED, configuration.isEnabled() ? 1 : 0);
+        values.put(BUOY_ENABLED, configuration.isEnabled() ? 1 : 0);
 
-        int count = db.update(TABLE_BUOYS, values, CONFIG_ID + " = ?", new String[]{configuration.getId()});
+        int count = db.update(TABLE_BUOYS, values, BUOY_ID + " = ?", new String[]{configuration.getId()});
         if (count == 0) {
             throw new InvalidBuoyIdException(configuration.getId());
         }
@@ -170,7 +171,7 @@ public class SqlBuoyDb implements BuoyDb {
         while (cursor.moveToNext()) {
             long ruleId = getLong(cursor, RULE_ID);
             String name = getString(cursor, RULE_NAME);
-            boolean enabled = getInt(cursor, RULE_ENABLED) == 1;
+            boolean enabled = getBoolean(cursor, RULE_ENABLED);
 
             List<BuoyExpression> list = expressions.get(ruleId);
             if (list == null) {
@@ -241,7 +242,7 @@ public class SqlBuoyDb implements BuoyDb {
         }
 
         String name = getString(cursor, RULE_NAME);
-        boolean enabled = getInt(cursor, RULE_ENABLED) == 1;
+        boolean enabled = getBoolean(cursor, RULE_ENABLED);
 
         return new BuoyRule(name, getBuoyExpressions(db, ruleId), getBuoyRuleMembers(db, ruleId), enabled);
     }
@@ -354,9 +355,7 @@ public class SqlBuoyDb implements BuoyDb {
     }
 
     private static BuoyConfiguration assembleConfiguration(Cursor cursor) {
-        String id = getString(cursor, CONFIG_ID);
-        Integer enabled = getInt(cursor, CONFIG_ENABLED);
-        return new BuoyConfiguration(id, enabled == 1);
+        return new BuoyConfiguration(getString(cursor, BUOY_ID), getBoolean(cursor, BUOY_ENABLED));
     }
 
     @Override
@@ -580,26 +579,6 @@ public class SqlBuoyDb implements BuoyDb {
         return literal != null
                 ? new BuoyLiteralOperand(literal)
                 : new BuoyFunctionOperand(BuoyMetric.valueOf(metric), BuoyFunction.valueOf(aggregateFunction), from, to);
-    }
-
-    private static String getString(Cursor cursor, String name) {
-        int index = cursor.getColumnIndexOrThrow(name);
-        return cursor.isNull(index) ? null : cursor.getString(index);
-    }
-
-    private static Long getLong(Cursor cursor, String name) {
-        int index = cursor.getColumnIndexOrThrow(name);
-        return cursor.isNull(index) ? null : cursor.getLong(index);
-    }
-
-    private static Integer getInt(Cursor cursor, String name) {
-        int index = cursor.getColumnIndexOrThrow(name);
-        return cursor.isNull(index) ? null : cursor.getInt(index);
-    }
-
-    private static Double getDouble(Cursor cursor, String name) {
-        int index = cursor.getColumnIndexOrThrow(name);
-        return cursor.isNull(index) ? null : cursor.getDouble(index);
     }
 
 }
