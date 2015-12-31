@@ -38,15 +38,20 @@ public class BuoyTask extends TaskSupport {
     }
 
     @Override
-    public void executeTask() {
+    public void run() {
         try {
             logger.info("starting buoy task");
 
             List<BuoyRule> rules = db.getRules(true);
             List<BuoyConfiguration> buoys = db.getConfigurations(true);
 
+            boolean notify = false;
             for (BuoyConfiguration buoy : buoys) {
-                update(buoy.getId(), filterRules(rules, buoy.getId()));
+                notify |= update(buoy.getId(), filterRules(rules, buoy.getId()));
+            }
+
+            if (notify) {
+                notifyObservers();
             }
 
             logger.info("completed buoy task");
@@ -58,25 +63,25 @@ public class BuoyTask extends TaskSupport {
     private static List<BuoyRule> filterRules(List<BuoyRule> rules, String buoyId) {
         List<BuoyRule> filtered = new ArrayList<>();
         for (BuoyRule rule : rules) {
-            if (rule.getBuoyIds().contains(buoyId)){
+            if (rule.getBuoyIds().contains(buoyId)) {
                 filtered.add(rule);
             }
         }
         return filtered;
     }
 
-    private void update(String buoyId, List<BuoyRule> rules) throws IOException {
+    private boolean update(String buoyId, List<BuoyRule> rules) throws IOException {
         // verify that most recent observation is sufficiently old
         BuoyObservation mostRecent = db.getObservation(buoyId);
         if (mostRecent != null && System.currentTimeMillis() - mostRecent.getTime() < OBSERVATION_INTERVAL) {
             logger.info("most recent observation for " + buoyId + " is not sufficiently old");
-            return;
+            return false;
         }
 
         // verify sufficient time has elapsed since last data-collection
         if (!ready(buoyId)) {
             logger.info("insufficient time since previous collection for " + buoyId);
-            return;
+            return false;
         }
 
         // download buoy observations
@@ -85,7 +90,7 @@ public class BuoyTask extends TaskSupport {
 
         // no change in observation data
         if (mostRecent != null && mostRecent.getTime() == observations.get(0).getTime()) {
-            return;
+            return false;
         }
 
         // replace data set for buoy
@@ -97,5 +102,7 @@ public class BuoyTask extends TaskSupport {
                 logger.info("rule " + rule.getName() + " evaluated to true");
             }
         }
+
+        return true;
     }
 }

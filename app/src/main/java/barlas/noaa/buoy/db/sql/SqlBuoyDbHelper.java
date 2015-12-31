@@ -40,7 +40,7 @@ public class SqlBuoyDbHelper extends SQLiteOpenHelper {
                 "averageperiod real," +
                 "airtemperature real," +
                 "watertemperature real," +
-                "primary key (buoyid, time)," +
+                "primary key (buoyid, time desc)," +
                 "foreign key (buoyid) references buoys (id) on delete cascade" +
                 ")");
 

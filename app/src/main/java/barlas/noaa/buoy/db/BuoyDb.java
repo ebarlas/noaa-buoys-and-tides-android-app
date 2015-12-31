@@ -6,6 +6,7 @@ import android.support.annotation.Size;
 import android.support.annotation.WorkerThread;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import barlas.noaa.buoy.BuoyConfiguration;
@@ -106,6 +107,12 @@ public interface BuoyDb {
      */
     @Nullable
     BuoyObservation getObservation(@NonNull String buoyId);
+
+    /**
+     * Get most recent {@link BuoyObservation} for enabled buoys.
+     */
+    @NonNull
+    Map<String, BuoyObservation> getObservations(boolean enabled);
 
     /**
      * Get {@link List} of most recent {@link BuoyObservation} for buoy.

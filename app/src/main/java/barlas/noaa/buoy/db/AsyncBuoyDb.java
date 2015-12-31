@@ -1,13 +1,16 @@
 package barlas.noaa.buoy.db;
 
 import android.support.annotation.NonNull;
+import android.support.annotation.Size;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.Future;
 
 import barlas.noaa.buoy.BuoyConfiguration;
 import barlas.noaa.buoy.BuoyExpression;
+import barlas.noaa.buoy.BuoyObservation;
 import barlas.noaa.buoy.BuoyRule;
 import barlas.noaa.function.Callback;
 
@@ -15,6 +18,12 @@ import barlas.noaa.function.Callback;
  * Buoy DB that performs tasks asynchronously and accepts {@link Callback} for notifying clients.
  */
 public interface AsyncBuoyDb {
+
+    /**
+     * Get list of {@link BuoyConfiguration} in the desired enabled state.
+     */
+    @NonNull
+    Future<?> getConfigurations(boolean enabled, @NonNull Callback<List<BuoyConfiguration>> callback);
 
     /**
      * Update {@link BuoyConfiguration}.
@@ -39,5 +48,17 @@ public interface AsyncBuoyDb {
      */
     @NonNull
     Future<?> updateRule(long ruleId, @NonNull List<BuoyExpression> expressions, @NonNull Callback<Void> callback);
+
+    /**
+     * Get most recent {@link BuoyObservation} for enabled buoys.
+     */
+    @NonNull
+    Future<?> getObservations(boolean enabled, @NonNull Callback<Map<String, BuoyObservation>> callback);
+
+    /**
+     * Get {@link List} of most recent {@link BuoyObservation} for buoy.
+     */
+    @NonNull
+    Future<?> getObservations(@NonNull String buoyId, @Size(min = 1) int count, @NonNull Callback<List<BuoyObservation>> callback);
 
 }

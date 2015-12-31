@@ -1,10 +1,13 @@
 package barlas.noaa.buoy;
 
 import android.support.annotation.NonNull;
+import android.support.annotation.Nullable;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import barlas.noaa.geolocation.GeoLocation;
 
@@ -14,6 +17,19 @@ public class Buoys {
             new Buoy(38.242, -123.301, "46013", "Bodega Bay"),
             new Buoy(37.946, -123.469, "46214", "Point Reyes")
     };
+
+    private static final Map<String, Buoy> indexed = new HashMap<>();
+
+    static {
+        for (Buoy buoy : buoys) {
+            indexed.put(buoy.getId(), buoy);
+        }
+    }
+
+    @Nullable
+    public static Buoy getBuoy(@NonNull String buoyId) {
+        return indexed.get(buoyId);
+    }
 
     @NonNull
     public static List<Buoy> getBuoys() {

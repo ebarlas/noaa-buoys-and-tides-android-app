@@ -400,6 +400,28 @@ public class SqlBuoyDb extends SqlDbSupport implements BuoyDb {
         return list.isEmpty() ? null : list.get(0);
     }
 
+    @NonNull
+    @Override
+    public Map<String, BuoyObservation> getObservations(boolean enabled) {
+        SQLiteDatabase db = dbHelper.getReadableDatabase();
+
+        String sql = "select bob.* from " +
+                "buoyobservations bob, " +
+                "(select buoyid, max(time) as time from buoys b inner join buoyobservations bo on b.id = bo.buoyid and b.enabled = ? group by buoyid) t " +
+                "where bob.buoyid = t.buoyid and bob.time = t.time";
+
+        Cursor cursor = db.rawQuery(sql, new String[]{enabled ? "1" : "0"});
+
+        Map<String, BuoyObservation> map = new HashMap<>();
+        while (cursor.moveToNext()) {
+            String buoyId = getString(cursor, OBSERVATION_BUOYID);
+            BuoyObservation observation = assembleBuoyObservation(cursor);
+            map.put(buoyId, observation);
+        }
+
+        return map;
+    }
+
     @Override
     @NonNull
     public List<BuoyObservation> getObservations(@NonNull String buoyId, int count) {

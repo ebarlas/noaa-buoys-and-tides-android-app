@@ -64,15 +64,7 @@ public abstract class TaskSupport implements Runnable, Task {
         observers.remove(observer);
     }
 
-    @Override
-    public void run() {
-        executeTask();
-        notifyObservers();
-    }
-
-    protected abstract void executeTask();
-
-    private void notifyObservers() {
+    protected void notifyObservers() {
         for (Runnable observer : observers) {
             observer.run();
         }

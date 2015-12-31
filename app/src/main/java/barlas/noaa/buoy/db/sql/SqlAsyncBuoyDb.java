@@ -1,8 +1,10 @@
 package barlas.noaa.buoy.db.sql;
 
 import android.support.annotation.NonNull;
+import android.support.annotation.Size;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -10,6 +12,7 @@ import java.util.concurrent.Future;
 
 import barlas.noaa.buoy.BuoyConfiguration;
 import barlas.noaa.buoy.BuoyExpression;
+import barlas.noaa.buoy.BuoyObservation;
 import barlas.noaa.buoy.db.AsyncBuoyDb;
 import barlas.noaa.buoy.db.BuoyDb;
 import barlas.noaa.function.Callback;
@@ -25,6 +28,17 @@ public class SqlAsyncBuoyDb extends SqlBuoyDb implements BuoyDb, AsyncBuoyDb {
     public SqlAsyncBuoyDb(SqlBuoyDbHelper dbHelper) {
         super(dbHelper);
         executorService = Executors.newSingleThreadExecutor();
+    }
+
+    @NonNull
+    @Override
+    public Future<?> getConfigurations(final boolean enabled, @NonNull Callback<List<BuoyConfiguration>> callback) {
+        return executorService.submit(new CallbackSupplier<>(new Supplier<List<BuoyConfiguration>>() {
+            @Override
+            public List<BuoyConfiguration> get() {
+                return getConfigurations(enabled);
+            }
+        }, callback));
     }
 
     @NonNull
@@ -71,4 +85,25 @@ public class SqlAsyncBuoyDb extends SqlBuoyDb implements BuoyDb, AsyncBuoyDb {
         }, callback));
     }
 
+    @NonNull
+    @Override
+    public Future<?> getObservations(final boolean enabled, @NonNull final Callback<Map<String, BuoyObservation>> callback) {
+        return executorService.submit(new CallbackSupplier<>(new Supplier<Map<String, BuoyObservation>>() {
+            @Override
+            public Map<String, BuoyObservation> get() {
+                return getObservations(enabled);
+            }
+        }, callback));
+    }
+
+    @NonNull
+    @Override
+    public Future<?> getObservations(@NonNull final String buoyId, @Size(min = 1) final int count, @NonNull Callback<List<BuoyObservation>> callback) {
+        return executorService.submit(new CallbackSupplier<>(new Supplier<List<BuoyObservation>>() {
+            @Override
+            public List<BuoyObservation> get() {
+                return getObservations(buoyId, count);
+            }
+        }, callback));
+    }
 }

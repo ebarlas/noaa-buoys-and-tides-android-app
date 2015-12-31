@@ -7,6 +7,7 @@ import junit.framework.Assert;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 import barlas.noaa.buoy.Buoy;
 import barlas.noaa.buoy.BuoyConfiguration;
@@ -25,11 +26,13 @@ import barlas.noaa.buoy.db.InvalidRuleIdException;
 public class SqlBuoyDbTest extends AndroidTestCase {
 
     private Buoy buoy;
+    private Buoy extraBuoy;
     private SqlBuoyDb db;
 
     @Override
     protected void setUp() throws Exception {
         buoy = Buoys.getBuoys().get(0);
+        extraBuoy = Buoys.getBuoys().get(1);
         db = new SqlBuoyDb(new SqlBuoyDbHelper(getContext()));
     }
 
@@ -58,6 +61,29 @@ public class SqlBuoyDbTest extends AndroidTestCase {
         Assert.assertEquals(2, list.size());
         Assert.assertEquals(observations[1].getTime(), list.get(0).getTime());
         Assert.assertEquals(observations[0].getTime(), list.get(1).getTime());
+    }
+
+    public void testMultipleObservations() throws Exception {
+        long now = System.currentTimeMillis();
+
+        BuoyObservation[] observations = {newBuoyObservation(now - 1, 11.0), newBuoyObservation(now, 10.0)};
+        BuoyObservation[] extraObservations = {newBuoyObservation(now - 1, 7.0), newBuoyObservation(now, 5.0)};
+
+        db.updateConfiguration(new BuoyConfiguration(buoy.getId(), true));
+        db.updateConfiguration(new BuoyConfiguration(extraBuoy.getId(), true));
+
+        db.setObservations(buoy.getId(), Arrays.asList(observations));
+        db.setObservations(extraBuoy.getId(), Arrays.asList(extraObservations));
+
+        Map<String, BuoyObservation> map = db.getObservations(true);
+        Assert.assertEquals(2, map.size());
+        Assert.assertEquals(now, map.get(buoy.getId()).getTime());
+        Assert.assertEquals(now, map.get(extraBuoy.getId()).getTime());
+
+        db.updateConfiguration(new BuoyConfiguration(extraBuoy.getId(), false));
+        map = db.getObservations(true);
+        Assert.assertEquals(1, map.size());
+        Assert.assertEquals(now, map.get(buoy.getId()).getTime());
     }
 
     public void testConfigurations() {

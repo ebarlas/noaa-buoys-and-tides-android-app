@@ -1,7 +1,13 @@
 package barlas.noaa.android.application;
 
+import android.accounts.Account;
+import android.accounts.AccountManager;
 import android.app.Application;
+import android.content.ContentResolver;
+import android.os.Bundle;
 import android.support.annotation.NonNull;
+
+import java.util.concurrent.TimeUnit;
 
 import barlas.noaa.android.sync.SyncAdapter;
 import barlas.noaa.android.sync.SyncAdapterLocator;
@@ -28,6 +34,15 @@ import barlas.noaa.tide.task.TideTask;
 import barlas.noaa.tide.task.TideTaskLocator;
 
 public class LocatorApplication extends Application implements SyncAdapterLocator, BuoyDbLocator, BuoyTaskLocator, LoggerLocator, TideDbLocator, TideTaskLocator {
+
+    // Content provider authority
+    public static final String AUTHORITY = "barlas.noaa.provider";
+
+    // Account
+    public static final String ACCOUNT = "barlas.noaa";
+
+    // Sync interval constants
+    public static final long SYNC_INTERVAL = TimeUnit.MINUTES.toSeconds(60);
 
     private Logger logger;
     private SyncAdapter syncAdapter;
@@ -56,8 +71,17 @@ public class LocatorApplication extends Application implements SyncAdapterLocato
         this.asyncTideDb = tideDb;
         tideTask = new TideTask(this, logger(), tideDb, tideClient);
         syncAdapter = new SyncAdapter(this, true, logger, buoyTask, tideTask);
+
+        configureSyncAdapter();
     }
 
+    private void configureSyncAdapter() {
+        Account account = new Account(ACCOUNT, ACCOUNT);
+        AccountManager accountManager = (AccountManager) getSystemService(ACCOUNT_SERVICE);
+        accountManager.addAccountExplicitly(account, null, null);
+        ContentResolver.setSyncAutomatically(account, AUTHORITY, true);
+        ContentResolver.addPeriodicSync(account, AUTHORITY, Bundle.EMPTY, SYNC_INTERVAL);
+    }
 
     @NonNull
     @Override

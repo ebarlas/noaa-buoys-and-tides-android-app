@@ -157,6 +157,12 @@ public class BuoyTaskTest extends AndroidTestCase {
 
         @NonNull
         @Override
+        public Map<String, BuoyObservation> getObservations(boolean enabled) {
+            return null;
+        }
+
+        @NonNull
+        @Override
         public List<BuoyObservation> getObservations(@NonNull String buoyId, @Size(min = 1) int count) {
             return null;
         }

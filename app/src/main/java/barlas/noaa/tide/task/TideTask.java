@@ -48,13 +48,19 @@ public class TideTask extends TaskSupport {
     }
 
     @Override
-    public void executeTask() {
+    public void run() {
         try {
             logger.info("starting tide task");
 
             List<TideConfiguration> stations = db.getConfigurations(true);
+
+            boolean notify = false;
             for (TideConfiguration station : stations) {
-                update(station);
+                notify |= update(station);
+            }
+
+            if (notify) {
+                notifyObservers();
             }
 
             logger.info("completed tide task");
@@ -63,7 +69,7 @@ public class TideTask extends TaskSupport {
         }
     }
 
-    private void update(TideConfiguration config) throws IOException {
+    private boolean update(TideConfiguration config) throws IOException {
         TideStation station = TideStations.find(config.getId());
         if (station == null) {
             throw new IllegalStateException("station not found in repository: " + config.getId());
@@ -73,15 +79,15 @@ public class TideTask extends TaskSupport {
         long now = System.currentTimeMillis();
 
         // only proceed if within renew window
-        if(tide != null && tide.getTime() > now + RENEW_WINDOW) {
+        if (tide != null && tide.getTime() > now + RENEW_WINDOW) {
             logger.info("last tide prediction for " + config.getId() + " is not sufficiently old");
-            return;
+            return false;
         }
 
         // verify sufficient time has elapsed since last data-collection
         if (!ready(config.getId())) {
             logger.info("insufficient time since previous collection for " + config.getId());
-            return;
+            return false;
         }
 
         // query tide predictions
@@ -92,6 +98,8 @@ public class TideTask extends TaskSupport {
         List<Tide> applied = station.apply(tides);
         db.setTides(config.getId(), applied);
         logger.info("stored tide predictions for " + config.getId());
+
+        return true;
     }
 
 }
