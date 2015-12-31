@@ -42,19 +42,34 @@ public class TestActivity extends AppCompatActivity {
     // Sync interval constants
     public static final long SYNC_INTERVAL = TimeUnit.MINUTES.toSeconds(60);
 
+    private Runnable observer;
+    private BuoyTask buoyTask;
+    private TideTask tideTask;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_test);
 
+        final TextView textView = (TextView) findViewById(R.id.text);
+
         final Logger logger = ((LoggerLocator) getApplication()).logger();
         logger.info("TestActivity onCreate");
 
+        observer = new Runnable() {
+            @Override
+            public void run() {
+                textView.setText(TextUtils.join("\n", logger.logs()));
+            }
+        };
+
         AsyncBuoyDb buoyDb = ((BuoyDbLocator) getApplication()).asyncBuoyDb();
-        final BuoyTask buoyTask = ((BuoyTaskLocator) getApplication()).buoyTask();
+        buoyTask = ((BuoyTaskLocator) getApplication()).buoyTask();
+        buoyTask.register(observer);
 
         AsyncTideDb tideDb = ((TideDbLocator) getApplication()).asyncTideDb();
-        final TideTask tideTask = ((TideTaskLocator) getApplication()).tideTask();
+        tideTask = ((TideTaskLocator) getApplication()).tideTask();
+        tideTask.register(observer);
 
         Buoy buoy = Buoys.getBuoys().get(0);
         TideStation tideStation = TideStations.getTideStations().get(0);
@@ -86,15 +101,19 @@ public class TestActivity extends AppCompatActivity {
         buoyDb.updateConfiguration(new BuoyConfiguration(buoy.getId(), true), buoyCallback);
         tideDb.updateConfiguration(new TideConfiguration(tideStation.getId(), true, false, false), tideCallback);
 
-        TextView textView = (TextView) findViewById(R.id.text);
-        textView.setText(TextUtils.join("\n", logger.logs()));
-
         Account account = new Account(ACCOUNT, ACCOUNT);
         AccountManager accountManager = (AccountManager) this.getSystemService(ACCOUNT_SERVICE);
         accountManager.addAccountExplicitly(account, null, null);
 
         ContentResolver.setSyncAutomatically(account, AUTHORITY, true);
         ContentResolver.addPeriodicSync(account, AUTHORITY, Bundle.EMPTY, SYNC_INTERVAL);
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        buoyTask.unregister(observer);
+        tideTask.unregister(observer);
     }
 
     @Override

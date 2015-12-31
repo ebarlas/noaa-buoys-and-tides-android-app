@@ -4,6 +4,8 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.support.annotation.NonNull;
 
+import java.util.Set;
+import java.util.concurrent.CopyOnWriteArraySet;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -36,16 +38,44 @@ public abstract class TaskSupport implements Runnable, Task {
     @NonNull
     private final ExecutorService executor;
 
+    @NonNull
+    private final Set<Runnable> observers;
+
     public TaskSupport(@NonNull Context context, @NonNull String type) {
         this.context = context;
         this.preferencesName = PREFERENCES_PREFIX + type;
         this.executor = Executors.newSingleThreadExecutor();
+        this.observers = new CopyOnWriteArraySet<>();
     }
 
     @NonNull
     @Override
     public Future<?> start() {
         return executor.submit(this);
+    }
+
+    @Override
+    public void register(@NonNull Runnable observer) {
+        observers.add(observer);
+    }
+
+    @Override
+    public void unregister(@NonNull Runnable observer) {
+        observers.remove(observer);
+    }
+
+    @Override
+    public void run() {
+        executeTask();
+        notifyObservers();
+    }
+
+    protected abstract void executeTask();
+
+    private void notifyObservers() {
+        for (Runnable observer : observers) {
+            observer.run();
+        }
     }
 
     protected boolean ready(@NonNull String stationId) {

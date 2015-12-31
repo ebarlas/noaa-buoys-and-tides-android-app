@@ -15,4 +15,14 @@ public interface Task {
     @NonNull
     Future<?> start();
 
+    /**
+     * Register task observer.  {@link Runnable} is invoked upon each task completion.
+     */
+    void register(@NonNull Runnable observer);
+
+    /**
+     * Unregister task observer.
+     */
+    void unregister(@NonNull Runnable observer);
+
 }

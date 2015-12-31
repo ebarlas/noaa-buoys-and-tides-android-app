@@ -48,7 +48,7 @@ public class TideTask extends TaskSupport {
     }
 
     @Override
-    public void run() {
+    public void executeTask() {
         try {
             logger.info("starting tide task");
 
