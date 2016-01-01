@@ -44,21 +44,12 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="6dp"
         android:layout_marginBottom="6dp"
+        android:layout_marginEnd="6dp"
+        android:layout_marginRight="6dp"
         android:text="9.3 ft @ 12 s"
         android:textSize="14sp"
         android:layout_toRightOf="@id/wavechange"
         android:layout_toEndOf="@id/wavechange"
-        android:layout_below="@id/stationname" />
-
-    <TextView
-        android:id="@+id/wind"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_margin="6dp"
-        android:text="5-8 kt @ 80 E"
-        android:textSize="14sp"
-        android:layout_alignParentEnd="true"
-        android:layout_alignParentRight="true"
         android:layout_below="@id/stationname" />
 
     <ImageView
@@ -67,9 +58,47 @@
         android:layout_height="16dp"
         android:layout_marginTop="6dp"
         android:layout_marginBottom="6dp"
+        android:layout_marginLeft="6dp"
+        android:layout_marginStart="6dp"
         android:src="@drawable/ic_arrowdown"
-        android:layout_toLeftOf="@id/wind"
-        android:layout_toStartOf="@id/wind"
+        android:layout_toRightOf="@id/waveheight"
+        android:layout_toEndOf="@id/waveheight"
+        android:layout_below="@id/stationname"/>
+
+    <TextView
+        android:id="@+id/wind"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:layout_marginBottom="6dp"
+        android:layout_marginLeft="6dp"
+        android:layout_marginStart="6dp"
+        android:text="8 kt @ 80 E"
+        android:textSize="14sp"
+        android:layout_toRightOf="@id/windchange"
+        android:layout_toEndOf="@id/windchange"
         android:layout_below="@id/stationname" />
+
+    <TextView
+        android:id="@+id/timeago"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_margin="6dp"
+        android:text="32 mins ago"
+        android:textSize="14sp"
+        android:layout_alignParentEnd="true"
+        android:layout_alignParentRight="true"
+        android:layout_below="@id/stationname"/>
+
+    <TextView
+        android:id="@+id/distance"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_margin="6dp"
+        android:text="45 miles away"
+        android:textSize="14sp"
+        android:layout_alignParentEnd="true"
+        android:layout_alignParentRight="true"
+        android:layout_alignParentTop="true"/>
 
 </RelativeLayout>

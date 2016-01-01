@@ -1,5 +1,8 @@
 package barlas.noaa.android.activity;
 
+import android.content.Context;
+import android.location.Location;
+import android.location.LocationManager;
 import android.os.Bundle;
 import android.support.v4.app.Fragment;
 import android.util.TypedValue;
@@ -18,6 +21,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import barlas.noaa.R;
@@ -30,6 +34,7 @@ import barlas.noaa.buoy.db.BuoyDbLocator;
 import barlas.noaa.buoy.task.BuoyTask;
 import barlas.noaa.buoy.task.BuoyTaskLocator;
 import barlas.noaa.function.Callback;
+import barlas.noaa.geolocation.GeoLocation;
 import barlas.noaa.logger.Logger;
 import barlas.noaa.logger.LoggerLocator;
 import barlas.noaa.units.ConversionUtil;
@@ -38,17 +43,21 @@ public class BuoyFragment extends Fragment {
 
     private static final String FORMAT_WAVE = "%.1f ft @ %.1f s";
     private static final String FORMAT_WIND = "%.1f kt @ %d° %s";
+    private static final String FORMAT_TIME = "%d mins ago";
+    private static final String FORMAT_DISTANCE = "%d miles away";
+    private static final String FORMAT_ID = "(%s)";
 
-    private final AtomicInteger countDown = new AtomicInteger();
-    private final List<Buoy> buoys = new CopyOnWriteArrayList<>();
-    private final Map<String, List<BuoyObservation>> observations = new ConcurrentHashMap<>();
-    private final Observer observer = new Observer();
+    private AtomicInteger countDown;
+    private List<Buoy> buoys;
+    private Map<String, List<BuoyObservation>> observations;
+    private Observer observer;
 
     private AsyncBuoyDb buoyDb;
     private Logger logger;
     private BuoyTask buoyTask;
 
     private ListView listView;
+    private GeoLocation location;
 
     @Override
 	public void onCreate(Bundle savedInstanceState) {
@@ -57,9 +66,16 @@ public class BuoyFragment extends Fragment {
 
 	@Override
 	public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
+        countDown = new AtomicInteger();
+        buoys = new CopyOnWriteArrayList<>();
+        observations = new ConcurrentHashMap<>();
+        observer = new Observer();
+
         buoyDb = ((BuoyDbLocator)getActivity().getApplication()).asyncBuoyDb();
         logger = ((LoggerLocator)getActivity().getApplication()).logger();
         buoyTask = ((BuoyTaskLocator)getActivity().getApplication()).buoyTask();
+
+        location = getLastBestGeoLocation();
 
         buoyTask.start();
         buoyTask.register(observer);
@@ -168,10 +184,12 @@ public class BuoyFragment extends Fragment {
             TextView nameView = (TextView) container.findViewById(R.id.stationname);
             TextView waveHeightView = (TextView) container.findViewById(R.id.waveheight);
             TextView windView = (TextView) container.findViewById(R.id.wind);
+            TextView timeAgoView = (TextView) container.findViewById(R.id.timeago);
+            TextView distanceView = (TextView) container.findViewById(R.id.distance);
             ImageView waveChangeView = (ImageView) container.findViewById(R.id.wavechange);
             ImageView windChangeView = (ImageView) container.findViewById(R.id.windchange);
 
-            idView.setText(buoy.getId());
+            idView.setText(String.format(FORMAT_ID, buoy.getId()));
             nameView.setText(buoy.getName());
 
             BuoyObservation latest = !obs.isEmpty() ? obs.get(0) : null;
@@ -195,9 +213,47 @@ public class BuoyFragment extends Fragment {
                 windChangeView.setImageResource(0);
             }
 
+            if (latest != null) {
+                long minsAgo = TimeUnit.MILLISECONDS.toMinutes(System.currentTimeMillis() - latest.getTime());
+                timeAgoView.setText(String.format(FORMAT_TIME, minsAgo));
+            }
+
+            if (location != null) {
+                double distance = location.distanceTo(buoy);
+                distanceView.setText(String.format(FORMAT_DISTANCE, (int)Math.round(distance)));
+            }
+
 			return container;
 		}
 
 	}
+
+    private GeoLocation getLastBestGeoLocation() {
+        Location location = getLastBestLocation();
+        return location == null ? null : new GeoLocation(location.getLatitude(), location.getLongitude());
+    }
+
+    private Location getLastBestLocation() {
+        LocationManager locationManager = (LocationManager) getActivity().getSystemService(Context.LOCATION_SERVICE);
+
+        Location locationGPS = locationManager.getLastKnownLocation(LocationManager.GPS_PROVIDER);
+        Location locationNet = locationManager.getLastKnownLocation(LocationManager.NETWORK_PROVIDER);
+
+        long GPSLocationTime = 0;
+        if (null != locationGPS) { GPSLocationTime = locationGPS.getTime(); }
+
+        long NetLocationTime = 0;
+
+        if (null != locationNet) {
+            NetLocationTime = locationNet.getTime();
+        }
+
+        if ( 0 < GPSLocationTime - NetLocationTime ) {
+            return locationGPS;
+        }
+        else {
+            return locationNet;
+        }
+    }
 
 }
