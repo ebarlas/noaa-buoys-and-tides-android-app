@@ -54,6 +54,21 @@ public abstract class TaskSupport implements Runnable, Task {
         return executor.submit(this);
     }
 
+    @NonNull
+    @Override
+    public Future<?> start(@NonNull final Runnable runnable) {
+        return executor.submit(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    TaskSupport.this.run();
+                } finally {
+                    runnable.run();
+                }
+            }
+        });
+    }
+
     @Override
     public void register(@NonNull Runnable observer) {
         observers.add(observer);

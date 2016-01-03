@@ -27,4 +27,19 @@
         android:src="@drawable/add"
         android:layout_alignParentBottom="true" />
 
+    <ImageView
+        android:id="@+id/remove"
+        android:layout_width="24dp"
+        android:layout_height="24dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginBottom="16dp"
+        android:layout_marginLeft="16dp"
+        android:layout_marginStart="16dp"
+        android:layout_marginRight="16dp"
+        android:layout_marginEnd="16dp"
+        android:src="@drawable/trash"
+        android:layout_alignParentBottom="true"
+        android:layout_toRightOf="@id/add"
+        android:layout_toEndOf="@id/add"/>
+
 </RelativeLayout>

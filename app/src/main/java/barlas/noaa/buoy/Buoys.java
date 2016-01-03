@@ -16,6 +16,7 @@ public class Buoys {
     private static final Buoy[] buoys = {
             new Buoy(38.242, -123.301, "46013", "Bodega Bay"),
             new Buoy(37.946, -123.469, "46214", "Point Reyes"),
+            new Buoy(37.996, -122.977, "PRYC1", "Point Reyes"),
             new Buoy(37.755, -122.839, "46026", "San Francisco"),
             new Buoy(37.363, -122.881, "46012", "Half Moon Bay")
     };

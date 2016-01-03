@@ -20,6 +20,9 @@ import barlas.noaa.buoy.db.sql.SqlAsyncBuoyDb;
 import barlas.noaa.buoy.db.sql.SqlBuoyDbHelper;
 import barlas.noaa.buoy.task.BuoyTask;
 import barlas.noaa.buoy.task.BuoyTaskLocator;
+import barlas.noaa.gps.LocationService;
+import barlas.noaa.gps.LocationServiceLocator;
+import barlas.noaa.gps.impl.LocationServiceImpl;
 import barlas.noaa.logger.Logger;
 import barlas.noaa.logger.LoggerLocator;
 import barlas.noaa.logger.impl.LoggerImpl;
@@ -33,7 +36,7 @@ import barlas.noaa.tide.db.sql.SqlTideDbHelper;
 import barlas.noaa.tide.task.TideTask;
 import barlas.noaa.tide.task.TideTaskLocator;
 
-public class LocatorApplication extends Application implements SyncAdapterLocator, BuoyDbLocator, BuoyTaskLocator, LoggerLocator, TideDbLocator, TideTaskLocator {
+public class LocatorApplication extends Application implements SyncAdapterLocator, BuoyDbLocator, BuoyTaskLocator, LoggerLocator, TideDbLocator, TideTaskLocator, LocationServiceLocator {
 
     // Content provider authority
     public static final String AUTHORITY = "barlas.noaa.provider";
@@ -54,6 +57,7 @@ public class LocatorApplication extends Application implements SyncAdapterLocato
     private TideTask tideTask;
     private TideDb tideDb;
     private AsyncTideDb asyncTideDb;
+    private LocationService locationService;
 
     @Override
     public void onCreate() {
@@ -71,6 +75,7 @@ public class LocatorApplication extends Application implements SyncAdapterLocato
         this.asyncTideDb = tideDb;
         tideTask = new TideTask(this, logger(), tideDb, tideClient);
         syncAdapter = new SyncAdapter(this, true, logger, buoyTask, tideTask);
+        locationService = new LocationServiceImpl(this);
 
         configureSyncAdapter();
     }
@@ -129,5 +134,11 @@ public class LocatorApplication extends Application implements SyncAdapterLocato
     @Override
     public TideTask tideTask() {
         return tideTask;
+    }
+
+    @NonNull
+    @Override
+    public LocationService locationService() {
+        return locationService;
     }
 }
