@@ -84,8 +84,6 @@ public class BuoyFragment extends Fragment {
 
         observer = new Observer();
         location = getLastBestGeoLocation();
-
-        buoyTask.start();
         buoyTask.register(observer);
 
         View layout = inflater.inflate(R.layout.fragment_buoy, null);
@@ -311,6 +309,9 @@ public class BuoyFragment extends Fragment {
 
         // update ui
         setListAdapterInUiThread(buoys, observations);
+
+        // initiate reload of buoy observation data (may be no-op)
+        buoyTask.start();
     }
 
     class BuoyObservationsCallback extends CountDownCallback<List<BuoyObservation>> {
