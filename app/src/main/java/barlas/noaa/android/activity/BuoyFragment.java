@@ -58,9 +58,6 @@ public class BuoyFragment extends Fragment {
     private static final double MAX_PERIOD = 18;
     private static final double MAX_WAVEHT = 20;
 
-    private volatile List<Buoy> buoys;
-    private volatile Map<String, List<BuoyObservation>> observations;
-
     private Observer observer;
 
     private AsyncBuoyDb buoyDb;
@@ -111,19 +108,25 @@ public class BuoyFragment extends Fragment {
         buoyDb.getConfigurations(true, new BuoyConfigurationCallback());
     }
 
-    void setListAdapterInUiThread() {
+    void setListAdapterInUiThread(final List<Buoy> buoys, final Map<String, List<BuoyObservation>> observations) {
         getActivity().runOnUiThread(new Runnable() {
             @Override
             public void run() {
-                listView.setAdapter(new BuoyListAdapter());
+                listView.setAdapter(new BuoyListAdapter(buoys, observations));
             }
         });
     }
 
     class AddButtonClickListener implements View.OnClickListener {
+        final List<Buoy> buoys;
+
+        public AddButtonClickListener(List<Buoy> buoys) {
+            this.buoys = buoys;
+        }
+
         @Override
         public void onClick(View v) {
-            final List<Buoy> dialogBuoys = getDisabledBuoys();
+            final List<Buoy> dialogBuoys = getDisabledBuoys(buoys);
 
             List<String> buoyNames = new ArrayList<>();
             for (Buoy buoy : dialogBuoys) {
@@ -164,13 +167,13 @@ public class BuoyFragment extends Fragment {
         }
     }
 
-    private List<Buoy> getDisabledBuoys() {
+    private List<Buoy> getDisabledBuoys(List<Buoy> enabled) {
         List<Buoy> disabled = Buoys.getBuoys();
         sort(disabled);
 
         Iterator<Buoy> it = disabled.iterator();
         while (it.hasNext()) {
-            if (buoys.contains(it.next())) {
+            if (enabled.contains(it.next())) {
                 it.remove();
             }
         }
@@ -194,6 +197,12 @@ public class BuoyFragment extends Fragment {
     }
 
     class RemoveButtonClickListener implements View.OnClickListener {
+        final List<Buoy> buoys;
+
+        public RemoveButtonClickListener(List<Buoy> buoys) {
+            this.buoys = buoys;
+        }
+
         @Override
         public void onClick(View v) {
             List<String> buoyNames = new ArrayList<>();
@@ -296,16 +305,12 @@ public class BuoyFragment extends Fragment {
         // sort buoys in preparation for display
         sort(buoys);
 
-        // atomically updating shared backing state
-        BuoyFragment.this.buoys = buoys;
-        BuoyFragment.this.observations = observations;
-
         // set button click listeners, now that buoy reference has been updated
-        addImageView.setOnClickListener(new AddButtonClickListener());
-        removeImageView.setOnClickListener(new RemoveButtonClickListener());
+        addImageView.setOnClickListener(new AddButtonClickListener(buoys));
+        removeImageView.setOnClickListener(new RemoveButtonClickListener(buoys));
 
         // update ui
-        setListAdapterInUiThread();
+        setListAdapterInUiThread(buoys, observations);
     }
 
     class BuoyObservationsCallback extends CountDownCallback<List<BuoyObservation>> {
@@ -336,8 +341,13 @@ public class BuoyFragment extends Fragment {
     }
 
     class BuoyListAdapter extends ArrayAdapter<Buoy> {
-        private BuoyListAdapter() {
+        final List<Buoy> buoys;
+        final Map<String, List<BuoyObservation>> observations;
+
+        private BuoyListAdapter(List<Buoy> buoys, Map<String, List<BuoyObservation>> observations) {
             super(getActivity(), R.layout.listitem_buoy, new ArrayList<>(buoys));
+            this.buoys = buoys;
+            this.observations = observations;
         }
 
         @Override
