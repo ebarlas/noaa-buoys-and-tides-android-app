@@ -18,7 +18,7 @@ public class SqlBuoyDbHelper extends SQLiteOpenHelper {
     private static final String SQL_DELETE = "delete from buoys where id not in (%s)";
 
     public SqlBuoyDbHelper(Context context) {
-        super(context, "buoys", null, 1);
+        super(context, "buoys", null, 2);
     }
 
     @Override

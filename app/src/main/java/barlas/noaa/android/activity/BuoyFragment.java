@@ -1,24 +1,25 @@
 package barlas.noaa.android.activity;
 
+import android.app.AlertDialog;
 import android.content.Context;
+import android.content.DialogInterface;
 import android.location.Location;
 import android.location.LocationManager;
 import android.os.Bundle;
 import android.support.v4.app.Fragment;
-import android.util.TypedValue;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
-import android.widget.FrameLayout;
-import android.widget.FrameLayout.LayoutParams;
 import android.widget.ImageView;
 import android.widget.ListView;
 import android.widget.TextView;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
@@ -34,6 +35,7 @@ import barlas.noaa.buoy.db.BuoyDbLocator;
 import barlas.noaa.buoy.task.BuoyTask;
 import barlas.noaa.buoy.task.BuoyTaskLocator;
 import barlas.noaa.function.Callback;
+import barlas.noaa.function.CountDownCallback;
 import barlas.noaa.geolocation.GeoLocation;
 import barlas.noaa.logger.Logger;
 import barlas.noaa.logger.LoggerLocator;
@@ -45,9 +47,7 @@ public class BuoyFragment extends Fragment {
     private static final String FORMAT_WIND = "%.1f kt @ %d° %s";
     private static final String FORMAT_TIME = "%d mins ago";
     private static final String FORMAT_DISTANCE = "%d miles away";
-    private static final String FORMAT_ID = "(%s)";
 
-    private AtomicInteger countDown;
     private List<Buoy> buoys;
     private Map<String, List<BuoyObservation>> observations;
     private Observer observer;
@@ -57,6 +57,7 @@ public class BuoyFragment extends Fragment {
     private BuoyTask buoyTask;
 
     private ListView listView;
+    private ImageView imageView;
     private GeoLocation location;
 
     @Override
@@ -66,7 +67,6 @@ public class BuoyFragment extends Fragment {
 
 	@Override
 	public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
-        countDown = new AtomicInteger();
         buoys = new CopyOnWriteArrayList<>();
         observations = new ConcurrentHashMap<>();
         observer = new Observer();
@@ -80,22 +80,13 @@ public class BuoyFragment extends Fragment {
         buoyTask.start();
         buoyTask.register(observer);
 
-        int margin = (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 8, getResources().getDisplayMetrics());
-
-        LayoutParams params = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT);
-        params.setMargins(margin, margin, margin, margin);
-
-        listView = new ListView(getActivity());
-        listView.setLayoutParams(params);
-        listView.setBackgroundResource(R.drawable.background_card);
-
-        FrameLayout fl = new FrameLayout(getActivity());
-        fl.setLayoutParams(params);
-		fl.addView(listView);
+        View layout = inflater.inflate(R.layout.fragment_buoy, null);
+        listView = (ListView) layout.findViewById(R.id.list);
+        imageView = (ImageView) layout.findViewById(R.id.add);
 
         buoyDb.getConfigurations(true, new BuoyConfigurationCallback());
 
-		return fl;
+		return layout;
 	}
 
     @Override
@@ -113,6 +104,71 @@ public class BuoyFragment extends Fragment {
         });
     }
 
+    class AddButtonClickListener implements View.OnClickListener {
+        @Override
+        public void onClick(View v) {
+            final List<String> buoyIds = new ArrayList<>();
+            List<String> buoyNames = new ArrayList<>();
+            for (Buoy buoy : Buoys.getBuoys()) {
+                if (!buoys.contains(buoy)) {
+                    buoyIds.add(buoy.getId());
+                    buoyNames.add(buoy.getName());
+                }
+            }
+
+            final Set<Integer> selectedItems = new HashSet<>();  // Where we track the selected items
+            AlertDialog.Builder builder = new AlertDialog.Builder(getActivity());
+            builder.setTitle("Select Buoys")
+                    .setMultiChoiceItems(buoyNames.toArray(new String[buoyNames.size()]), null,
+                            new DialogInterface.OnMultiChoiceClickListener() {
+                                @Override
+                                public void onClick(DialogInterface dialog, int which, boolean isChecked) {
+                                    if (isChecked) {
+                                        // If the user checked the item, add it to the selected items
+                                        selectedItems.add(which);
+                                    } else if (selectedItems.contains(which)) {
+                                        // Else, if the item is already in the array, remove it
+                                        selectedItems.remove(Integer.valueOf(which));
+                                    }
+                                }
+                            })
+                    .setPositiveButton("OK", new DialogInterface.OnClickListener() {
+                        @Override
+                        public void onClick(DialogInterface dialog, int id) {
+                            if (selectedItems.isEmpty()) {
+                                return;
+                            }
+
+                            AtomicInteger countDown = new AtomicInteger(selectedItems.size());
+                            for (int index : selectedItems) {
+                                final String buoyId = buoyIds.get(index);
+                                buoyDb.updateConfiguration(new BuoyConfiguration(buoyId, true), new CountDownCallback<Void>(countDown) {
+                                    @Override
+                                    public void onSuccess(Void aVoid, boolean done) {
+                                        logger.info("successfully enabled " + buoyId);
+                                        if (done) {
+                                            buoyTask.start();
+                                        }
+                                    }
+
+                                    @Override
+                                    public void onError(Throwable t) {
+                                        logger.error("error occurred enabling " + buoyId, t);
+                                    }
+                                });
+                            }
+                        }
+                    })
+                    .setNegativeButton("Cancel", new DialogInterface.OnClickListener() {
+                        @Override
+                        public void onClick(DialogInterface dialog, int id) {}
+                    });
+
+            AlertDialog dialog = builder.create();
+            dialog.show();
+        }
+    }
+
     class Observer implements Runnable {
         @Override
         public void run() {
@@ -123,16 +179,18 @@ public class BuoyFragment extends Fragment {
     class BuoyConfigurationCallback implements Callback<List<BuoyConfiguration>> {
         @Override
         public void onSuccess(List<BuoyConfiguration> configurations) {
-            countDown.set(configurations.size());
+            AtomicInteger countDown = new AtomicInteger(configurations.size());
 
             for (BuoyConfiguration configuration : configurations) {
                 buoys.add(Buoys.getBuoy(configuration.getId()));
             }
 
             for (BuoyConfiguration configuration : configurations) {
-                Callback<List<BuoyObservation>> callback = new BuoyObservationsCallback(configuration.getId());
+                Callback<List<BuoyObservation>> callback = new BuoyObservationsCallback(configuration.getId(), countDown);
                 buoyDb.getObservations(configuration.getId(), 2, callback);
             }
+
+            imageView.setOnClickListener(new AddButtonClickListener());
         }
 
         @Override
@@ -141,18 +199,19 @@ public class BuoyFragment extends Fragment {
         }
     }
 
-    class BuoyObservationsCallback implements Callback<List<BuoyObservation>> {
+    class BuoyObservationsCallback extends CountDownCallback<List<BuoyObservation>> {
         final String buoyId;
 
-        BuoyObservationsCallback(String buoyId) {
+        BuoyObservationsCallback(String buoyId, AtomicInteger countDown) {
+            super(countDown);
             this.buoyId = buoyId;
         }
 
         @Override
-        public void onSuccess(List<BuoyObservation> list) {
+        public void onSuccess(List<BuoyObservation> list, boolean done) {
             observations.put(buoyId, list);
 
-            if (countDown.decrementAndGet() == 0) {
+            if (done) {
                 setListAdapterInUiThread();
             }
         }
@@ -180,7 +239,6 @@ public class BuoyFragment extends Fragment {
 				container = (ViewGroup) convertView;
 			}
 
-            TextView idView = (TextView) container.findViewById(R.id.stationid);
             TextView nameView = (TextView) container.findViewById(R.id.stationname);
             TextView waveHeightView = (TextView) container.findViewById(R.id.waveheight);
             TextView windView = (TextView) container.findViewById(R.id.wind);
@@ -189,7 +247,6 @@ public class BuoyFragment extends Fragment {
             ImageView waveChangeView = (ImageView) container.findViewById(R.id.wavechange);
             ImageView windChangeView = (ImageView) container.findViewById(R.id.windchange);
 
-            idView.setText(String.format(FORMAT_ID, buoy.getId()));
             nameView.setText(buoy.getName());
 
             BuoyObservation latest = !obs.isEmpty() ? obs.get(0) : null;
@@ -233,6 +290,9 @@ public class BuoyFragment extends Fragment {
         return location == null ? null : new GeoLocation(location.getLatitude(), location.getLongitude());
     }
 
+    /**
+     * http://stackoverflow.com/questions/1513485/how-do-i-get-the-current-gps-location-programmatically-in-android
+     */
     private Location getLastBestLocation() {
         LocationManager locationManager = (LocationManager) getActivity().getSystemService(Context.LOCATION_SERVICE);
 
