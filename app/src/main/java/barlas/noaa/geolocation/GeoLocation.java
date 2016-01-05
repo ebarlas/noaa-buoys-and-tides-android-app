@@ -2,6 +2,7 @@ package barlas.noaa.geolocation;
 
 import android.support.annotation.NonNull;
 
+import java.io.Serializable;
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
@@ -11,7 +12,7 @@ import barlas.noaa.units.ConversionUtil;
 /**
  * Location with a pair of coordinates.
  */
-public class GeoLocation {
+public class GeoLocation implements Serializable {
 
     private final double latitude;
     private final double longitude;

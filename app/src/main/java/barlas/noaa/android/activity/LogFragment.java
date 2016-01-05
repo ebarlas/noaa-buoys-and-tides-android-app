@@ -27,7 +27,6 @@ public class LogFragment extends Fragment {
 
         TextView v = new TextView(getActivity());
         v.setLayoutParams(params);
-        v.setLayoutParams(params);
         v.setBackgroundResource(R.drawable.background_card);
         v.setText(TextUtils.join("\n", logger.logs()));
         v.setTextSize(10);

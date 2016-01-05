@@ -2,12 +2,14 @@ package barlas.noaa.android.activity;
 
 import android.app.AlertDialog;
 import android.content.DialogInterface;
+import android.content.Intent;
 import android.location.Location;
 import android.os.Bundle;
 import android.support.v4.app.Fragment;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.ImageView;
 import android.widget.ListView;
@@ -47,6 +49,8 @@ import barlas.noaa.logger.LoggerLocator;
 import barlas.noaa.units.ConversionUtil;
 
 public class BuoyFragment extends Fragment {
+
+    private static final String EXTRA_BUOY = "buoy";
 
     private static final String FORMAT_WAVE = "%.1f ft @ %.1f s";
     private static final String FORMAT_WIND = "%.1f kt @ %d° %s";
@@ -111,8 +115,28 @@ public class BuoyFragment extends Fragment {
             @Override
             public void run() {
                 listView.setAdapter(new BuoyListAdapter(buoys, observations));
+                listView.setOnItemClickListener(new BuoyClickListener(buoys));
             }
         });
+    }
+
+    class BuoyClickListener implements AdapterView.OnItemClickListener {
+        final List<Buoy> buoys;
+
+        BuoyClickListener(List<Buoy> buoys) {
+            this.buoys = buoys;
+        }
+
+        @Override
+        public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
+            startBuoyObservationActivity(buoys.get(position));
+        }
+    }
+
+    private void startBuoyObservationActivity(Buoy buoy) {
+        Intent intent = new Intent(getActivity(), BuoyActivity.class);
+        intent.putExtra(EXTRA_BUOY, buoy);
+        startActivity(intent);
     }
 
     class AddButtonClickListener implements View.OnClickListener {
