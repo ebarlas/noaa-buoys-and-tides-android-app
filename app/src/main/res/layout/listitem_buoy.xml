@@ -16,18 +16,6 @@
         android:layout_alignParentLeft="true"
         android:textStyle="bold" />
 
-    <TextView
-        android:id="@+id/distance"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        android:layout_marginLeft="6dp"
-        android:layout_marginStart="6dp"
-        android:text="(34 mi)"
-        android:textSize="12sp"
-        android:layout_toRightOf="@id/stationname"
-        android:layout_toEndOf="@id/stationname"/>
-
     <ImageView
         android:id="@+id/wavemeter"
         android:layout_width="140dp"
@@ -35,7 +23,7 @@
         android:layout_marginTop="8dp"
         android:layout_marginLeft="6dp"
         android:layout_marginStart="6dp"
-        android:background="@drawable/wave_bar"
+        android:background="@drawable/rect_blue"
         android:layout_below="@id/stationname" />
 
     <TextView

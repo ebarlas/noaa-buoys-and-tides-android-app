@@ -20,10 +20,14 @@ public class Station extends GeoLocation {
     @NonNull
     private final String name;
 
-    public Station(double latitude, double longitude, @NonNull String id, @NonNull String name) {
+    @NonNull
+    private final String description;
+
+    public Station(double latitude, double longitude, @NonNull String id, @NonNull String name, @NonNull String description) {
         super(latitude, longitude);
         this.id = id;
         this.name = name;
+        this.description = description;
     }
 
     @NonNull
@@ -34,6 +38,11 @@ public class Station extends GeoLocation {
     @NonNull
     public String getName() {
         return name;
+    }
+
+    @NonNull
+    public String getDescription() {
+        return description;
     }
 
     @Override

@@ -1,9 +1,7 @@
 package barlas.noaa.android.activity;
 
-import android.app.AlertDialog;
-import android.content.DialogInterface;
+import android.app.Activity;
 import android.content.Intent;
-import android.location.Location;
 import android.os.Bundle;
 import android.support.v4.app.Fragment;
 import android.view.LayoutInflater;
@@ -15,16 +13,14 @@ import android.widget.ImageView;
 import android.widget.ListView;
 import android.widget.RelativeLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 
+import java.io.Serializable;
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -39,27 +35,29 @@ import barlas.noaa.buoy.task.BuoyTask;
 import barlas.noaa.buoy.task.BuoyTaskLocator;
 import barlas.noaa.function.Callback;
 import barlas.noaa.function.CountDownCallback;
-import barlas.noaa.geolocation.DistanceComparator;
-import barlas.noaa.geolocation.GeoLocation;
-import barlas.noaa.geolocation.StationNameComparator;
-import barlas.noaa.gps.LocationService;
-import barlas.noaa.gps.LocationServiceLocator;
 import barlas.noaa.logger.Logger;
 import barlas.noaa.logger.LoggerLocator;
 import barlas.noaa.units.ConversionUtil;
 
 public class BuoyFragment extends Fragment {
 
+    private static final int REQUEST_ADD = 17;
+    private static final int REQUEST_REMOVE = 18;
+
+    private static final ColorMapping[] COLOR_MAPPINGS = {
+            new ColorMapping(Integer.MIN_VALUE, 10, R.drawable.rect_lightgrey),
+            new ColorMapping(10, 13, R.drawable.rect_lightblue),
+            new ColorMapping(13, 15, R.drawable.rect_blue),
+            new ColorMapping(15, 18, R.drawable.rect_navy),
+            new ColorMapping(18, Integer.MAX_VALUE, R.drawable.rect_purple)
+    };
+
     private static final String EXTRA_BUOY = "buoy";
+    private static final String EXTRA_STATIONS = "stations";
 
     private static final String FORMAT_WAVE = "%.1f ft @ %.1f s";
     private static final String FORMAT_WIND = "%.1f kt @ %d° %s";
-    private static final String FORMAT_DISTANCE = "(%d mi)";
 
-    private static final int MAX_ALPHA = 255;
-    private static final int MIN_ALPHA = 25;
-    private static final double MIN_PERIOD = 8;
-    private static final double MAX_PERIOD = 18;
     private static final double MAX_WAVEHT = 20;
 
     private Observer observer;
@@ -67,12 +65,10 @@ public class BuoyFragment extends Fragment {
     private AsyncBuoyDb buoyDb;
     private Logger logger;
     private BuoyTask buoyTask;
-    private LocationService locationService;
 
     private ListView listView;
     private ImageView addImageView;
     private ImageView removeImageView;
-    private GeoLocation location;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -84,10 +80,8 @@ public class BuoyFragment extends Fragment {
         buoyDb = ((BuoyDbLocator) getActivity().getApplication()).asyncBuoyDb();
         logger = ((LoggerLocator) getActivity().getApplication()).logger();
         buoyTask = ((BuoyTaskLocator) getActivity().getApplication()).buoyTask();
-        locationService = ((LocationServiceLocator) getActivity().getApplication()).locationService();
 
         observer = new Observer();
-        location = getLastBestGeoLocation();
         buoyTask.register(observer);
 
         View layout = inflater.inflate(R.layout.fragment_buoy, null);
@@ -139,59 +133,37 @@ public class BuoyFragment extends Fragment {
         startActivity(intent);
     }
 
-    class AddButtonClickListener implements View.OnClickListener {
-        final List<Buoy> buoys;
-
-        public AddButtonClickListener(List<Buoy> buoys) {
-            this.buoys = buoys;
+    private void startBuoySelectionActivity(List<Buoy> buoys, boolean add) {
+        if (buoys.isEmpty()) {
+            Toast.makeText(getActivity(), "All buoys are already " + (add ? "enabled" : "disabled") + "!", Toast.LENGTH_SHORT).show();
+            return;
         }
 
-        @Override
-        public void onClick(View v) {
-            final List<Buoy> dialogBuoys = getDisabledBuoys(buoys);
+        Intent intent = new Intent(getActivity(), StationSelectionActivity.class);
+        intent.putExtra(EXTRA_STATIONS, (Serializable) buoys);
+        startActivityForResult(intent, add ? REQUEST_ADD : REQUEST_REMOVE);
+    }
 
-            List<String> buoyNames = new ArrayList<>();
-            for (Buoy buoy : dialogBuoys) {
-                buoyNames.add(buoy.getName());
+    @Override
+    @SuppressWarnings("unchecked")
+    public void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+
+        if (requestCode == REQUEST_ADD || requestCode == REQUEST_REMOVE) {
+            if (resultCode == Activity.RESULT_OK) {
+                List<Buoy> buoys = (List<Buoy>) data.getSerializableExtra(EXTRA_STATIONS);
+                AtomicInteger countDown = new AtomicInteger(buoys.size());
+                for (Buoy buoy : buoys) {
+                    buoyDb.updateConfiguration(
+                            new BuoyConfiguration(buoy.getId(), requestCode == REQUEST_ADD),
+                            new BuoyConfigurationUpdateCallback(countDown, buoy.getId()));
+                }
             }
-
-            if (dialogBuoys.isEmpty()) {
-                new AlertDialog.Builder(getActivity())
-                        .setTitle("Add Buoys")
-                        .setMessage("All buoys are enabled!")
-                        .setPositiveButton("OK", null)
-                        .create()
-                        .show();
-                return;
-            }
-
-            final DialogCheckboxListener checkListener = new DialogCheckboxListener();
-            new AlertDialog.Builder(getActivity())
-                    .setTitle("Add Buoys")
-                    .setMultiChoiceItems(buoyNames.toArray(new String[buoyNames.size()]), null, checkListener)
-                    .setPositiveButton("OK", new DialogInterface.OnClickListener() {
-                        @Override
-                        public void onClick(DialogInterface dialog, int id) {
-                            AtomicInteger countDown = new AtomicInteger(checkListener.selected.size());
-                            for (int index : checkListener.selected) {
-                                String buoyId = dialogBuoys.get(index).getId();
-                                buoyDb.updateConfiguration(new BuoyConfiguration(buoyId, true), new BuoyConfigurationUpdateCallback(countDown, buoyId));
-                            }
-                        }
-                    })
-                    .setNegativeButton("Cancel", new DialogInterface.OnClickListener() {
-                        @Override
-                        public void onClick(DialogInterface dialog, int id) {
-                        }
-                    })
-                    .create()
-                    .show();
         }
     }
 
-    private List<Buoy> getDisabledBuoys(List<Buoy> enabled) {
+    private static List<Buoy> getDisabledBuoys(List<Buoy> enabled) {
         List<Buoy> disabled = Buoys.getBuoys();
-        sort(disabled);
 
         Iterator<Buoy> it = disabled.iterator();
         while (it.hasNext()) {
@@ -203,66 +175,41 @@ public class BuoyFragment extends Fragment {
         return disabled;
     }
 
-    class DialogCheckboxListener implements DialogInterface.OnMultiChoiceClickListener {
-        final Set<Integer> selected = new HashSet<>();
+    private static List<Buoy> getBuoys(List<BuoyConfiguration> configurations) {
+        List<Buoy> buoys = Buoys.getBuoys();
 
-        @Override
-        public void onClick(DialogInterface dialog, int which, boolean isChecked) {
-            if (isChecked) {
-                // if the user checked the item, add it to the selected items
-                selected.add(which);
-            } else if (selected.contains(which)) {
-                // else, if the item is already in the array, remove it
-                selected.remove(Integer.valueOf(which));
+        Iterator<Buoy> it = buoys.iterator();
+        while (it.hasNext()) {
+            if (!contains(configurations, it.next().getId())) {
+                it.remove();
             }
         }
+
+        return buoys;
     }
 
-    class RemoveButtonClickListener implements View.OnClickListener {
-        final List<Buoy> buoys;
+    private static boolean contains(List<BuoyConfiguration> configurations, String buoyId) {
+        for (BuoyConfiguration configuration : configurations) {
+            if (configuration.getId().equals(buoyId)) {
+                return true;
+            }
+        }
 
-        public RemoveButtonClickListener(List<Buoy> buoys) {
+        return false;
+    }
+
+    class AddRemoveButtonClickListener implements View.OnClickListener {
+        final List<Buoy> buoys;
+        final boolean add;
+
+        public AddRemoveButtonClickListener(List<Buoy> buoys, boolean add) {
             this.buoys = buoys;
+            this.add = add;
         }
 
         @Override
         public void onClick(View v) {
-            List<String> buoyNames = new ArrayList<>();
-            for (Buoy buoy : buoys) {
-                buoyNames.add(buoy.getName());
-            }
-
-            if (buoyNames.isEmpty()) {
-                new AlertDialog.Builder(getActivity())
-                        .setTitle("Remove Buoys")
-                        .setMessage("No buoys are enabled!")
-                        .setPositiveButton("OK", null)
-                        .create()
-                        .show();
-                return;
-            }
-
-            final DialogCheckboxListener checkListener = new DialogCheckboxListener();
-            new AlertDialog.Builder(getActivity())
-                    .setTitle("Remove Buoys")
-                    .setMultiChoiceItems(buoyNames.toArray(new String[buoyNames.size()]), null, checkListener)
-                    .setPositiveButton("OK", new DialogInterface.OnClickListener() {
-                        @Override
-                        public void onClick(DialogInterface dialog, int id) {
-                            AtomicInteger countDown = new AtomicInteger(checkListener.selected.size());
-                            for (int index : checkListener.selected) {
-                                String buoyId = buoys.get(index).getId();
-                                buoyDb.updateConfiguration(new BuoyConfiguration(buoyId, false), new BuoyConfigurationUpdateCallback(countDown, buoyId));
-                            }
-                        }
-                    })
-                    .setNegativeButton("Cancel", new DialogInterface.OnClickListener() {
-                        @Override
-                        public void onClick(DialogInterface dialog, int id) {
-                        }
-                    })
-                    .create()
-                    .show();
+            startBuoySelectionActivity(buoys, add);
         }
     }
 
@@ -305,10 +252,7 @@ public class BuoyFragment extends Fragment {
 
             AtomicInteger countDown = new AtomicInteger(configurations.size());
 
-            List<Buoy> buoys = new ArrayList<>();
-            for (BuoyConfiguration configuration : configurations) {
-                buoys.add(Buoys.getBuoy(configuration.getId()));
-            }
+            List<Buoy> buoys = getBuoys(configurations);
 
             Map<String, List<BuoyObservation>> observations = new ConcurrentHashMap<>();
             for (BuoyConfiguration configuration : configurations) {
@@ -324,12 +268,9 @@ public class BuoyFragment extends Fragment {
     }
 
     private void update(List<Buoy> buoys, Map<String, List<BuoyObservation>> observations) {
-        // sort buoys in preparation for display
-        sort(buoys);
-
         // set button click listeners, now that buoy reference has been updated
-        addImageView.setOnClickListener(new AddButtonClickListener(buoys));
-        removeImageView.setOnClickListener(new RemoveButtonClickListener(buoys));
+        addImageView.setOnClickListener(new AddRemoveButtonClickListener(getDisabledBuoys(buoys), true));
+        removeImageView.setOnClickListener(new AddRemoveButtonClickListener(buoys, false));
 
         // update ui
         setListAdapterInUiThread(buoys, observations);
@@ -390,7 +331,6 @@ public class BuoyFragment extends Fragment {
             TextView nameView = (TextView) container.findViewById(R.id.stationname);
             TextView waveHeightView = (TextView) container.findViewById(R.id.waveheight);
             TextView windView = (TextView) container.findViewById(R.id.wind);
-            TextView distanceView = (TextView) container.findViewById(R.id.distance);
             ImageView waveChangeView = (ImageView) container.findViewById(R.id.wavechange);
             ImageView windChangeView = (ImageView) container.findViewById(R.id.windchange);
             ImageView waveMeterView = (ImageView) container.findViewById(R.id.wavemeter);
@@ -405,14 +345,14 @@ public class BuoyFragment extends Fragment {
 
             if (latest != null && latest.getWaveHeight() != null && latest.getDominantPeriod() != null) {
                 double heightPercent = Math.min(MAX_WAVEHT, latest.getWaveHeight()) / MAX_WAVEHT;
-                double periodPercent = (Math.min(MAX_PERIOD, Math.max(MIN_PERIOD, latest.getDominantPeriod())) - MIN_PERIOD) / (MAX_PERIOD - MIN_PERIOD);
-                int width = (int) Math.round(heightPercent * parentWidth / 2.0);
-                int alpha = MIN_ALPHA + (int) Math.round(periodPercent * (MAX_ALPHA - MIN_ALPHA));
-                waveMeterViewLayoutParams.width = width;
-                waveMeterView.getBackground().setAlpha(alpha);
+                waveMeterViewLayoutParams.width = (int) Math.round(heightPercent * parentWidth / 2.0);
+                ColorMapping colorMapping = findColorMapping(latest.getDominantPeriod());
+                waveMeterView.setBackgroundResource(colorMapping.rect);
                 waveHeightView.setText(String.format(FORMAT_WAVE, latest.getWaveHeight(), latest.getDominantPeriod()));
                 waveChangeView.setImageResource(previous == null || previous.getWaveHeight() == null
-                        ? 0 : (latest.getWaveHeight() >= previous.getWaveHeight() ? R.drawable.ic_arrowup : R.drawable.ic_arrowdown));
+                        ? 0 : (latest.getWaveHeight() >= previous.getWaveHeight()
+                        ? R.drawable.ic_arrowup
+                        : R.drawable.ic_arrowdown));
             } else {
                 waveHeightView.setText("");
                 waveChangeView.setImageResource(0);
@@ -428,31 +368,31 @@ public class BuoyFragment extends Fragment {
                 windChangeView.setImageResource(0);
             }
 
-            if (location != null) {
-                double distance = location.distanceTo(buoy);
-                distanceView.setText(String.format(FORMAT_DISTANCE, (int) Math.round(distance)));
-            } else {
-                distanceView.setText("");
-            }
-
             return container;
         }
 
     }
 
-    private void sort(List<Buoy> buoys) {
-        Collections.sort(buoys, comparator());
+    private static ColorMapping findColorMapping(double value) {
+        for (ColorMapping colorMapping : COLOR_MAPPINGS) {
+            if (value >= colorMapping.min && value < colorMapping.max) {
+                return colorMapping;
+            }
+        }
+
+        return COLOR_MAPPINGS[0];
     }
 
-    private Comparator<Buoy> comparator() {
-        return location == null
-                ? new StationNameComparator<Buoy>()
-                : new DistanceComparator<Buoy>(location);
-    }
+    static class ColorMapping {
+        final double min; // inclusive
+        final double max; // exclusive
+        final int rect;
 
-    private GeoLocation getLastBestGeoLocation() {
-        Location location = locationService.getLastBestLocation();
-        return location == null ? null : new GeoLocation(location.getLatitude(), location.getLongitude());
+        ColorMapping(double min, double max, int rect) {
+            this.min = min;
+            this.max = max;
+            this.rect = rect;
+        }
     }
 
 }

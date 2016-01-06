@@ -178,7 +178,7 @@ public class BuoyActivity extends Activity {
             consecutiveView.setText(Math.abs(streak) <= 1 ? "" : Math.abs(streak) + "x");
 
             if (metric == null) {
-                labelView.setText("Time:");
+                labelView.setText("");
                 metricView.setText(String.format(FORMAT_TIME, new Date(observation.getTime())));
             } else if (metric == BuoyMetric.WAVE_HEIGHT) {
                 labelView.setText("Wave Height:");

@@ -46,8 +46,8 @@ public class TideStation extends Station {
      */
     private final boolean multiplicativeHeightOffset;
 
-    public TideStation(double latitude, double longitude, @NonNull String id, @NonNull String name, @NonNull String referenceId, int lowTideTimeOffset, int highTideTimeOffset, double lowTideHeightOffset, double highTideHeightOffset, boolean multiplicativeHeightOffset) {
-        super(latitude, longitude, id, name);
+    public TideStation(double latitude, double longitude, @NonNull String id, @NonNull String name, @NonNull String description, @NonNull String referenceId, int lowTideTimeOffset, int highTideTimeOffset, double lowTideHeightOffset, double highTideHeightOffset, boolean multiplicativeHeightOffset) {
+        super(latitude, longitude, id, name, description);
         this.referenceId = referenceId;
         this.lowTideTimeOffset = lowTideTimeOffset;
         this.highTideTimeOffset = highTideTimeOffset;

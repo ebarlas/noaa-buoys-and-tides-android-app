@@ -9,8 +9,8 @@ import barlas.noaa.geolocation.Station;
  */
 public class Buoy extends Station {
 
-    public Buoy(double latitude, double longitude, @NonNull String id, @NonNull String name) {
-        super(latitude, longitude, id, name);
+    public Buoy(double latitude, double longitude, @NonNull String id, @NonNull String name, @NonNull String description) {
+        super(latitude, longitude, id, name, description);
     }
 
 }
