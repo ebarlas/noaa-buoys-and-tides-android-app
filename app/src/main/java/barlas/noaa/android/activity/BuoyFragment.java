@@ -349,7 +349,7 @@ public class BuoyFragment extends Fragment {
                 ColorMapping colorMapping = findColorMapping(latest.getDominantPeriod());
                 waveMeterView.setBackgroundResource(colorMapping.rect);
                 waveHeightView.setText(String.format(FORMAT_WAVE, latest.getWaveHeight(), latest.getDominantPeriod()));
-                waveChangeView.setImageResource(previous == null || previous.getWaveHeight() == null
+                waveChangeView.setImageResource(previous == null || previous.getWaveHeight() == null || previous.getWaveHeight().equals(latest.getWaveHeight())
                         ? 0 : (latest.getWaveHeight() >= previous.getWaveHeight()
                         ? R.drawable.ic_arrowup
                         : R.drawable.ic_arrowdown));
@@ -361,7 +361,7 @@ public class BuoyFragment extends Fragment {
 
             if (latest != null && latest.getWindGustSpeed() != null && latest.getWindDirection() != null) {
                 windView.setText(String.format(FORMAT_WIND, latest.getWindGustSpeed(), latest.getWindDirection(), ConversionUtil.toDirection(latest.getWindDirection())));
-                windChangeView.setImageResource(previous == null || previous.getWindGustSpeed() == null
+                windChangeView.setImageResource(previous == null || previous.getWindGustSpeed() == null || previous.getWindGustSpeed().equals(latest.getWindGustSpeed())
                         ? 0 : (latest.getWindGustSpeed() >= previous.getWindGustSpeed() ? R.drawable.ic_arrowup : R.drawable.ic_arrowdown));
             } else {
                 windView.setText("");

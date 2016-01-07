@@ -61,4 +61,10 @@ public interface AsyncBuoyDb {
     @NonNull
     Future<?> getObservations(@NonNull String buoyId, @Size(min = 1) int count, @NonNull Callback<List<BuoyObservation>> callback);
 
+    /**
+     * Get {@link List} of all {@link BuoyObservation} since target epoch time for buoy.
+     */
+    @NonNull
+    Future<?> getObservations(@NonNull String buoyId, long time, @NonNull Callback<List<BuoyObservation>> callback);
+
 }

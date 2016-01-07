@@ -27,6 +27,7 @@ public class StationSelectionActivity extends Activity {
     private static final String EXTRA_STATIONS = "stations";
 
     @Override
+    @SuppressWarnings("unchecked")
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 

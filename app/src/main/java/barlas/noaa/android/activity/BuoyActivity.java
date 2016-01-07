@@ -1,19 +1,21 @@
 package barlas.noaa.android.activity;
 
 import android.app.Activity;
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.ImageView;
 import android.widget.ListView;
 import android.widget.TextView;
 
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.Iterator;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 import barlas.noaa.R;
 import barlas.noaa.buoy.Buoy;
@@ -29,8 +31,10 @@ import barlas.noaa.units.ConversionUtil;
 public class BuoyActivity extends Activity {
 
     private static final String EXTRA_BUOY = "buoy";
+    private static final String EXTRA_METRIC = "metric";
 
-    private static final String FORMAT_TIME = "%1$tb %1$te, %1$tl:%1$tM %1$Tp";
+    private static final String FORMAT_DATE = "%1$tb %1$te, %1$tl:%1$tM %1$Tp";
+    private static final String FORMAT_TIME = "(%d minutes ago)";
     private static final String FORMAT_WAVE_HEIGHT = "%.1f ft";
     private static final String FORMAT_WAVE_PERIOD = "%.1f sec";
     private static final String FORMAT_WIND_SPEED = "%.1f kts";
@@ -41,6 +45,8 @@ public class BuoyActivity extends Activity {
     private BuoyTask buoyTask;
 
     private ListView listView;
+    private TextView dateView;
+    private TextView timeView;
 
     private Buoy buoy;
     private Observer observer;
@@ -48,14 +54,22 @@ public class BuoyActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_buoy);
+        setContentView(R.layout.activity_observations);
         listView = (ListView) findViewById(R.id.list);
+        dateView = (TextView) findViewById(R.id.date);
+        timeView = (TextView) findViewById(R.id.relativetime);
 
         buoyDb = ((BuoyDbLocator) getApplication()).asyncBuoyDb();
         buoyTask = ((BuoyTaskLocator) getApplication()).buoyTask();
 
         buoy = (Buoy) getIntent().getSerializableExtra(EXTRA_BUOY);
         observer = new Observer();
+
+        TextView nameView = (TextView) findViewById(R.id.stationname);
+        TextView descriptionView = (TextView) findViewById(R.id.description);
+
+        nameView.setText(buoy.getName());
+        descriptionView.setText(buoy.getDescription());
 
         buoyTask.register(observer);
 
@@ -79,11 +93,11 @@ public class BuoyActivity extends Activity {
                 return;
             }
 
-            BuoyObservation observation = observations.get(0);
+            final BuoyObservation observation = observations.get(0);
+            final long obsTime = observation.getTime();
+            final long now = System.currentTimeMillis();
 
             final List<ObservationRow> rows = new ArrayList<>();
-            rows.add(new ObservationRow(observations, null));
-
             for (BuoyMetric metric : BuoyMetric.values()) {
                 Double value = metric.eval(observation);
                 if (value != null) {
@@ -94,7 +108,10 @@ public class BuoyActivity extends Activity {
             runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
+                    dateView.setText(String.format(FORMAT_DATE, obsTime));
+                    timeView.setText(String.format(FORMAT_TIME, Math.round((now - obsTime) / TimeUnit.MINUTES.toMillis(1))));
                     listView.setAdapter(new BuoyObservationListAdapter(rows));
+                    listView.setOnItemClickListener(new ObservationClickListener(rows));
                 }
             });
         }
@@ -102,6 +119,23 @@ public class BuoyActivity extends Activity {
         @Override
         public void onError(Throwable t) {
 
+        }
+    }
+
+    class ObservationClickListener implements AdapterView.OnItemClickListener {
+        final List<ObservationRow> rows;
+
+        ObservationClickListener(List<ObservationRow> rows) {
+            this.rows = rows;
+        }
+
+        @Override
+        public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
+            ObservationRow row = rows.get(position);
+            Intent intent = new Intent(BuoyActivity.this, BuoyGraphActivity.class);
+            intent.putExtra(EXTRA_BUOY, buoy);
+            intent.putExtra(EXTRA_METRIC, row.metric);
+            startActivity(intent);
         }
     }
 
@@ -118,11 +152,13 @@ public class BuoyActivity extends Activity {
         Iterator<BuoyObservation> it = observations.iterator();
         double previous = metric.eval(it.next());
 
-        Double next;
-        while (it.hasNext() && (next = metric.eval(it.next())) != null) {
-            if ((next < previous && streak >= 0) || (next == previous && streak > 0)) {
+        while (it.hasNext()) {
+            Double next = metric.eval(it.next());
+            if (next == null || next == previous) {
+                continue;
+            } else if (next < previous && streak >= 0) {
                 streak++;
-            } else if ((next > previous && streak <= 0) || (next == previous && streak < 0)) {
+            } else if (next > previous && streak <= 0) {
                 streak--;
             } else {
                 break;
@@ -173,14 +209,11 @@ public class BuoyActivity extends Activity {
             consecutiveView.setText("");
             iconView.setImageResource(0);
 
-            int streak = metric == null ? 0 : getStreak(metric, row.observations);
+            int streak = getStreak(metric, row.observations);
             iconView.setImageResource(streak == 0 ? 0 : (streak > 0 ? R.drawable.ic_arrowup : R.drawable.ic_arrowdown));
             consecutiveView.setText(Math.abs(streak) <= 1 ? "" : Math.abs(streak) + "x");
 
-            if (metric == null) {
-                labelView.setText("");
-                metricView.setText(String.format(FORMAT_TIME, new Date(observation.getTime())));
-            } else if (metric == BuoyMetric.WAVE_HEIGHT) {
+            if (metric == BuoyMetric.WAVE_HEIGHT) {
                 labelView.setText("Wave Height:");
                 metricView.setText(String.format(FORMAT_WAVE_HEIGHT, observation.getWaveHeight()));
             } else if (metric == BuoyMetric.WAVE_DIRECTION) {
