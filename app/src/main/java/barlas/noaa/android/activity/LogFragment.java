@@ -3,6 +3,7 @@ package barlas.noaa.android.activity;
 import android.os.Bundle;
 import android.support.v4.app.Fragment;
 import android.text.TextUtils;
+import android.text.method.ScrollingMovementMethod;
 import android.util.TypedValue;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -27,9 +28,14 @@ public class LogFragment extends Fragment {
 
         TextView v = new TextView(getActivity());
         v.setLayoutParams(params);
+        v.setVerticalScrollBarEnabled(true);
+        v.setMovementMethod(new ScrollingMovementMethod());
         v.setBackgroundResource(R.drawable.background_card);
         v.setText(TextUtils.join("\n", logger.logs()));
         v.setTextSize(10);
+
+        int padding = (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 2, getResources().getDisplayMetrics());
+        v.setPadding(padding, padding, padding, padding);
 
         FrameLayout fl = new FrameLayout(getActivity());
         fl.setLayoutParams(params);
