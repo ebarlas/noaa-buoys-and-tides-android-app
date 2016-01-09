@@ -14,6 +14,10 @@ import barlas.noaa.geolocation.GeoLocation;
 public class Buoys {
 
     private static final Buoy[] buoys = {
+            new Buoy(40.888, -124.356, "46244", "Humboldt Bay", "Waverider buoy 10 miles west of Eureka and Arcata Bay"),
+            new Buoy(40.720, -124.531, "46022", "Eel River", "3-meter discus buoy 12 miles offshore, 15 miles west of Humboldt Bay, and 20 miles north of Cape Mendocino"),
+            new Buoy(40.294, -124.740, "46213", "Cape Mendocino", "Waverider buoy 20 miles southwest of Cape Mendocino and 43 miles southwest of Eureka"),
+            new Buoy(39.235, -123.974, "46014", "Point Arena", "2.3-meter foam discus buoy 10 miles southwest of Mendocino and 22 miles northwest of Point Arena"),
             new Buoy(38.242, -123.301, "46013", "Bodega Bay", "3-meter discus buoy 15 miles west of Bodega Bay and northwest of Point Reyes"),
             new Buoy(37.946, -123.469, "46214", "Point Reyes", "Waverider buoy near Cordell Bank 25 miles west of Point Reyes"),
             new Buoy(37.755, -122.839, "46026", "San Francisco", "3-meter discus buoy in the Gulf of the Farallones, 18 miles west of San Francisco"),

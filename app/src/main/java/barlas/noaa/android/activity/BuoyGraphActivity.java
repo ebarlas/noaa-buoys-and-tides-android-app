@@ -41,7 +41,7 @@ public class BuoyGraphActivity extends Activity {
     private static final String EXTRA_BUOY = "buoy";
     private static final String EXTRA_METRIC = "metric";
 
-    private static final String SAVE_PROGRESS = "progress";
+    private static final String SAVE_DAYS = "days";
 
     private LineChart chart;
     private SeekBar seekBar;
@@ -68,7 +68,13 @@ public class BuoyGraphActivity extends Activity {
 
         setContentView(R.layout.activity_buoygraph);
 
-        int days = savedInstanceState != null ? savedInstanceState.getInt(SAVE_PROGRESS, DAYS_INIT) : DAYS_INIT;
+        int days = DAYS_INIT;
+        if (savedInstanceState != null) {
+            int val = savedInstanceState.getInt(SAVE_DAYS, -1);
+            if (val != -1) {
+                days = val;
+            }
+        }
 
         seekBar = (SeekBar) findViewById(R.id.seekbar);
         seekBar.setProgress(days - 1);
@@ -93,7 +99,7 @@ public class BuoyGraphActivity extends Activity {
     @Override
     protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
-        outState.putInt(SAVE_PROGRESS, seekBar.getProgress());
+        outState.putInt(SAVE_DAYS, seekBar.getProgress() + 1);
     }
 
     class ObsCallback implements Callback<List<BuoyObservation>> {

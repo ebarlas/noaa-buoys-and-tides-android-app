@@ -5,6 +5,7 @@ import android.support.annotation.NonNull;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
@@ -88,6 +89,9 @@ public class BuoyTask extends TaskSupport {
         List<BuoyObservation> observations = client.getFortyFiveDay(buoyId);
         logger.info("downloaded " + observations.size() + " observations for " + buoyId);
 
+        // remove observations without wave metrics (wind-only, for example)
+        filterObservationsWithoutWaveMetrics(observations);
+
         // no change in observation data
         if (mostRecent != null && mostRecent.getTime() == observations.get(0).getTime()) {
             return false;
@@ -104,5 +108,15 @@ public class BuoyTask extends TaskSupport {
         }
 
         return true;
+    }
+
+    private void filterObservationsWithoutWaveMetrics(List<BuoyObservation> observations) {
+        Iterator<BuoyObservation> it = observations.iterator();
+        while (it.hasNext()) {
+            BuoyObservation obs = it.next();
+            if (obs.getWaveHeight() == null || obs.getDominantPeriod() == null || obs.getAveragePeriod() == null) {
+                it.remove();
+            }
+        }
     }
 }

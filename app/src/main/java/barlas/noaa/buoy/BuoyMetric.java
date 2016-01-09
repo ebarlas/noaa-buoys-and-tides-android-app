@@ -1,5 +1,8 @@
 package barlas.noaa.buoy;
 
+import java.util.Iterator;
+import java.util.List;
+
 public enum BuoyMetric {
     WAVE_HEIGHT,
     WAVE_DIRECTION,
@@ -30,4 +33,44 @@ public enum BuoyMetric {
             default: return null;
         }
     }
+
+    public int countConsecutive(List<BuoyObservation> observations) {
+        int run = 0;
+
+        Iterator<BuoyObservation> it = observations.iterator();
+        double previous = eval(it.next());
+
+        while (it.hasNext()) {
+            Double next = eval(it.next());
+            if (next == null || next == previous) {
+                continue;
+            } else if (next < previous && run >= 0) {
+                run++;
+            } else if (next > previous && run <= 0) {
+                run--;
+            } else {
+                break;
+            }
+
+            previous = next;
+        }
+
+        return run;
+    }
+
+    public Integer findPosition(List<BuoyObservation> observations) {
+        for (int i=0; i<observations.size(); i++) {
+            if (eval(observations.get(i)) != null) {
+                return i;
+            }
+        }
+
+        return null;
+    }
+
+    public BuoyObservation findObservation(List<BuoyObservation> observations) {
+        Integer pos = findPosition(observations);
+        return pos == null ? null : observations.get(pos);
+    }
+
 }

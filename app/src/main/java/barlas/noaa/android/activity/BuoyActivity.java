@@ -3,6 +3,8 @@ package barlas.noaa.android.activity;
 import android.app.Activity;
 import android.content.Intent;
 import android.os.Bundle;
+import android.text.Html;
+import android.text.method.LinkMovementMethod;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -29,6 +31,10 @@ import barlas.noaa.function.Callback;
 import barlas.noaa.units.ConversionUtil;
 
 public class BuoyActivity extends Activity {
+
+    private static final int BUOY_METRIC_LOOKBACK = 10;
+
+    private static final String HTML_BUOY = "<a href=\"http://www.ndbc.noaa.gov/station_page.php?station=%1$s\">%1$s</a>";
 
     private static final String EXTRA_BUOY = "buoy";
     private static final String EXTRA_METRIC = "metric";
@@ -65,6 +71,10 @@ public class BuoyActivity extends Activity {
         buoy = (Buoy) getIntent().getSerializableExtra(EXTRA_BUOY);
         observer = new Observer();
 
+        TextView linkView = (TextView) findViewById(R.id.stationlink);
+        linkView.setText(Html.fromHtml(String.format(HTML_BUOY, buoy.getId())));
+        linkView.setMovementMethod(LinkMovementMethod.getInstance());
+
         TextView nameView = (TextView) findViewById(R.id.stationname);
         TextView descriptionView = (TextView) findViewById(R.id.description);
 
@@ -83,7 +93,7 @@ public class BuoyActivity extends Activity {
     }
 
     private void startReload() {
-        buoyDb.getObservations(buoy.getId(), 10, new BuoyObservationsCallback());
+        buoyDb.getObservations(buoy.getId(), BUOY_METRIC_LOOKBACK, new BuoyObservationsCallback());
     }
 
     class BuoyObservationsCallback implements Callback<List<BuoyObservation>> {
@@ -114,6 +124,8 @@ public class BuoyActivity extends Activity {
                     listView.setOnItemClickListener(new ObservationClickListener(rows));
                 }
             });
+
+            buoyTask.start();
         }
 
         @Override
@@ -144,30 +156,6 @@ public class BuoyActivity extends Activity {
         public void run() {
             startReload();
         }
-    }
-
-    private static int getStreak(BuoyMetric metric, List<BuoyObservation> observations) {
-        int streak = 0;
-
-        Iterator<BuoyObservation> it = observations.iterator();
-        double previous = metric.eval(it.next());
-
-        while (it.hasNext()) {
-            Double next = metric.eval(it.next());
-            if (next == null || next == previous) {
-                continue;
-            } else if (next < previous && streak >= 0) {
-                streak++;
-            } else if (next > previous && streak <= 0) {
-                streak--;
-            } else {
-                break;
-            }
-
-            previous = next;
-        }
-
-        return streak;
     }
 
     class ObservationRow {
@@ -209,7 +197,7 @@ public class BuoyActivity extends Activity {
             consecutiveView.setText("");
             iconView.setImageResource(0);
 
-            int streak = getStreak(metric, row.observations);
+            int streak = metric.countConsecutive(row.observations);
             iconView.setImageResource(streak == 0 ? 0 : (streak > 0 ? R.drawable.ic_arrowup : R.drawable.ic_arrowdown));
             consecutiveView.setText(Math.abs(streak) <= 1 ? "" : Math.abs(streak) + "x");
 

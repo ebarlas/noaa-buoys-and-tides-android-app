@@ -27,6 +27,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import barlas.noaa.R;
 import barlas.noaa.buoy.Buoy;
 import barlas.noaa.buoy.BuoyConfiguration;
+import barlas.noaa.buoy.BuoyMetric;
 import barlas.noaa.buoy.BuoyObservation;
 import barlas.noaa.buoy.Buoys;
 import barlas.noaa.buoy.db.AsyncBuoyDb;
@@ -40,6 +41,8 @@ import barlas.noaa.logger.LoggerLocator;
 import barlas.noaa.units.ConversionUtil;
 
 public class BuoyFragment extends Fragment {
+
+    private static final int OBSERVATION_LOOKBACK = 5;
 
     private static final int REQUEST_ADD = 17;
     private static final int REQUEST_REMOVE = 18;
@@ -257,7 +260,7 @@ public class BuoyFragment extends Fragment {
             Map<String, List<BuoyObservation>> observations = new ConcurrentHashMap<>();
             for (BuoyConfiguration configuration : configurations) {
                 Callback<List<BuoyObservation>> callback = new BuoyObservationsCallback(configuration.getId(), countDown, buoys, observations);
-                buoyDb.getObservations(configuration.getId(), 2, callback);
+                buoyDb.getObservations(configuration.getId(), OBSERVATION_LOOKBACK, callback);
             }
         }
 
@@ -338,21 +341,18 @@ public class BuoyFragment extends Fragment {
             nameView.setText(buoy.getName());
 
             BuoyObservation latest = !obs.isEmpty() ? obs.get(0) : null;
-            BuoyObservation previous = obs.size() > 1 ? obs.get(1) : null;
 
             int parentWidth = parent.getWidth();
             RelativeLayout.LayoutParams waveMeterViewLayoutParams = (RelativeLayout.LayoutParams) waveMeterView.getLayoutParams();
 
             if (latest != null && latest.getWaveHeight() != null && latest.getDominantPeriod() != null) {
+                int consecWave = BuoyMetric.WAVE_HEIGHT.countConsecutive(obs);
                 double heightPercent = Math.min(MAX_WAVEHT, latest.getWaveHeight()) / MAX_WAVEHT;
                 waveMeterViewLayoutParams.width = (int) Math.round(heightPercent * parentWidth / 2.0);
                 ColorMapping colorMapping = findColorMapping(latest.getDominantPeriod());
                 waveMeterView.setBackgroundResource(colorMapping.rect);
                 waveHeightView.setText(String.format(FORMAT_WAVE, latest.getWaveHeight(), latest.getDominantPeriod()));
-                waveChangeView.setImageResource(previous == null || previous.getWaveHeight() == null || previous.getWaveHeight().equals(latest.getWaveHeight())
-                        ? 0 : (latest.getWaveHeight() >= previous.getWaveHeight()
-                        ? R.drawable.ic_arrowup
-                        : R.drawable.ic_arrowdown));
+                waveChangeView.setImageResource(consecWave == 0 ? 0 : (consecWave > 0 ? R.drawable.ic_arrowup : R.drawable.ic_arrowdown));
             } else {
                 waveHeightView.setText("");
                 waveChangeView.setImageResource(0);
@@ -360,9 +360,9 @@ public class BuoyFragment extends Fragment {
             }
 
             if (latest != null && latest.getWindGustSpeed() != null && latest.getWindDirection() != null) {
+                int consecWind = BuoyMetric.GUST_SPEED.countConsecutive(obs);
                 windView.setText(String.format(FORMAT_WIND, latest.getWindGustSpeed(), latest.getWindDirection(), ConversionUtil.toDirection(latest.getWindDirection())));
-                windChangeView.setImageResource(previous == null || previous.getWindGustSpeed() == null || previous.getWindGustSpeed().equals(latest.getWindGustSpeed())
-                        ? 0 : (latest.getWindGustSpeed() >= previous.getWindGustSpeed() ? R.drawable.ic_arrowup : R.drawable.ic_arrowdown));
+                windChangeView.setImageResource(consecWind == 0 ? 0 : (consecWind > 0 ? R.drawable.ic_arrowup : R.drawable.ic_arrowdown));
             } else {
                 windView.setText("");
                 windChangeView.setImageResource(0);
