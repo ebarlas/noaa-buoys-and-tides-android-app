@@ -35,7 +35,7 @@ public class GeoLocation implements Serializable {
     }
 
     public void orderByDistance(@NonNull List<? extends GeoLocation> list) {
-        Collections.sort(list, new DistanceComparator<>(this));
+        Collections.sort(list, new ProximityComparator<>(this));
     }
 
     public void filterByProximity(@NonNull List<? extends GeoLocation> list, double distance) {

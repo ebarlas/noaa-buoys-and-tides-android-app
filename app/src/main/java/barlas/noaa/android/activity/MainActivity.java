@@ -33,7 +33,7 @@ public class MainActivity extends FragmentActivity {
 
     public class MyPagerAdapter extends FragmentPagerAdapter {
 
-        private final String[] TITLES = { "Buoys", "Tides", "Settings", "Log" };
+        private final String[] TITLES = {"Buoys", "Tides", "Settings", "Log"};
 
         public MyPagerAdapter(FragmentManager fm) {
             super(fm);
@@ -51,7 +51,14 @@ public class MainActivity extends FragmentActivity {
 
         @Override
         public Fragment getItem(int position) {
-            return position == 3 ? new LogFragment() : new BuoyFragment();
+            switch (position) {
+                case 0:
+                    return new BuoyFragment();
+                case 1:
+                    return new TideFragment();
+                default:
+                    return new LogFragment();
+            }
         }
 
     }

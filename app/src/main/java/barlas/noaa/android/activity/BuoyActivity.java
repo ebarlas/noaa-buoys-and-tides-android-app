@@ -3,6 +3,7 @@ package barlas.noaa.android.activity;
 import android.app.Activity;
 import android.content.Intent;
 import android.os.Bundle;
+import android.support.annotation.NonNull;
 import android.text.Html;
 import android.text.method.LinkMovementMethod;
 import android.view.LayoutInflater;
@@ -15,7 +16,6 @@ import android.widget.ListView;
 import android.widget.TextView;
 
 import java.util.ArrayList;
-import java.util.Iterator;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
@@ -28,6 +28,7 @@ import barlas.noaa.buoy.db.BuoyDbLocator;
 import barlas.noaa.buoy.task.BuoyTask;
 import barlas.noaa.buoy.task.BuoyTaskLocator;
 import barlas.noaa.function.Callback;
+import barlas.noaa.task.TaskListener;
 import barlas.noaa.units.ConversionUtil;
 
 public class BuoyActivity extends Activity {
@@ -55,7 +56,7 @@ public class BuoyActivity extends Activity {
     private TextView timeView;
 
     private Buoy buoy;
-    private Observer observer;
+    private TaskListener listener;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -69,7 +70,7 @@ public class BuoyActivity extends Activity {
         buoyTask = ((BuoyTaskLocator) getApplication()).buoyTask();
 
         buoy = (Buoy) getIntent().getSerializableExtra(EXTRA_BUOY);
-        observer = new Observer();
+        listener = new Listener();
 
         TextView linkView = (TextView) findViewById(R.id.stationlink);
         linkView.setText(Html.fromHtml(String.format(HTML_BUOY, buoy.getId())));
@@ -81,7 +82,7 @@ public class BuoyActivity extends Activity {
         nameView.setText(buoy.getName());
         descriptionView.setText(buoy.getDescription());
 
-        buoyTask.register(observer);
+        buoyTask.register(listener);
 
         startReload();
     }
@@ -89,7 +90,7 @@ public class BuoyActivity extends Activity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
-        buoyTask.unregister(observer);
+        buoyTask.unregister(listener);
     }
 
     private void startReload() {
@@ -151,10 +152,27 @@ public class BuoyActivity extends Activity {
         }
     }
 
-    class Observer implements Runnable {
+    class Listener implements TaskListener {
         @Override
-        public void run() {
-            startReload();
+        public void onStart() {
+
+        }
+
+        @Override
+        public void onProgress(@NonNull String buoyId) {
+            if (BuoyActivity.this.buoy.getId().equals(buoyId)) {
+                startReload();
+            }
+        }
+
+        @Override
+        public void onComplete() {
+
+        }
+
+        @Override
+        public void onError() {
+
         }
     }
 

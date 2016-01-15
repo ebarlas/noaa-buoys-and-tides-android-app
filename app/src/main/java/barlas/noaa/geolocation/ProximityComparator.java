@@ -4,12 +4,12 @@ import android.support.annotation.NonNull;
 
 import java.util.Comparator;
 
-public class DistanceComparator<T extends GeoLocation> implements Comparator<T> {
+public class ProximityComparator<T extends GeoLocation> implements Comparator<T> {
 
     @NonNull
     private final GeoLocation location;
 
-    public DistanceComparator(@NonNull GeoLocation location) {
+    public ProximityComparator(@NonNull GeoLocation location) {
         this.location = location;
     }
 

@@ -41,36 +41,21 @@ public class TideTask extends TaskSupport {
     private final TideClient client;
 
     public TideTask(@NonNull Context context, @NonNull Logger logger, @NonNull TideDb db, @NonNull TideClient client) {
-        super(context, "tide");
+        super(context, logger, "tide");
         this.logger = logger;
         this.db = db;
         this.client = client;
     }
 
     @Override
-    public void run() {
-        try {
-            logger.info("starting tide task");
-
-            List<TideConfiguration> stations = db.getConfigurations(true);
-
-            boolean notify = false;
-            for (TideConfiguration station : stations) {
-                notify |= update(station);
-            }
-
-            if (notify) {
-                notifyObservers();
-            }
-
-            logger.info("completed tide task");
-        } catch (Exception e) {
-            logger.error("error occurred executing tide task", e);
+    protected void execute() throws IOException {
+        for (TideConfiguration station : db.getConfigurations(true)) {
+            update(station);
         }
     }
 
     private boolean update(TideConfiguration config) throws IOException {
-        TideStation station = TideStations.find(config.getId());
+        TideStation station = TideStations.getTideStation(config.getId());
         if (station == null) {
             throw new IllegalStateException("station not found in repository: " + config.getId());
         }
@@ -98,6 +83,7 @@ public class TideTask extends TaskSupport {
         List<Tide> applied = station.apply(tides);
         db.setTides(config.getId(), applied);
         logger.info("stored tide predictions for " + config.getId());
+        notifyProgress(station.getId());
 
         return true;
     }

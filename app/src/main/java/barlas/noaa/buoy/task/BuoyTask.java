@@ -32,32 +32,19 @@ public class BuoyTask extends TaskSupport {
     private final BuoyClient client;
 
     public BuoyTask(@NonNull Context context, @NonNull Logger logger, @NonNull BuoyDb db, @NonNull BuoyClient client) {
-        super(context, "buoy");
+        super(context, logger, "buoy");
         this.logger = logger;
         this.db = db;
         this.client = client;
     }
 
     @Override
-    public void run() {
-        try {
-            logger.info("starting buoy task");
+    protected void execute() throws IOException {
+        List<BuoyRule> rules = db.getRules(true);
+        List<BuoyConfiguration> buoys = db.getConfigurations(true);
 
-            List<BuoyRule> rules = db.getRules(true);
-            List<BuoyConfiguration> buoys = db.getConfigurations(true);
-
-            boolean notify = false;
-            for (BuoyConfiguration buoy : buoys) {
-                notify |= update(buoy.getId(), filterRules(rules, buoy.getId()));
-            }
-
-            if (notify) {
-                notifyObservers();
-            }
-
-            logger.info("completed buoy task");
-        } catch (Exception e) {
-            logger.error("error occurred executing buoy task", e);
+        for (BuoyConfiguration buoy : buoys) {
+            update(buoy.getId(), filterRules(rules, buoy.getId()));
         }
     }
 
@@ -100,6 +87,7 @@ public class BuoyTask extends TaskSupport {
         // replace data set for buoy
         db.setObservations(buoyId, observations);
         logger.info("stored observations for " + buoyId);
+        notifyProgress(buoyId);
 
         for (BuoyRule rule : rules) {
             if (rule.evaluate(observations)) {

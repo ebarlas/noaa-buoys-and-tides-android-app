@@ -117,6 +117,18 @@ public class SqlTideDb extends SqlDbSupport implements TideDb {
     }
 
     @Override
+    public void updateConfiguration(@NonNull String stationId, boolean enabled) {
+        SQLiteDatabase db = dbHelper.getWritableDatabase();
+        ContentValues values = new ContentValues();
+        values.put(STATION_ENABLED, enabled ? 1 : 0);
+
+        int count = db.update(TABLE_TIDESTATIONS, values, STATION_ID + " = ?", new String[]{stationId});
+        if (count == 0) {
+            throw new InvalidTideStationIdException(stationId);
+        }
+    }
+
+    @Override
     public void setTides(@NonNull String stationId, @NonNull List<Tide> tides) {
         SQLiteDatabase db = dbHelper.getWritableDatabase();
 
@@ -167,6 +179,21 @@ public class SqlTideDb extends SqlDbSupport implements TideDb {
         return list;
     }
 
+    @NonNull
+    @Override
+    public List<Tide> getTides(@NonNull String stationId, long time) {
+        Tide previous = getPreviousTide(stationId, time);
+        Tide next = getNextTide(stationId, time);
+        if (previous == null || next == null) {
+            return new ArrayList<>();
+        }
+
+        List<Tide> tides = new ArrayList<>();
+        tides.add(previous);
+        tides.add(next);
+        return tides;
+    }
+
     @Nullable
     @Override
     public Tide getLastTide(@NonNull String stationId) {
@@ -193,7 +220,7 @@ public class SqlTideDb extends SqlDbSupport implements TideDb {
 
     @Nullable
     @Override
-    public Tide getNextTide(long time, @NonNull String stationId) {
+    public Tide getNextTide(@NonNull String stationId, long time) {
         SQLiteDatabase db = dbHelper.getReadableDatabase();
 
         String[] projection = {
@@ -210,6 +237,30 @@ public class SqlTideDb extends SqlDbSupport implements TideDb {
                 null,
                 null,
                 TIDE_TIME + " asc",
+                "1");
+
+        return cursor.moveToFirst() ? assemble(cursor) : null;
+    }
+
+    @Nullable
+    @Override
+    public Tide getPreviousTide(@NonNull String stationId, long time) {
+        SQLiteDatabase db = dbHelper.getReadableDatabase();
+
+        String[] projection = {
+                TIDE_TIME,
+                TIDE_LEVEL,
+                TIDE_HIGH,
+        };
+
+        Cursor cursor = db.query (
+                TABLE_TIDES,
+                projection,
+                TIDE_STATIONID + " = ? and " + TIDE_TIME + " < ?",
+                new String[] {stationId, Long.toString(time)},
+                null,
+                null,
+                TIDE_TIME + " desc",
                 "1");
 
         return cursor.moveToFirst() ? assemble(cursor) : null;

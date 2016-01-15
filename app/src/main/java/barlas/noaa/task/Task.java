@@ -16,19 +16,13 @@ public interface Task {
     Future<?> start();
 
     /**
-     * Start data-collection task and invoke callback on completion.
+     * Register task observer.
      */
-    @NonNull
-    Future<?> start(@NonNull Runnable runnable);
-
-    /**
-     * Register task observer.  {@link Runnable} is invoked upon each task completion.
-     */
-    void register(@NonNull Runnable observer);
+    void register(@NonNull TaskListener listener);
 
     /**
      * Unregister task observer.
      */
-    void unregister(@NonNull Runnable observer);
+    void unregister(@NonNull TaskListener listener);
 
 }

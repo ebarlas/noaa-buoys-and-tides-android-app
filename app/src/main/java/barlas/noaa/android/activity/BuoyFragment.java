@@ -1,9 +1,8 @@
 package barlas.noaa.android.activity;
 
-import android.app.Activity;
 import android.content.Intent;
 import android.os.Bundle;
-import android.support.v4.app.Fragment;
+import android.support.annotation.NonNull;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -11,11 +10,8 @@ import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.ImageView;
 import android.widget.ListView;
-import android.widget.RelativeLayout;
 import android.widget.TextView;
-import android.widget.Toast;
 
-import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -36,16 +32,12 @@ import barlas.noaa.buoy.task.BuoyTask;
 import barlas.noaa.buoy.task.BuoyTaskLocator;
 import barlas.noaa.function.Callback;
 import barlas.noaa.function.CountDownCallback;
-import barlas.noaa.logger.Logger;
-import barlas.noaa.logger.LoggerLocator;
-import barlas.noaa.units.ConversionUtil;
+import barlas.noaa.geolocation.SortOrder;
+import barlas.noaa.task.TaskListener;
 
-public class BuoyFragment extends Fragment {
+public class BuoyFragment extends StationFragment<Buoy> {
 
     private static final int OBSERVATION_LOOKBACK = 5;
-
-    private static final int REQUEST_ADD = 17;
-    private static final int REQUEST_REMOVE = 18;
 
     private static final ColorMapping[] COLOR_MAPPINGS = {
             new ColorMapping(Integer.MIN_VALUE, 10, R.drawable.rect_lightgrey),
@@ -56,41 +48,41 @@ public class BuoyFragment extends Fragment {
     };
 
     private static final String EXTRA_BUOY = "buoy";
-    private static final String EXTRA_STATIONS = "stations";
 
     private static final String FORMAT_WAVE = "%.1f ft @ %.1f s";
-    private static final String FORMAT_WIND = "%.1f kt @ %d° %s";
+    private static final String FORMAT_DISTANCE = "(%d mi)";
 
     private static final double MAX_WAVEHT = 20;
 
-    private Observer observer;
+    private TaskListener listener;
 
     private AsyncBuoyDb buoyDb;
-    private Logger logger;
     private BuoyTask buoyTask;
 
     private ListView listView;
     private ImageView addImageView;
     private ImageView removeImageView;
+    private ImageView sortImageView;
 
-    @Override
-    public void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
+    public BuoyFragment() {
+        super("buoy");
     }
 
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
+        super.onCreateView(inflater, container, savedInstanceState);
+
         buoyDb = ((BuoyDbLocator) getActivity().getApplication()).asyncBuoyDb();
-        logger = ((LoggerLocator) getActivity().getApplication()).logger();
         buoyTask = ((BuoyTaskLocator) getActivity().getApplication()).buoyTask();
 
-        observer = new Observer();
-        buoyTask.register(observer);
+        listener = new Listener();
+        buoyTask.register(listener);
 
         View layout = inflater.inflate(R.layout.fragment_buoy, null);
         listView = (ListView) layout.findViewById(R.id.list);
         addImageView = (ImageView) layout.findViewById(R.id.add);
         removeImageView = (ImageView) layout.findViewById(R.id.remove);
+        sortImageView = (ImageView) layout.findViewById(R.id.sort);
 
         startReload();
 
@@ -100,21 +92,43 @@ public class BuoyFragment extends Fragment {
     @Override
     public void onDestroyView() {
         super.onDestroyView();
-        buoyTask.unregister(observer);
+        buoyTask.unregister(listener);
+    }
+
+    @Override
+    protected void updateConfigurations(List<Buoy> buoys, boolean add) {
+        AtomicInteger countDown = new AtomicInteger(buoys.size());
+        for (Buoy buoy : buoys) {
+            buoyDb.updateConfiguration(
+                    new BuoyConfiguration(buoy.getId(), add),
+                    new BuoyConfigurationUpdateCallback(countDown, buoy.getId()));
+        }
+    }
+
+    @Override
+    protected void onSortChanged(SortOrder sortOrder) {
+        ((ArrayAdapter)listView.getAdapter()).notifyDataSetChanged();
     }
 
     private void startReload() {
         buoyDb.getConfigurations(true, new BuoyConfigurationCallback());
     }
 
-    void setListAdapterInUiThread(final List<Buoy> buoys, final Map<String, List<BuoyObservation>> observations) {
+    private void setListAdapterInUiThread(final List<Buoy> buoys, final Map<String, List<BuoyObservation>> observations) {
         getActivity().runOnUiThread(new Runnable() {
             @Override
             public void run() {
-                listView.setAdapter(new BuoyListAdapter(buoys, observations));
-                listView.setOnItemClickListener(new BuoyClickListener(buoys));
+                setListAdapter(buoys, observations);
             }
         });
+    }
+
+    private void setListAdapter(List<Buoy> buoys, Map<String, List<BuoyObservation>> observations) {
+        addImageView.setOnClickListener(newStationSelectionClickListener(getDisabledBuoys(buoys), true));
+        removeImageView.setOnClickListener(newStationSelectionClickListener(buoys, false));
+        sortImageView.setOnClickListener(newSortSelectionClickListener(buoys));
+        listView.setAdapter(new BuoyListAdapter(buoys, observations));
+        listView.setOnItemClickListener(new BuoyClickListener(buoys));
     }
 
     class BuoyClickListener implements AdapterView.OnItemClickListener {
@@ -136,35 +150,6 @@ public class BuoyFragment extends Fragment {
         startActivity(intent);
     }
 
-    private void startBuoySelectionActivity(List<Buoy> buoys, boolean add) {
-        if (buoys.isEmpty()) {
-            Toast.makeText(getActivity(), "All buoys are already " + (add ? "enabled" : "disabled") + "!", Toast.LENGTH_SHORT).show();
-            return;
-        }
-
-        Intent intent = new Intent(getActivity(), StationSelectionActivity.class);
-        intent.putExtra(EXTRA_STATIONS, (Serializable) buoys);
-        startActivityForResult(intent, add ? REQUEST_ADD : REQUEST_REMOVE);
-    }
-
-    @Override
-    @SuppressWarnings("unchecked")
-    public void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-
-        if (requestCode == REQUEST_ADD || requestCode == REQUEST_REMOVE) {
-            if (resultCode == Activity.RESULT_OK) {
-                List<Buoy> buoys = (List<Buoy>) data.getSerializableExtra(EXTRA_STATIONS);
-                AtomicInteger countDown = new AtomicInteger(buoys.size());
-                for (Buoy buoy : buoys) {
-                    buoyDb.updateConfiguration(
-                            new BuoyConfiguration(buoy.getId(), requestCode == REQUEST_ADD),
-                            new BuoyConfigurationUpdateCallback(countDown, buoy.getId()));
-                }
-            }
-        }
-    }
-
     private static List<Buoy> getDisabledBuoys(List<Buoy> enabled) {
         List<Buoy> disabled = Buoys.getBuoys();
 
@@ -179,47 +164,34 @@ public class BuoyFragment extends Fragment {
     }
 
     private static List<Buoy> getBuoys(List<BuoyConfiguration> configurations) {
-        List<Buoy> buoys = Buoys.getBuoys();
+        List<Buoy> buoys = new ArrayList<>();
 
-        Iterator<Buoy> it = buoys.iterator();
-        while (it.hasNext()) {
-            if (!contains(configurations, it.next().getId())) {
-                it.remove();
-            }
+        for (BuoyConfiguration configuration : configurations) {
+            buoys.add(Buoys.getBuoy(configuration.getId()));
         }
 
         return buoys;
     }
 
-    private static boolean contains(List<BuoyConfiguration> configurations, String buoyId) {
-        for (BuoyConfiguration configuration : configurations) {
-            if (configuration.getId().equals(buoyId)) {
-                return true;
-            }
-        }
+    class Listener implements TaskListener {
+        @Override
+        public void onStart() {
 
-        return false;
-    }
-
-    class AddRemoveButtonClickListener implements View.OnClickListener {
-        final List<Buoy> buoys;
-        final boolean add;
-
-        public AddRemoveButtonClickListener(List<Buoy> buoys, boolean add) {
-            this.buoys = buoys;
-            this.add = add;
         }
 
         @Override
-        public void onClick(View v) {
-            startBuoySelectionActivity(buoys, add);
-        }
-    }
-
-    class Observer implements Runnable {
-        @Override
-        public void run() {
+        public void onProgress(@NonNull String value) {
             startReload();
+        }
+
+        @Override
+        public void onComplete() {
+
+        }
+
+        @Override
+        public void onError() {
+
         }
     }
 
@@ -256,6 +228,7 @@ public class BuoyFragment extends Fragment {
             AtomicInteger countDown = new AtomicInteger(configurations.size());
 
             List<Buoy> buoys = getBuoys(configurations);
+            sort(buoys);
 
             Map<String, List<BuoyObservation>> observations = new ConcurrentHashMap<>();
             for (BuoyConfiguration configuration : configurations) {
@@ -270,11 +243,7 @@ public class BuoyFragment extends Fragment {
         }
     }
 
-    private void update(List<Buoy> buoys, Map<String, List<BuoyObservation>> observations) {
-        // set button click listeners, now that buoy reference has been updated
-        addImageView.setOnClickListener(new AddRemoveButtonClickListener(getDisabledBuoys(buoys), true));
-        removeImageView.setOnClickListener(new AddRemoveButtonClickListener(buoys, false));
-
+    private void update(final List<Buoy> buoys, Map<String, List<BuoyObservation>> observations) {
         // update ui
         setListAdapterInUiThread(buoys, observations);
 
@@ -333,22 +302,22 @@ public class BuoyFragment extends Fragment {
 
             TextView nameView = (TextView) container.findViewById(R.id.stationname);
             TextView waveHeightView = (TextView) container.findViewById(R.id.waveheight);
-            TextView windView = (TextView) container.findViewById(R.id.wind);
+            TextView distanceView = (TextView) container.findViewById(R.id.stationdistance);
             ImageView waveChangeView = (ImageView) container.findViewById(R.id.wavechange);
-            ImageView windChangeView = (ImageView) container.findViewById(R.id.windchange);
             ImageView waveMeterView = (ImageView) container.findViewById(R.id.wavemeter);
 
             nameView.setText(buoy.getName());
+            distanceView.setText(location == null ? "" : String.format(FORMAT_DISTANCE, (int) Math.round(location.distanceTo(buoy))));
 
             BuoyObservation latest = !obs.isEmpty() ? obs.get(0) : null;
 
             int parentWidth = parent.getWidth();
-            RelativeLayout.LayoutParams waveMeterViewLayoutParams = (RelativeLayout.LayoutParams) waveMeterView.getLayoutParams();
+            ViewGroup.LayoutParams waveMeterViewLayoutParams = waveMeterView.getLayoutParams();
 
             if (latest != null && latest.getWaveHeight() != null && latest.getDominantPeriod() != null) {
                 int consecWave = BuoyMetric.WAVE_HEIGHT.countConsecutive(obs);
                 double heightPercent = Math.min(MAX_WAVEHT, latest.getWaveHeight()) / MAX_WAVEHT;
-                waveMeterViewLayoutParams.width = (int) Math.round(heightPercent * parentWidth / 2.0);
+                waveMeterViewLayoutParams.width = (int) Math.round(heightPercent * parentWidth);
                 ColorMapping colorMapping = findColorMapping(latest.getDominantPeriod());
                 waveMeterView.setBackgroundResource(colorMapping.rect);
                 waveHeightView.setText(String.format(FORMAT_WAVE, latest.getWaveHeight(), latest.getDominantPeriod()));
@@ -357,15 +326,6 @@ public class BuoyFragment extends Fragment {
                 waveHeightView.setText("");
                 waveChangeView.setImageResource(0);
                 waveMeterViewLayoutParams.width = 0;
-            }
-
-            if (latest != null && latest.getWindGustSpeed() != null && latest.getWindDirection() != null) {
-                int consecWind = BuoyMetric.GUST_SPEED.countConsecutive(obs);
-                windView.setText(String.format(FORMAT_WIND, latest.getWindGustSpeed(), latest.getWindDirection(), ConversionUtil.toDirection(latest.getWindDirection())));
-                windChangeView.setImageResource(consecWind == 0 ? 0 : (consecWind > 0 ? R.drawable.ic_arrowup : R.drawable.ic_arrowdown));
-            } else {
-                windView.setText("");
-                windChangeView.setImageResource(0);
             }
 
             return container;

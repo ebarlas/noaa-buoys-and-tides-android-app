@@ -35,6 +35,11 @@ public interface TideDb {
     void updateConfiguration(@NonNull TideConfiguration configuration);
 
     /**
+     * Update {@link TideConfiguration}.
+     */
+    void updateConfiguration(@NonNull String stationId, boolean enabled);
+
+    /**
      * Replace existing {@link Tide} records with argument.
      */
     void setTides(@NonNull String stationId, @NonNull List<Tide> tides);
@@ -47,6 +52,13 @@ public interface TideDb {
     List<Tide> getTides(@NonNull String stationId, long from, long to);
 
     /**
+     * Get previous and next tides given time.  Returned {@link Tide} list in
+     * ascending order, with previous tide occurring first.
+     */
+    @Nullable
+    List<Tide> getTides(@NonNull String stationId, long time);
+
+    /**
      * Get latest {@link Tide} given a station ID.
      */
     @Nullable
@@ -56,6 +68,12 @@ public interface TideDb {
      * Get next {@link Tide} given a station ID and a reference time.
      */
     @Nullable
-    Tide getNextTide(long time, @NonNull String stationId);
+    Tide getNextTide(@NonNull String stationId, long time);
+
+    /**
+     * Get previous {@link Tide} given a station ID and a reference time.
+     */
+    @Nullable
+    Tide getPreviousTide(@NonNull String stationId, long time);
 
 }

@@ -1,7 +1,6 @@
 package barlas.noaa.geolocation;
 
 import android.support.annotation.NonNull;
-import android.support.annotation.Nullable;
 
 /**
  * NOAA measurement or reference station.
@@ -58,17 +57,6 @@ public class Station extends GeoLocation {
     @Override
     public int hashCode() {
         return id.hashCode();
-    }
-
-    @Nullable
-    public static <T extends Station> T find(@NonNull T[] stations, @NonNull String id) {
-        for (T station : stations) {
-            if (station.getId().equals(id)) {
-                return station;
-            }
-        }
-
-        return null;
     }
 
 }

@@ -10,7 +10,7 @@
         android:layout_centerInParent="true"
         android:layout_margin="2dp"
         android:text="3.0 ft"
-        android:textSize="36sp" />
+        android:textSize="28sp" />
 
     <TextView
         android:id="@+id/label"

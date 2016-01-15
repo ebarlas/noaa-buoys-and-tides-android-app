@@ -18,7 +18,7 @@ public class SqlTideDbHelper extends SQLiteOpenHelper {
     private static final String SQL_DELETE = "delete from tidestations where id not in (%s)";
 
     public SqlTideDbHelper(Context context) {
-        super(context, "tides", null, 1);
+        super(context, "tides", null, 3);
     }
 
     @Override
