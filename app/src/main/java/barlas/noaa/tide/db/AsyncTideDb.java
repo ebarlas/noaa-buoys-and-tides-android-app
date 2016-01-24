@@ -46,4 +46,10 @@ public interface AsyncTideDb {
     @Nullable
     Future<?> getTides(@NonNull String stationId, long time, @NonNull Callback<List<Tide>> callback);
 
+    /**
+     * Get previous {@link Tide} given a station ID and a reference time.
+     */
+    @Nullable
+    Future<?> getPreviousTide(@NonNull String stationId, long time, @NonNull Callback<Tide> callback);
+
 }

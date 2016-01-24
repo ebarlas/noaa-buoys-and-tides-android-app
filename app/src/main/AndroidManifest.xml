@@ -46,17 +46,21 @@
         </service>
 
         <activity
-            android:name=".android.activity.MainActivity"
-            android:label="@string/title_activity_main" >
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
+            android:name=".android.activity.TideActivity"
+            android:label="@string/title_activity_main"
+            android:parentActivityName=".android.activity.DrawerMainActivity">
+            <meta-data
+                android:name="android.support.PARENT_ACTIVITY"
+                android:value=".android.activity.DrawerMainActivity" />
         </activity>
 
         <activity
             android:name=".android.activity.BuoyActivity"
-            android:label="@string/title_activity_main" >
+            android:label="@string/title_activity_main"
+            android:parentActivityName=".android.activity.DrawerMainActivity">
+            <meta-data
+                android:name="android.support.PARENT_ACTIVITY"
+                android:value=".android.activity.DrawerMainActivity" />
         </activity>
 
         <activity
@@ -66,7 +70,20 @@
 
         <activity
             android:name=".android.activity.BuoyGraphActivity"
+            android:label="@string/title_activity_main"
+            android:parentActivityName=".android.activity.BuoyActivity">
+            <meta-data
+                android:name="android.support.PARENT_ACTIVITY"
+                android:value=".android.activity.BuoyActivity" />
+        </activity>
+
+        <activity
+            android:name=".android.activity.DrawerMainActivity"
             android:label="@string/title_activity_main" >
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
         </activity>
     </application>
 

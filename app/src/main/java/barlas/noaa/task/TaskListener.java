@@ -6,7 +6,7 @@ public interface TaskListener {
 
     void onStart();
 
-    void onProgress(@NonNull String value);
+    void onUpdate(@NonNull String value);
 
     void onComplete();
 

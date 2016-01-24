@@ -2,4 +2,5 @@
 <resources>
     <color name="background_window">#FFE5E5E5</color>
     <color name="white">#FFFFFFFF</color>
+    <color name="lighter_gray">#ddd</color>
 </resources>

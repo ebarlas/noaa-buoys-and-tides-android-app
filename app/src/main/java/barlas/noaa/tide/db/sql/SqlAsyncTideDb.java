@@ -81,4 +81,15 @@ public class SqlAsyncTideDb extends SqlTideDb implements TideDb, AsyncTideDb {
             }
         }, callback));
     }
+
+    @Nullable
+    @Override
+    public Future<?> getPreviousTide(@NonNull final String stationId, final long time, @NonNull Callback<Tide> callback) {
+        return executorService.submit(new CallbackSupplier<>(new Supplier<Tide>() {
+            @Override
+            public Tide get() {
+                return getPreviousTide(stationId, time);
+            }
+        }, callback));
+    }
 }

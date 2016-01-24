@@ -124,7 +124,7 @@ public abstract class TaskSupport implements Runnable, Task {
     protected void notifyProgress(String stationId) {
         try {
             for (TaskListener listener : listeners) {
-                listener.onProgress(stationId);
+                listener.onUpdate(stationId);
             }
         } catch (Exception e) {
             logger.error("unexpected error calling listener", e);

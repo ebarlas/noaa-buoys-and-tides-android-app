@@ -4,7 +4,10 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
+import android.support.v7.app.AppCompatActivity;
 import android.view.LayoutInflater;
+import android.view.Menu;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
@@ -22,43 +25,56 @@ import java.util.Set;
 import barlas.noaa.R;
 import barlas.noaa.geolocation.Station;
 
-public class StationSelectionActivity extends Activity {
+public class StationSelectionActivity extends AppCompatActivity {
 
     private static final String EXTRA_STATIONS = "stations";
+
+    private List<? extends Station> stations;
+    private StationListAdapter<? extends Station> adapter;
 
     @Override
     @SuppressWarnings("unchecked")
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        final List<? extends Station> stations = (List<? extends Station>) getIntent().getSerializableExtra(EXTRA_STATIONS);
-        final StationListAdapter<? extends Station> adapter = new StationListAdapter<>(this, stations);
+        stations = (List<? extends Station>) getIntent().getSerializableExtra(EXTRA_STATIONS);
+        adapter = new StationListAdapter<>(this, stations);
 
         setContentView(R.layout.activity_station_selection);
         ListView listView = (ListView) findViewById(R.id.list);
         listView.setAdapter(adapter);
 
-        TextView okText = (TextView) findViewById(R.id.ok);
-        TextView cancelText = (TextView) findViewById(R.id.cancel);
+        getSupportActionBar().setDisplayShowTitleEnabled(true);
+        getSupportActionBar().setDisplayShowHomeEnabled(true);
+        getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+        getSupportActionBar().setHomeAsUpIndicator(R.drawable.ic_clear_white_24dp);
+        getSupportActionBar().setTitle("Buoy Selection");
+    }
 
-        okText.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                Intent returnIntent = new Intent();
-                returnIntent.putExtra(EXTRA_STATIONS, (Serializable) filter(stations, adapter.selected));
-                setResult(Activity.RESULT_OK, returnIntent);
-                finish();
-            }
-        });
+    @Override
+    public boolean onCreateOptionsMenu(Menu menu) {
+        getMenuInflater().inflate(R.menu.menu_dialog, menu);
+        return true;
+    }
 
-        cancelText.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                Intent returnIntent = new Intent();
-                setResult(Activity.RESULT_CANCELED, returnIntent);
-                finish();
-            }
-        });
+    @Override
+    public boolean onOptionsItemSelected(MenuItem item) {
+        if(item.getItemId() == R.id.save) {
+            Intent returnIntent = new Intent();
+            returnIntent.putExtra(EXTRA_STATIONS, (Serializable) filter(stations, adapter.selected));
+            setResult(Activity.RESULT_OK, returnIntent);
+            finish();
+            return true;
+        }
+
+        if (item.getItemId() == android.R.id.home) {
+            Intent returnIntent = new Intent();
+            setResult(Activity.RESULT_CANCELED, returnIntent);
+            finish();
+            return true;
+        }
+
+        return super.onOptionsItemSelected(item);
     }
 
     private static <T> List<T> filter(List<T> list, Set<Integer> selected) {
@@ -92,8 +108,8 @@ public class StationSelectionActivity extends Activity {
                 container = (ViewGroup) convertView;
             }
 
-            TextView nameView = (TextView) container.findViewById(R.id.stationname);
-            TextView descriptionView = (TextView) container.findViewById(R.id.description);
+            TextView nameView = (TextView) container.findViewById(R.id.txt_station_name);
+            TextView descriptionView = (TextView) container.findViewById(R.id.txt_description);
             CheckBox checkBox = (CheckBox) container.findViewById(R.id.checkBox);
 
             nameView.setText(station.getName());

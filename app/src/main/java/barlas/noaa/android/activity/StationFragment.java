@@ -2,14 +2,15 @@ package barlas.noaa.android.activity;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.Fragment;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.location.Location;
 import android.os.Bundle;
-import android.support.v4.app.Fragment;
 import android.view.LayoutInflater;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Toast;
@@ -19,6 +20,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 
+import barlas.noaa.R;
 import barlas.noaa.geolocation.AlphabeticComparator;
 import barlas.noaa.geolocation.GeoLocation;
 import barlas.noaa.geolocation.NorthSouthComparator;
@@ -91,6 +93,29 @@ public abstract class StationFragment<T extends Station> extends Fragment {
     }
 
     @Override
+    public void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setHasOptionsMenu(true);
+    }
+
+    @Override
+    public boolean onOptionsItemSelected(MenuItem item) {
+        if (item.getItemId() == R.id.remove) {
+            startStationSelectionActivity(getRenderedStations(), false);
+            return true;
+        }
+
+        if (item.getItemId() == R.id.sort) {
+            showSortDialog(getRenderedStations());
+            return true;
+        }
+
+        return super.onOptionsItemSelected(item);
+    }
+
+    protected abstract List<T> getRenderedStations();
+
+    @Override
     @SuppressWarnings("unchecked")
     public void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
@@ -103,7 +128,7 @@ public abstract class StationFragment<T extends Station> extends Fragment {
         }
     }
 
-    private void startStationSelectionActivity(List<T> stations, boolean add) {
+    protected void startStationSelectionActivity(List<T> stations, boolean add) {
         if (stations.isEmpty()) {
             Toast.makeText(getActivity(), add ? MESSAGE_STATIONS_ENABLED : MESSAGE_STATIONS_DISABLED, Toast.LENGTH_SHORT).show();
             return;
@@ -191,7 +216,7 @@ public abstract class StationFragment<T extends Station> extends Fragment {
         };
     }
 
-    void showSortDialog(final List<T> stations) {
+    protected void showSortDialog(final List<T> stations) {
         final DialogCheckboxListener checkListener = new DialogCheckboxListener();
 
         new AlertDialog.Builder(getActivity())

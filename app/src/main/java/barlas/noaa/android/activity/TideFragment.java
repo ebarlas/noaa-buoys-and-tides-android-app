@@ -1,7 +1,11 @@
 package barlas.noaa.android.activity;
 
+import android.app.Activity;
+import android.content.Context;
+import android.content.Intent;
 import android.os.Bundle;
 import android.support.annotation.NonNull;
+import android.support.design.widget.FloatingActionButton;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -18,7 +22,6 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import barlas.noaa.R;
@@ -34,11 +37,14 @@ import barlas.noaa.tide.db.TideConfiguration;
 import barlas.noaa.tide.db.TideDbLocator;
 import barlas.noaa.tide.task.TideTask;
 import barlas.noaa.tide.task.TideTaskLocator;
+import barlas.noaa.units.ConversionUtil;
 
 public class TideFragment extends StationFragment<TideStation> {
 
-    private static final String FORMAT_TIDE = "%1$.2f ft @ %2$tl:%2$tM %2$Tp %3$s";
-    private static final String FORMAT_DISTANCE = "(%d mi)";
+    private static final String EXTRA_TIDE = "tide";
+
+    private static final String FORMAT_TIDE = "%1$.2f ft @ %2$tl:%2$tM %2$Tp";
+    private static final String FORMAT_DISTANCE = "%d miles";
 
     private TaskListener listener;
 
@@ -46,9 +52,9 @@ public class TideFragment extends StationFragment<TideStation> {
     private TideTask tideTask;
 
     private ListView listView;
-    private ImageView addImageView;
-    private ImageView removeImageView;
-    private ImageView sortImageView;
+    private FloatingActionButton fab;
+
+    private List<TideStation> renderedTides;
 
     public TideFragment() {
         super("tide");
@@ -61,14 +67,14 @@ public class TideFragment extends StationFragment<TideStation> {
         tideDb = ((TideDbLocator) getActivity().getApplication()).asyncTideDb();
         tideTask = ((TideTaskLocator) getActivity().getApplication()).tideTask();
 
+        renderedTides = new ArrayList<>();
+
         listener = new Listener();
         tideTask.register(listener);
 
         View layout = inflater.inflate(R.layout.fragment_tide, null);
         listView = (ListView) layout.findViewById(R.id.list);
-        addImageView = (ImageView) layout.findViewById(R.id.add);
-        removeImageView = (ImageView) layout.findViewById(R.id.remove);
-        sortImageView = (ImageView) layout.findViewById(R.id.sort);
+        fab = (FloatingActionButton) layout.findViewById(R.id.fab);
 
         startReload();
 
@@ -94,18 +100,30 @@ public class TideFragment extends StationFragment<TideStation> {
         ((ArrayAdapter)listView.getAdapter()).notifyDataSetChanged();
     }
 
+    @Override
+    protected List<TideStation> getRenderedStations() {
+        return renderedTides;
+    }
+
     private void startReload() {
         tideDb.getConfigurations(true, new TideConfigurationCallback());
     }
 
     void setListAdapterInUiThread(final List<TideStation> stations, final Map<String, List<Tide>> tides) {
-        getActivity().runOnUiThread(new Runnable() {
-            @Override
-            public void run() {
-                listView.setAdapter(new TideListAdapter(stations, tides));
-                listView.setOnItemClickListener(new StationClickListener(stations));
-            }
-        });
+        final Activity activity = getActivity();
+
+        // activity may have been detached concurrently!
+        if (activity != null) {
+            activity.runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    renderedTides = stations;
+                    fab.setOnClickListener(newStationSelectionClickListener(getDisabledStations(stations), true));
+                    listView.setAdapter(new TideListAdapter(activity, stations, tides));
+                    listView.setOnItemClickListener(new StationClickListener(stations));
+                }
+            });
+        }
     }
 
     class StationClickListener implements AdapterView.OnItemClickListener {
@@ -122,7 +140,9 @@ public class TideFragment extends StationFragment<TideStation> {
     }
 
     private void startTideActivity(TideStation station) {
-
+        Intent intent = new Intent(getActivity(), TideActivity.class);
+        intent.putExtra(EXTRA_TIDE, station);
+        startActivity(intent);
     }
 
     private static List<TideStation> getDisabledStations(List<TideStation> enabled) {
@@ -153,7 +173,7 @@ public class TideFragment extends StationFragment<TideStation> {
         }
 
         @Override
-        public void onProgress(@NonNull String value) {
+        public void onUpdate(@NonNull String value) {
             startReload();
         }
 
@@ -219,11 +239,6 @@ public class TideFragment extends StationFragment<TideStation> {
     }
 
     private void update(List<TideStation> stations, Map<String, List<Tide>> tides) {
-        // set button click listeners, now that stations reference has been updated
-        addImageView.setOnClickListener(newStationSelectionClickListener(getDisabledStations(stations), true));
-        removeImageView.setOnClickListener(newStationSelectionClickListener(stations, false));
-        sortImageView.setOnClickListener(newSortSelectionClickListener(stations));
-
         // update ui
         setListAdapterInUiThread(stations, tides);
 
@@ -262,8 +277,8 @@ public class TideFragment extends StationFragment<TideStation> {
         final List<TideStation> stations;
         final Map<String, List<Tide>> tides;
 
-        private TideListAdapter(List<TideStation> stations, Map<String, List<Tide>> tides) {
-            super(getActivity(), R.layout.listitem_tide, new ArrayList<>(stations));
+        private TideListAdapter(Context context, List<TideStation> stations, Map<String, List<Tide>> tides) {
+            super(context, R.layout.listitem_tide, new ArrayList<>(stations));
             this.stations = stations;
             this.tides = tides;
         }
@@ -280,10 +295,11 @@ public class TideFragment extends StationFragment<TideStation> {
                 container = (ViewGroup) convertView;
             }
 
-            TextView nameView = (TextView) container.findViewById(R.id.stationname);
-            TextView levelView = (TextView) container.findViewById(R.id.tidelevel);
-            TextView distanceView = (TextView) container.findViewById(R.id.stationdistance);
-            ImageView changeView = (ImageView) container.findViewById(R.id.tidechange);
+            TextView nameView = (TextView) container.findViewById(R.id.txt_station_name);
+            TextView levelView = (TextView) container.findViewById(R.id.txt_tide_level);
+            TextView distanceView = (TextView) container.findViewById(R.id.txt_station_distance);
+            TextView timeView = (TextView) container.findViewById(R.id.txt_time);
+            ImageView changeView = (ImageView) container.findViewById(R.id.img_tide_change);
 
             nameView.setText(station.getName());
             distanceView.setText(location == null ? "" : String.format(FORMAT_DISTANCE, (int) Math.round(location.distanceTo(station))));
@@ -298,27 +314,12 @@ public class TideFragment extends StationFragment<TideStation> {
             Tide next = list.get(1);
 
             changeView.setImageResource(next.getLevel() > previous.getLevel() ? R.drawable.ic_arrowup : R.drawable.ic_arrowdown);
-            levelView.setText(String.format(FORMAT_TIDE, next.getLevel(), new Date(next.getTime()), formatTime(next.getTime() - System.currentTimeMillis())));
+            levelView.setText(String.format(FORMAT_TIDE, next.getLevel(), new Date(next.getTime())));
+            timeView.setText(ConversionUtil.formatTimeAsHoursAndMinutes(next.getTime() - System.currentTimeMillis()));
 
             return container;
         }
 
-    }
-
-    private static String formatTime(long millis) {
-        int minutes = (int) TimeUnit.MILLISECONDS.toMinutes(millis);
-        int hours = (int) TimeUnit.MILLISECONDS.toHours(millis);
-        minutes -= hours * TimeUnit.HOURS.toMinutes(1);
-
-        if (hours == 0) {
-            return "(" + minutes + " minutes)";
-        }
-
-        if (minutes == 0) {
-            return "(" + hours + " hours)";
-        }
-
-        return "(" + hours + " hours, " + minutes + " minutes)";
     }
 
 }

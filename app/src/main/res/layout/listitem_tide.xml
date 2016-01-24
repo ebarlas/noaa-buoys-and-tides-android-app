@@ -1,65 +1,59 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="vertical">
+    android:padding="8dp">
 
-    <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal">
-
-        <TextView
-            android:id="@+id/stationdistance"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_alignParentEnd="true"
-            android:layout_alignParentRight="true"
-            android:layout_centerVertical="true"
-            android:layout_margin="6dp"
-            android:text="(32 mi)"
-            android:textSize="14sp" />
-
-        <TextView
-            android:id="@+id/stationname"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_alignParentLeft="true"
-            android:layout_alignParentStart="true"
-            android:layout_margin="6dp"
-            android:layout_toLeftOf="@+id/stationdistance"
-            android:layout_toStartOf="@+id/stationdistance"
-            android:text="Petaluma River Bridge"
-            android:textSize="18sp"
-            android:textStyle="bold" />
-    </RelativeLayout>
-
-    <LinearLayout
-        android:id="@+id/tidelayout"
+    <TextView
+        android:id="@+id/txt_station_distance"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="6dp"
-        android:layout_marginEnd="6dp"
-        android:layout_marginLeft="6dp"
-        android:layout_marginRight="6dp"
-        android:layout_marginStart="6dp"
-        android:orientation="horizontal">
+        android:layout_alignParentEnd="true"
+        android:layout_alignParentRight="true"
+        android:text="32 mi"
+        android:textSize="14sp" />
 
-        <ImageView
-            android:id="@+id/tidechange"
-            android:layout_width="14dp"
-            android:layout_height="14dp"
-            android:layout_gravity="center_vertical"
-            android:src="@drawable/ic_arrowup" />
+    <TextView
+        android:id="@+id/txt_station_name"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_alignParentLeft="true"
+        android:layout_alignParentStart="true"
+        android:layout_toLeftOf="@+id/txt_station_distance"
+        android:layout_toStartOf="@+id/txt_station_distance"
+        android:layout_marginBottom="4dp"
+        android:text="Petaluma River Bridge"
+        android:textSize="20sp" />
 
-        <TextView
-            android:id="@+id/tidelevel"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginLeft="4dp"
-            android:layout_marginStart="4dp"
-            android:text="5.72 ft @ 12:47 AM (42 minutes)"
-            android:textSize="14sp" />
-    </LinearLayout>
+    <TextView
+        android:id="@+id/txt_tide_level"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_alignParentLeft="true"
+        android:layout_alignParentStart="true"
+        android:layout_below="@id/txt_station_name"
+        android:layout_marginRight="2dp"
+        android:layout_marginEnd="2dp"
+        android:text="5.72 ft @ 12:47 AM"
+        android:textSize="14sp" />
 
-</LinearLayout>
+    <ImageView
+        android:id="@+id/img_tide_change"
+        android:layout_width="16dp"
+        android:layout_height="16dp"
+        android:layout_below="@id/txt_station_name"
+        android:layout_toEndOf="@id/txt_tide_level"
+        android:layout_toRightOf="@id/txt_tide_level"
+        android:src="@drawable/ic_arrowup" />
+
+    <TextView
+        android:id="@+id/txt_time"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_alignParentEnd="true"
+        android:layout_alignParentRight="true"
+        android:layout_alignTop="@id/txt_tide_level"
+        android:text="42 minutes"
+        android:textSize="14sp" />
+
+</RelativeLayout>

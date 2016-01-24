@@ -9,6 +9,7 @@ import java.util.Date;
 import java.util.GregorianCalendar;
 import java.util.Locale;
 import java.util.TimeZone;
+import java.util.concurrent.TimeUnit;
 
 public class ConversionUtil {
 
@@ -102,6 +103,22 @@ public class ConversionUtil {
 
     public synchronized static String getDateText(long time) {
         return DATE_FORMAT.format(new Date(time));
+    }
+
+    public static String formatTimeAsHoursAndMinutes(long millis) {
+        int minutes = (int) TimeUnit.MILLISECONDS.toMinutes(millis);
+        int hours = (int) TimeUnit.MILLISECONDS.toHours(millis);
+        minutes -= hours * TimeUnit.HOURS.toMinutes(1);
+
+        if (hours == 0) {
+            return minutes + " minutes";
+        }
+
+        if (minutes == 0) {
+            return hours + " hours";
+        }
+
+        return hours + " hours, " + minutes + " minutes";
     }
 
 }

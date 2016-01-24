@@ -6,6 +6,7 @@ import android.support.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 
@@ -18,7 +19,7 @@ public class Buoys {
             new Buoy(40.720, -124.531, "46022", "Eel River", "3-meter discus buoy 12 miles offshore, 15 miles west of Humboldt Bay, and 20 miles north of Cape Mendocino"),
             new Buoy(40.294, -124.740, "46213", "Cape Mendocino", "Waverider buoy 20 miles southwest of Cape Mendocino and 43 miles southwest of Eureka"),
             new Buoy(39.235, -123.974, "46014", "Point Arena", "2.3-meter foam discus buoy 10 miles southwest of Mendocino and 22 miles northwest of Point Arena"),
-            new Buoy(38.242, -123.301, "46013", "Bodega Bay", "3-meter discus buoy 15 miles west of Bodega Bay and northwest of Point Reyes"),
+            new Buoy(38.242, -123.301, "46013", "Bodega Bay", "3-meter discus buoy 15 miles west of Bodega Bay and 15 miles northwest of Point Reyes"),
             new Buoy(37.946, -123.469, "46214", "Point Reyes", "Waverider buoy near Cordell Bank 25 miles west of Point Reyes"),
             new Buoy(37.755, -122.839, "46026", "San Francisco", "3-meter discus buoy in the Gulf of the Farallones, 18 miles west of San Francisco"),
             new Buoy(37.363, -122.881, "46012", "Half Moon Bay", "3-meter discus buoy 25 miles west of Half Moon Bay and 35 miles southwest of San Francisco")
@@ -40,6 +41,19 @@ public class Buoys {
     @NonNull
     public static List<Buoy> getBuoys() {
         return new ArrayList<>(Arrays.asList(buoys));
+    }
+
+    public static List<Buoy> getDifference(List<Buoy> list) {
+        List<Buoy> disabled = Buoys.getBuoys();
+
+        Iterator<Buoy> it = disabled.iterator();
+        while (it.hasNext()) {
+            if (list.contains(it.next())) {
+                it.remove();
+            }
+        }
+
+        return disabled;
     }
 
     @NonNull
