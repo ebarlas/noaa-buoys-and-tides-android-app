@@ -30,7 +30,7 @@ import barlas.noaa.task.TaskListener;
 
 public class BuoyActivity extends AppCompatActivity {
 
-    private static final int BUOY_METRIC_LOOKBACK = 12;
+    private static final int BUOY_METRIC_LOOKBACK = 24;
 
     private static final String EXTRA_BUOY = "buoy";
 

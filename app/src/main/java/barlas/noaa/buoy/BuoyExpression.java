@@ -2,12 +2,13 @@ package barlas.noaa.buoy;
 
 import android.support.annotation.NonNull;
 
+import java.io.Serializable;
 import java.util.List;
 
 /**
  * A buoy expression is composed of an operator and two operands.
  */
-public class BuoyExpression {
+public class BuoyExpression implements Serializable {
 
     @NonNull
     private final BuoyOperator operator;

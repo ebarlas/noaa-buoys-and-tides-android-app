@@ -3,6 +3,7 @@ package barlas.noaa.buoy;
 import android.support.annotation.NonNull;
 import android.support.annotation.Nullable;
 
+import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -12,7 +13,7 @@ import java.util.List;
  * the 'from' and 'to' properties.  From is the starting index (exclusive) and to is the ending
  * index (inclusive).  From is always greater than to.  To is non-negative.
  */
-public class BuoyFunctionOperand implements BuoyOperand {
+public class BuoyFunctionOperand implements BuoyOperand, Serializable {
 
     @NonNull
     private final BuoyMetric metric;

@@ -48,13 +48,13 @@ public interface BuoyDb {
      * Get list of all {@link BuoyRule}.
      */
     @NonNull
-    List<BuoyRule> getRules();
+    Map<Long, BuoyRule> getRules();
 
     /**
      * Get list of all {@link BuoyRule}.
      */
     @NonNull
-    List<BuoyRule> getRules(boolean enabled);
+    Map<Long, BuoyRule> getRules(boolean enabled);
 
     /**
      * Get {@link BuoyRule} by ID.

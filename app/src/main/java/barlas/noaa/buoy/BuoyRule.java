@@ -2,10 +2,11 @@ package barlas.noaa.buoy;
 
 import android.support.annotation.NonNull;
 
+import java.io.Serializable;
 import java.util.List;
 import java.util.Set;
 
-public class BuoyRule {
+public class BuoyRule implements Serializable {
 
     @NonNull
     private final String name;

@@ -2,12 +2,13 @@ package barlas.noaa.buoy;
 
 import android.support.annotation.NonNull;
 
+import java.io.Serializable;
 import java.util.List;
 
 /**
  * Buoy literal operand that simply houses a double value.
  */
-public class BuoyLiteralOperand implements BuoyOperand {
+public class BuoyLiteralOperand implements BuoyOperand, Serializable {
 
     private final double literal;
 

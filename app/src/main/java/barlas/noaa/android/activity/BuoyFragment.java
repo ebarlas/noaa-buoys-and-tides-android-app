@@ -318,7 +318,7 @@ public class BuoyFragment extends StationFragment<Buoy> {
             BuoyObservation latest = !obs.isEmpty() ? obs.get(0) : null;
 
             // 4dp (x2) list padding + 8dp (x2) list item padding
-            int margin = (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 20, getResources().getDisplayMetrics());
+            int margin = (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 24, getResources().getDisplayMetrics());
             int maxWidth = parent.getWidth() - margin;
             ViewGroup.LayoutParams waveMeterViewLayoutParams = waveMeterView.getLayoutParams();
 

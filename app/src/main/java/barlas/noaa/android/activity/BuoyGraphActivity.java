@@ -1,13 +1,8 @@
 package barlas.noaa.android.activity;
 
 import android.app.Activity;
-import android.app.TaskStackBuilder;
-import android.content.Intent;
 import android.graphics.Color;
 import android.os.Bundle;
-import android.support.v4.app.NavUtils;
-import android.support.v7.app.AppCompatActivity;
-import android.view.MenuItem;
 import android.view.WindowManager;
 import android.widget.SeekBar;
 import android.widget.TextView;
@@ -37,7 +32,7 @@ import barlas.noaa.function.Callback;
 import barlas.noaa.logger.Logger;
 import barlas.noaa.logger.LoggerLocator;
 
-public class BuoyGraphActivity extends AppCompatActivity {
+public class BuoyGraphActivity extends Activity {
 
     private static final int DAYS_INIT = 3;
 
@@ -66,6 +61,10 @@ public class BuoyGraphActivity extends AppCompatActivity {
 
         buoyDb = ((BuoyDbLocator) getApplication()).asyncBuoyDb();
         logger = ((LoggerLocator) getApplication()).logger();
+
+        getWindow().setFlags(
+                WindowManager.LayoutParams.FLAG_FULLSCREEN,
+                WindowManager.LayoutParams.FLAG_FULLSCREEN);
 
         setContentView(R.layout.activity_buoygraph);
 
@@ -96,35 +95,6 @@ public class BuoyGraphActivity extends AppCompatActivity {
         chart.setDoubleTapToZoomEnabled(false);
 
         buoyDb.getObservations(buoy.getId(), System.currentTimeMillis() - TimeUnit.DAYS.toMillis(days), new ObsCallback());
-
-        getSupportActionBar().setDisplayShowTitleEnabled(true);
-        getSupportActionBar().setDisplayShowHomeEnabled(true);
-        getSupportActionBar().setDisplayHomeAsUpEnabled(true);
-        getSupportActionBar().setTitle(getBarTitle());
-    }
-
-    @Override
-    public boolean onOptionsItemSelected(MenuItem item) {
-        if (item.getItemId() == android.R.id.home) {
-            Intent upIntent = NavUtils.getParentActivityIntent(this);
-            upIntent.putExtra(EXTRA_BUOY, buoy);
-            if (NavUtils.shouldUpRecreateTask(this, upIntent)) {
-                // This activity is NOT part of this app's task, so create a new task
-                // when navigating up, with a synthesized back stack.
-                TaskStackBuilder.create(this)
-                        // Add all of this activity's parents to the back stack
-                        .addNextIntentWithParentStack(upIntent)
-                                // Navigate up to the closest parent
-                        .startActivities();
-            } else {
-                // This activity is part of this app's task, so simply
-                // navigate up to the logical parent activity.
-                NavUtils.navigateUpTo(this, upIntent);
-            }
-            return true;
-        }
-
-        return super.onOptionsItemSelected(item);
     }
 
     @Override
@@ -234,29 +204,6 @@ public class BuoyGraphActivity extends AppCompatActivity {
                 return "Air temperature (fahrenheit)";
             default:
                 return "Water temperature (fahrenheit)";
-        }
-    }
-
-    private String getBarTitle() {
-        switch (metric) {
-            case WIND_DIRECTION:
-                return "Wind Direction";
-            case WIND_SPEED:
-                return "Wind Speed";
-            case GUST_SPEED:
-                return "Gust Speed";
-            case WAVE_HEIGHT:
-                return "Wave Height";
-            case WAVE_DIRECTION:
-                return "Wave Direction";
-            case DOMINANT_PERIOD:
-                return "Dominant Period";
-            case AVERAGE_PERIOD:
-                return "Average Period";
-            case AIR_TEMPERATURE:
-                return "Air Temperature";
-            default:
-                return "Water Temperature";
         }
     }
 }

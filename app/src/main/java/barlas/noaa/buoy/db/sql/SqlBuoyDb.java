@@ -153,7 +153,7 @@ public class SqlBuoyDb extends SqlDbSupport implements BuoyDb {
 
     @NonNull
     @Override
-    public List<BuoyRule> getRules() {
+    public Map<Long, BuoyRule> getRules() {
         SQLiteDatabase db = dbHelper.getReadableDatabase();
 
         String[] columns = {
@@ -167,7 +167,7 @@ public class SqlBuoyDb extends SqlDbSupport implements BuoyDb {
         Map<Long, List<BuoyExpression>> expressions = getBuoyExpressions(db);
         Map<Long, Set<String>> members = getBuoyRuleMembers(db);
 
-        List<BuoyRule> rules = new ArrayList<>();
+        Map<Long, BuoyRule> rules = new HashMap<>();
         while (cursor.moveToNext()) {
             long ruleId = getLong(cursor, RULE_ID);
             String name = getString(cursor, RULE_NAME);
@@ -183,7 +183,7 @@ public class SqlBuoyDb extends SqlDbSupport implements BuoyDb {
                 set = new HashSet<>();
             }
 
-            rules.add(new BuoyRule(name, list, set, enabled));
+            rules.put(ruleId, new BuoyRule(name, list, set, enabled));
         }
 
         return rules;
@@ -191,7 +191,7 @@ public class SqlBuoyDb extends SqlDbSupport implements BuoyDb {
 
     @NonNull
     @Override
-    public List<BuoyRule> getRules(boolean enabled) {
+    public Map<Long, BuoyRule> getRules(boolean enabled) {
         SQLiteDatabase db = dbHelper.getReadableDatabase();
 
         String[] columns = {
@@ -204,7 +204,7 @@ public class SqlBuoyDb extends SqlDbSupport implements BuoyDb {
         Map<Long, List<BuoyExpression>> expressions = getBuoyExpressions(db);
         Map<Long, Set<String>> members = getBuoyRuleMembers(db);
 
-        List<BuoyRule> rules = new ArrayList<>();
+        Map<Long, BuoyRule> rules = new HashMap<>();
         while (cursor.moveToNext()) {
             long ruleId = getLong(cursor, RULE_ID);
             String name = getString(cursor, RULE_NAME);
@@ -219,7 +219,7 @@ public class SqlBuoyDb extends SqlDbSupport implements BuoyDb {
                 set = new HashSet<>();
             }
 
-            rules.add(new BuoyRule(name, list, set, enabled));
+            rules.put(ruleId, new BuoyRule(name, list, set, enabled));
         }
 
         return rules;
@@ -267,9 +267,13 @@ public class SqlBuoyDb extends SqlDbSupport implements BuoyDb {
         ContentValues values = new ContentValues();
         values.put(RULE_NAME, name);
 
-        int count = db.update(TABLE_RULES, values, RULE_ID + " = ?", new String[]{Long.toString(ruleId)});
-        if (count == 0) {
-            throw new InvalidRuleIdException(ruleId);
+        try {
+            int count = db.update(TABLE_RULES, values, RULE_ID + " = ?", new String[]{Long.toString(ruleId)});
+            if (count == 0) {
+                throw new InvalidRuleIdException(ruleId);
+            }
+        } catch (SQLiteConstraintException e) {
+            throw new DuplicateRuleNameException(name);
         }
     }
 

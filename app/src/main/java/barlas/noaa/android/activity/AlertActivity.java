@@ -1,0 +1,410 @@
+package barlas.noaa.android.activity;
+
+import android.app.Activity;
+import android.content.DialogInterface;
+import android.content.Intent;
+import android.os.Bundle;
+import android.support.design.widget.TextInputLayout;
+import android.support.v7.app.AlertDialog;
+import android.support.v7.app.AppCompatActivity;
+import android.view.Menu;
+import android.view.MenuItem;
+import android.view.View;
+import android.widget.CheckBox;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import java.io.Serializable;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.regex.Pattern;
+
+import barlas.noaa.R;
+import barlas.noaa.buoy.Buoy;
+import barlas.noaa.buoy.BuoyConfiguration;
+import barlas.noaa.buoy.BuoyExpression;
+import barlas.noaa.buoy.BuoyRule;
+import barlas.noaa.buoy.Buoys;
+import barlas.noaa.buoy.db.AsyncBuoyDb;
+import barlas.noaa.buoy.db.BuoyDbLocator;
+import barlas.noaa.buoy.db.DuplicateRuleNameException;
+import barlas.noaa.function.Callback;
+import barlas.noaa.logger.Logger;
+import barlas.noaa.logger.LoggerLocator;
+
+public class AlertActivity extends AppCompatActivity {
+
+    private static final Pattern PATTERN_NAME = Pattern.compile("[a-zA-Z0-9 ]+");
+
+    static final int REQUEST_EDIT_CONDITIONS = 42;
+
+    private static final String EXTRA_EXPRESSIONS = "expressions";
+    private static final String EXTRA_BUOY_IDS = "buoyids";
+    private static final String EXTRA_BUOY_OPTIONS = "buoyopts";
+
+    private static final String EXTRA_RULE_ID = "ruleid";
+
+    Long ruleId;
+
+    List<Buoy> buoyOptions;
+    Set<String> buoyIds;
+    List<BuoyExpression> expressions;
+
+    EditText nameEditText;
+    CheckBox enabledCheckBox;
+    LinearLayout buoyLayout;
+    TextView buoyTextView;
+    LinearLayout conditionsLayout;
+    TextView conditionsTextView;
+    TextInputLayout nameLayout;
+
+    AsyncBuoyDb buoyDb;
+    Logger logger;
+
+    @Override
+    @SuppressWarnings("unchecked")
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+
+        buoyDb = ((BuoyDbLocator) getApplication()).asyncBuoyDb();
+        logger = ((LoggerLocator) getApplication()).logger();
+
+        Intent intent = getIntent();
+        if (intent.hasExtra(EXTRA_RULE_ID)) {
+            ruleId = getIntent().getLongExtra(EXTRA_RULE_ID, 0);
+        }
+
+        setContentView(R.layout.activity_alert);
+
+        nameEditText = (EditText) findViewById(R.id.txt_name);
+        nameLayout = (TextInputLayout) findViewById(R.id.layout_name);
+        enabledCheckBox = (CheckBox) findViewById(R.id.chk_enabled);
+        buoyLayout = (LinearLayout) findViewById(R.id.layout_buoys);
+        buoyTextView = (TextView) findViewById(R.id.txt_buoys);
+        conditionsLayout = (LinearLayout) findViewById(R.id.layout_conditions);
+        conditionsTextView = (TextView) findViewById(R.id.txt_conditions);
+
+        getSupportActionBar().setDisplayShowTitleEnabled(true);
+        getSupportActionBar().setDisplayShowHomeEnabled(true);
+        getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+        getSupportActionBar().setHomeAsUpIndicator(R.drawable.ic_clear_white_24dp);
+        getSupportActionBar().setTitle("Alert Editor");
+
+        if (savedInstanceState != null) {
+            expressions = (List) savedInstanceState.getSerializable(EXTRA_EXPRESSIONS);
+            buoyIds = (Set) savedInstanceState.getSerializable(EXTRA_BUOY_IDS);
+            buoyOptions = (List) savedInstanceState.getSerializable(EXTRA_BUOY_OPTIONS);
+            setBuoyLayoutListener();
+            setConditionsLayoutListener();
+            syncCustomFromState();
+        } else {
+            buoyDb.getConfigurations(true, new BuoyConfigCallback());
+        }
+    }
+
+    class BuoyConfigCallback implements Callback<List<BuoyConfiguration>> {
+        @Override
+        public void onSuccess(List<BuoyConfiguration> configurations) {
+            buoyOptions = toBuoys(configurations);
+
+            if (ruleId != null) {
+                buoyDb.getRule(ruleId, new RuleCallback());
+            } else {
+                renderEmpty();
+            }
+        }
+
+        @Override
+        public void onError(Throwable t) {
+            logger.error("error occurred querying buoy configurations", t );
+        }
+    }
+
+    void renderEmpty() {
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                expressions = new ArrayList<>();
+                buoyIds = new HashSet<>();
+                setBuoyLayoutListener();
+                setConditionsLayoutListener();
+                syncCustomFromState();
+            }
+        });
+    }
+
+    class RuleCallback implements Callback<BuoyRule> {
+        @Override
+        public void onSuccess(final BuoyRule rule) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    nameEditText.setText(rule.getName());
+                    enabledCheckBox.setChecked(rule.isEnabled());
+                    expressions = rule.getExpressions();
+                    buoyIds = rule.getBuoyIds();
+                    setBuoyLayoutListener();
+                    setConditionsLayoutListener();
+                    syncCustomFromState();
+                }
+            });
+        }
+
+        @Override
+        public void onError(Throwable t) {
+            logger.error("error occurred querying buoy rule", t);
+        }
+    }
+
+    private void setBuoyLayoutListener() {
+        buoyLayout.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                String[] names = toBuoyNames();
+                boolean[] checked = toBuoySelections();
+                final DialogCheckboxListener listener = new DialogCheckboxListener();
+
+                new AlertDialog.Builder(AlertActivity.this)
+                        .setTitle("Select Buoys")
+                        .setMultiChoiceItems(names, checked, listener)
+                        .setPositiveButton("OK", new DialogInterface.OnClickListener() {
+                            @Override
+                            public void onClick(DialogInterface dialog, int id) {
+                                runOnUiThread(new Runnable() {
+                                    @Override
+                                    public void run() {
+                                        buoyIds = listener.selected;
+                                        syncCustomFromState();
+                                    }
+                                });
+                            }
+                        })
+                        .setNegativeButton("Cancel", new DialogInterface.OnClickListener() {
+                            @Override
+                            public void onClick(DialogInterface dialog, int id) {
+                            }
+                        })
+                        .create()
+                        .show();
+            }
+        });
+    }
+
+    private void setConditionsLayoutListener() {
+        conditionsLayout.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                startConditionsEditorActivity();
+            }
+        });
+    }
+
+    private static List<Buoy> toBuoys(List<BuoyConfiguration> configurations) {
+        List<Buoy> buoys = new ArrayList<>();
+        for (Buoy buoy : Buoys.getBuoys()) {
+            for (BuoyConfiguration configuration : configurations) {
+                if (buoy.getId().equals(configuration.getId())) {
+                    buoys.add(buoy);
+                    break;
+                }
+            }
+        }
+        return buoys;
+    }
+
+    private String[] toBuoyNames() {
+        String[] names = new String[buoyOptions.size()];
+        for (int i=0; i<names.length; i++) {
+            names[i] = buoyOptions.get(i).getName();
+        }
+        return names;
+    }
+
+    private boolean[] toBuoySelections() {
+        boolean[] selected = new boolean[buoyOptions.size()];
+        for (int i=0; i<selected.length; i++) {
+            Buoy buoy = buoyOptions.get(i);
+            selected[i] = buoyIds.contains(buoy.getId());
+        }
+        return selected;
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putSerializable(EXTRA_EXPRESSIONS, (Serializable) expressions);
+        outState.putSerializable(EXTRA_BUOY_IDS, (Serializable) buoyIds);
+        outState.putSerializable(EXTRA_BUOY_OPTIONS, (Serializable) buoyOptions);
+    }
+
+    private void syncCustomFromState() {
+        buoyTextView.setText(buoyIds.size() + " buoys selected");
+        conditionsTextView.setText(expressions.size() + " conditions");
+    }
+
+    class DialogCheckboxListener implements DialogInterface.OnMultiChoiceClickListener {
+        final Set<String> selected;
+
+        public DialogCheckboxListener() {
+            // detach!
+            this.selected = new HashSet<>(buoyIds);
+        }
+
+        @Override
+        public void onClick(DialogInterface dialog, int which, boolean isChecked) {
+            String id = buoyOptions.get(which).getId();
+            if (isChecked) {
+                selected.add(id);
+            } else if (selected.contains(id)) {
+                selected.remove(id);
+            }
+        }
+    }
+
+    protected void startConditionsEditorActivity() {
+        Intent intent = new Intent(this, ConditionsActivity.class);
+        intent.putExtra(EXTRA_EXPRESSIONS, (Serializable) expressions);
+        startActivityForResult(intent, REQUEST_EDIT_CONDITIONS);
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+
+        if (resultCode == Activity.RESULT_OK) {
+            if (requestCode == REQUEST_EDIT_CONDITIONS) {
+                expressions = (List) data.getSerializableExtra(EXTRA_EXPRESSIONS);
+                syncCustomFromState();
+            }
+        }
+    }
+
+    @Override
+    public boolean onCreateOptionsMenu(Menu menu) {
+        getMenuInflater().inflate(R.menu.menu_dialog, menu);
+        return true;
+    }
+
+    @Override
+    public boolean onOptionsItemSelected(MenuItem item) {
+        if(item.getItemId() == R.id.save) {
+            String text = nameEditText.getText().toString();
+            if (!PATTERN_NAME.matcher(text).matches()) {
+                nameLayout.setError("Alphanumeric name is required");
+                return true;
+            }
+
+            if (ruleId == null) {
+                buoyDb.createRule(text, new CreateRuleCallback());
+            } else {
+                startUpdateChain();
+            }
+
+            return true;
+        }
+
+        if (item.getItemId() == android.R.id.home) {
+            Intent returnIntent = new Intent();
+            setResult(Activity.RESULT_CANCELED, returnIntent);
+            finish();
+            return true;
+        }
+
+        return super.onOptionsItemSelected(item);
+    }
+
+    class CreateRuleCallback implements Callback<Long> {
+        @Override
+        public void onSuccess(Long ruleId) {
+            AlertActivity.this.ruleId = ruleId;
+            startUpdateChain();
+        }
+
+        @Override
+        public void onError(Throwable t) {
+            if (t instanceof DuplicateRuleNameException) {
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        nameLayout.setError("Name is already in use");
+                    }
+                });
+            } else {
+                logger.error("error occurred creating rule", t);
+            }
+        }
+    }
+
+    private void startUpdateChain() {
+        buoyDb.updateRule(ruleId, nameEditText.getText().toString(), new UpdateNameCallback());
+    }
+
+    class UpdateNameCallback implements Callback<Void> {
+        @Override
+        public void onSuccess(Void aVoid) {
+            buoyDb.updateRule(ruleId, enabledCheckBox.isChecked(), new UpdateEnabledCallback());
+        }
+
+        @Override
+        public void onError(Throwable t) {
+            if (t instanceof DuplicateRuleNameException) {
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        nameLayout.setError("Name is already in use");
+                    }
+                });
+            } else {
+                logger.error("error occurred updating name", t);
+            }
+        }
+    }
+
+    class UpdateEnabledCallback implements Callback<Void> {
+        @Override
+        public void onSuccess(Void aVoid) {
+            buoyDb.updateRule(ruleId, buoyIds, new UpdateBuoyIdsCallback());
+        }
+
+        @Override
+        public void onError(Throwable t) {
+            logger.error("error occurred updating enabled", t);
+        }
+    }
+
+    class UpdateBuoyIdsCallback implements Callback<Void> {
+        @Override
+        public void onSuccess(Void aVoid) {
+            buoyDb.updateRule(ruleId, expressions, new UpdateExpressionsCallback());
+        }
+
+        @Override
+        public void onError(Throwable t) {
+            logger.error("error occurred updating buoy ids", t);
+        }
+    }
+
+    class UpdateExpressionsCallback implements Callback<Void> {
+        @Override
+        public void onSuccess(Void aVoid) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    Intent returnIntent = new Intent();
+                    setResult(Activity.RESULT_OK, returnIntent);
+                    finish();
+                }
+            });
+        }
+
+        @Override
+        public void onError(Throwable t) {
+            logger.error("error occurred updating expressions", t);
+        }
+    }
+
+}

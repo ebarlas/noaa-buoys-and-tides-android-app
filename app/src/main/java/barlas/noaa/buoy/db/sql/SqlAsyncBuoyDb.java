@@ -13,6 +13,7 @@ import java.util.concurrent.Future;
 import barlas.noaa.buoy.BuoyConfiguration;
 import barlas.noaa.buoy.BuoyExpression;
 import barlas.noaa.buoy.BuoyObservation;
+import barlas.noaa.buoy.BuoyRule;
 import barlas.noaa.buoy.db.AsyncBuoyDb;
 import barlas.noaa.buoy.db.BuoyDb;
 import barlas.noaa.function.Callback;
@@ -54,11 +55,55 @@ public class SqlAsyncBuoyDb extends SqlBuoyDb implements BuoyDb, AsyncBuoyDb {
 
     @NonNull
     @Override
+    public Future<?> getRules(@NonNull Callback<Map<Long, BuoyRule>> callback) {
+        return executorService.submit(new CallbackSupplier<>(new Supplier<Map<Long, BuoyRule>>() {
+            @Override
+            public Map<Long, BuoyRule> get() {
+                return getRules();
+            }
+        }, callback));
+    }
+
+    @NonNull
+    @Override
+    public Future<?> getRule(final long ruleId, @NonNull Callback<BuoyRule> callback) {
+        return executorService.submit(new CallbackSupplier<>(new Supplier<BuoyRule>() {
+            @Override
+            public BuoyRule get() {
+                return getRule(ruleId);
+            }
+        }, callback));
+    }
+
+    @NonNull
+    @Override
     public Future<?> createRule(@NonNull final String name, @NonNull Callback<Long> callback) {
         return executorService.submit(new CallbackSupplier<>(new Supplier<Long>() {
             @Override
             public Long get() {
                 return createRule(name);
+            }
+        }, callback));
+    }
+
+    @NonNull
+    @Override
+    public Future<?> updateRule(final long ruleId, @NonNull final String name, @NonNull Callback<Void> callback) {
+        return executorService.submit(new CallbackRunnable(new Runnable() {
+            @Override
+            public void run() {
+                updateRule(ruleId, name);
+            }
+        }, callback));
+    }
+
+    @NonNull
+    @Override
+    public Future<?> updateRule(final long ruleId, final boolean enabled, @NonNull Callback<Void> callback) {
+        return executorService.submit(new CallbackRunnable(new Runnable() {
+            @Override
+            public void run() {
+                updateRule(ruleId, enabled);
             }
         }, callback));
     }

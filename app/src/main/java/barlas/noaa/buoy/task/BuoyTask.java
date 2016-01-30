@@ -5,6 +5,7 @@ import android.support.annotation.NonNull;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Iterator;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
@@ -40,7 +41,7 @@ public class BuoyTask extends TaskSupport {
 
     @Override
     protected void execute() throws IOException {
-        List<BuoyRule> rules = db.getRules(true);
+        Collection<BuoyRule> rules = db.getRules(true).values();
         List<BuoyConfiguration> buoys = db.getConfigurations(true);
 
         for (BuoyConfiguration buoy : buoys) {
@@ -48,7 +49,7 @@ public class BuoyTask extends TaskSupport {
         }
     }
 
-    private static List<BuoyRule> filterRules(List<BuoyRule> rules, String buoyId) {
+    private static List<BuoyRule> filterRules(Collection<BuoyRule> rules, String buoyId) {
         List<BuoyRule> filtered = new ArrayList<>();
         for (BuoyRule rule : rules) {
             if (rule.getBuoyIds().contains(buoyId)) {

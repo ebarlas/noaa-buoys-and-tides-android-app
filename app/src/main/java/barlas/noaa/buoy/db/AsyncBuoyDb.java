@@ -32,10 +32,34 @@ public interface AsyncBuoyDb {
     Future<?> updateConfiguration(@NonNull BuoyConfiguration configuration, @NonNull Callback<Void> callback);
 
     /**
+     * Get list of all {@link BuoyRule}.
+     */
+    @NonNull
+    Future<?> getRules(@NonNull Callback<Map<Long, BuoyRule>> callback);
+
+    /**
+     * Get {@link BuoyRule} by ID.
+     */
+    @NonNull
+    Future<?> getRule(long ruleId, @NonNull Callback<BuoyRule> callback);
+
+    /**
      * Create new {@link BuoyRule} with given name.
      */
     @NonNull
     Future<?> createRule(@NonNull String name, @NonNull Callback<Long> callback);
+
+    /**
+     * Update {@link BuoyRule} with new name.
+     */
+    @NonNull
+    Future<?> updateRule(long ruleId, @NonNull String name, @NonNull Callback<Void> callback);
+
+    /**
+     * Update {@link BuoyRule} enabled state.
+     */
+    @NonNull
+    Future<?> updateRule(long ruleId, boolean enabled, @NonNull Callback<Void> callback);
 
     /**
      * Update {@link BuoyRule} buoy members.

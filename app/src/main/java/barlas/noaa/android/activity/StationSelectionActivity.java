@@ -48,7 +48,7 @@ public class StationSelectionActivity extends AppCompatActivity {
         getSupportActionBar().setDisplayShowHomeEnabled(true);
         getSupportActionBar().setDisplayHomeAsUpEnabled(true);
         getSupportActionBar().setHomeAsUpIndicator(R.drawable.ic_clear_white_24dp);
-        getSupportActionBar().setTitle("Buoy Selection");
+        getSupportActionBar().setTitle("Stations");
     }
 
     @Override
