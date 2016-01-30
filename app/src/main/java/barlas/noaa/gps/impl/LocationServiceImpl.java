@@ -6,6 +6,7 @@ import android.location.LocationManager;
 import android.support.annotation.NonNull;
 import android.support.annotation.Nullable;
 
+import barlas.noaa.geolocation.GeoLocation;
 import barlas.noaa.gps.LocationService;
 
 /**
@@ -25,8 +26,14 @@ public class LocationServiceImpl implements LocationService {
     public Location getLastBestLocation() {
         LocationManager locationManager = (LocationManager) context.getSystemService(Context.LOCATION_SERVICE);
 
-        Location locationGPS = locationManager.getLastKnownLocation(LocationManager.GPS_PROVIDER);
-        Location locationNet = locationManager.getLastKnownLocation(LocationManager.NETWORK_PROVIDER);
+        Location locationGPS = null;
+        Location locationNet = null;
+        try {
+            locationGPS = locationManager.getLastKnownLocation(LocationManager.GPS_PROVIDER);
+            locationNet = locationManager.getLastKnownLocation(LocationManager.NETWORK_PROVIDER);
+        } catch (SecurityException e) {
+            return null;
+        }
 
         long GPSLocationTime = 0;
         if (null != locationGPS) {
@@ -44,5 +51,12 @@ public class LocationServiceImpl implements LocationService {
         } else {
             return locationNet;
         }
+    }
+
+    @Nullable
+    @Override
+    public GeoLocation getLastBestGeoLocation() {
+        Location location = getLastBestLocation();
+        return location == null ? null : new GeoLocation(location.getLatitude(), location.getLongitude());
     }
 }

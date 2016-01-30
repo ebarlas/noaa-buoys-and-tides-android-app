@@ -207,15 +207,6 @@ public abstract class StationFragment<T extends Station> extends Fragment {
         }
     }
 
-    View.OnClickListener newSortSelectionClickListener(final List<T> stations) {
-        return new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                showSortDialog(stations);
-            }
-        };
-    }
-
     protected void showSortDialog(final List<T> stations) {
         final DialogCheckboxListener checkListener = new DialogCheckboxListener();
 
@@ -242,6 +233,5 @@ public abstract class StationFragment<T extends Station> extends Fragment {
                 .create()
                 .show();
     }
-
 
 }

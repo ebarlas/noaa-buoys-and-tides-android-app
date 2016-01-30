@@ -6,6 +6,10 @@ public abstract class CountDownCallback<T> implements Callback<T> {
 
     private final AtomicInteger countDown;
 
+    public CountDownCallback(int countDown) {
+        this(new AtomicInteger(countDown));
+    }
+
     public CountDownCallback(AtomicInteger countDown) {
         this.countDown = countDown;
     }

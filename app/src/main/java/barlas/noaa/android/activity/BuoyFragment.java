@@ -1,13 +1,15 @@
 package barlas.noaa.android.activity;
 
 import android.app.Activity;
-import android.content.Context;
+import android.app.Application;
+import android.app.Fragment;
 import android.content.Intent;
 import android.os.Bundle;
 import android.support.annotation.NonNull;
 import android.support.design.widget.FloatingActionButton;
 import android.util.TypedValue;
 import android.view.LayoutInflater;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.AdapterView;
@@ -20,7 +22,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import barlas.noaa.R;
@@ -34,17 +35,26 @@ import barlas.noaa.buoy.db.BuoyDbLocator;
 import barlas.noaa.buoy.task.BuoyTask;
 import barlas.noaa.buoy.task.BuoyTaskLocator;
 import barlas.noaa.function.Callback;
+import barlas.noaa.function.Consumer;
 import barlas.noaa.function.CountDownCallback;
-import barlas.noaa.geolocation.SortOrder;
+import barlas.noaa.geolocation.GeoLocation;
+import barlas.noaa.gps.LocationService;
+import barlas.noaa.gps.LocationServiceLocator;
 import barlas.noaa.logger.Logger;
 import barlas.noaa.logger.LoggerLocator;
 import barlas.noaa.task.TaskListener;
 import barlas.noaa.units.ConversionUtil;
 
-public class BuoyFragment extends StationFragment<Buoy> {
+public class BuoyFragment extends Fragment {
 
+    /**
+     * Examine last 5 observations
+     */
     private static final int OBSERVATION_LOOKBACK = 5;
 
+    /**
+     * Discrete dominant period ranges
+     */
     private static final ColorMapping[] COLOR_MAPPINGS = {
             new ColorMapping(Integer.MIN_VALUE, 10, R.drawable.rect_lightgrey),
             new ColorMapping(10, 13, R.drawable.rect_lightblue),
@@ -60,36 +70,48 @@ public class BuoyFragment extends StationFragment<Buoy> {
 
     private static final double MAX_WAVEHT = 20;
 
-    private TaskListener listener;
+    private final List<Buoy> buoys = new ArrayList<>();
+    private final Map<String, List<BuoyObservation>> observations = new HashMap<>();
+    private final BuoyTaskListener taskListener = new BuoyTaskListener();
 
     private Logger logger;
     private AsyncBuoyDb buoyDb;
     private BuoyTask buoyTask;
 
-    private ListView listView;
-    private FloatingActionButton fab;
-    private List<Buoy> renderedBuoys;
+    private Activity activity;
+    private BuoyListAdapter listAdapter;
 
-    public BuoyFragment() {
-        super("buoy");
-    }
+    private SortController<Buoy> sortController;
+    private StationSelector<Buoy> stationSelector;
+    private GeoLocation location;
 
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         super.onCreateView(inflater, container, savedInstanceState);
 
-        buoyDb = ((BuoyDbLocator) getActivity().getApplication()).asyncBuoyDb();
-        buoyTask = ((BuoyTaskLocator) getActivity().getApplication()).buoyTask();
-        logger = ((LoggerLocator) getActivity().getApplication()).logger();
-        logger.info("onCreateView this=" + this);
+        activity = getActivity();
+        Application application = activity.getApplication();
 
-        renderedBuoys = new ArrayList<>();
-        listener = new Listener();
-        buoyTask.register(listener);
+        buoyDb = ((BuoyDbLocator) application).asyncBuoyDb();
+        buoyTask = ((BuoyTaskLocator) application).buoyTask();
+        logger = ((LoggerLocator) application).logger();
+
+        listAdapter = new BuoyListAdapter();
 
         View layout = inflater.inflate(R.layout.fragment_buoy, null);
-        listView = (ListView) layout.findViewById(R.id.list);
-        fab = (FloatingActionButton) layout.findViewById(R.id.fab);
+        ListView listView = (ListView) layout.findViewById(R.id.list);
+        listView.setAdapter(listAdapter);
+        listView.setOnItemClickListener(new BuoyClickListener());
+        FloatingActionButton fab = (FloatingActionButton) layout.findViewById(R.id.fab);
+        fab.setOnClickListener(new AddClickListener());
+
+        LocationService locationService = ((LocationServiceLocator) application).locationService();
+        location = locationService.getLastBestGeoLocation();
+
+        sortController = new SortController<>(activity, "buoy", location);
+        stationSelector = new StationSelector<>(new OnAddRemoveBuoy(true), new OnAddRemoveBuoy(false));
+
+        buoyTask.register(taskListener);
 
         startReload();
 
@@ -98,64 +120,145 @@ public class BuoyFragment extends StationFragment<Buoy> {
 
     @Override
     public void onDestroyView() {
-        logger.info("onDestroyView, this=" + this);
         super.onDestroyView();
-        buoyTask.unregister(listener);
+        buoyTask.unregister(taskListener);
     }
 
     @Override
-    protected void updateConfigurations(List<Buoy> buoys, boolean add) {
-        AtomicInteger countDown = new AtomicInteger(buoys.size());
-        for (Buoy buoy : buoys) {
-            buoyDb.updateConfiguration(
-                    new BuoyConfiguration(buoy.getId(), add),
-                    new BuoyConfigurationUpdateCallback(countDown, buoy.getId()));
+    public void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setHasOptionsMenu(true);
+    }
+
+    @Override
+    public boolean onOptionsItemSelected(MenuItem item) {
+        if (item.getItemId() == R.id.remove) {
+            stationSelector.launchActivity(this, buoys, false);
+            return true;
+        }
+
+        if (item.getItemId() == R.id.sort) {
+            sortController.showSortDialog(new OnSortChange());
+            return true;
+        }
+
+        return super.onOptionsItemSelected(item);
+    }
+
+    @Override
+    public void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        stationSelector.onActivityResult(requestCode, resultCode, data);
+    }
+
+    class OnSortChange implements Runnable {
+        @Override
+        public void run() {
+            sortController.sort(buoys);
+            listAdapter.notifyDataSetChanged();
         }
     }
 
-    @Override
-    protected void onSortChanged(SortOrder sortOrder) {
-        ((ArrayAdapter)listView.getAdapter()).notifyDataSetChanged();
+    class OnAddRemoveBuoy implements Consumer<List<Buoy>> {
+        final boolean add;
+
+        OnAddRemoveBuoy(boolean add) {
+            this.add = add;
+        }
+
+        @Override
+        public void accept(List<Buoy> list) {
+            ConfigurationUpdateCallback callback = new ConfigurationUpdateCallback(list.size());
+            for (Buoy buoy : list) {
+                buoyDb.updateConfiguration(new BuoyConfiguration(buoy.getId(), add), callback);
+            }
+        }
     }
 
-    @Override
-    protected List<Buoy> getRenderedStations() {
-        return renderedBuoys;
+    class ConfigurationUpdateCallback extends CountDownCallback<Void> {
+        ConfigurationUpdateCallback(int count) {
+            super(count);
+        }
+
+        @Override
+        protected void onSuccess(Void v, boolean done) {
+            if(done) {
+                startReload();
+            }
+        }
+
+        @Override
+        public void onError(Throwable t) {
+            logger.error("error occurred updating buoy configuration", t);
+        }
     }
 
     private void startReload() {
         buoyDb.getConfigurations(true, new BuoyConfigurationCallback());
     }
 
-    private void setListAdapterInUiThread(final List<Buoy> buoys, final Map<String, List<BuoyObservation>> observations) {
-        logger.info("setListAdapterInUiThread, this=" + this);
-        final Activity activity = getActivity();
-
-        // activity may have been detached concurrently!
-        if (activity != null) {
+    class BuoyConfigurationCallback implements Callback<List<BuoyConfiguration>> {
+        @Override
+        public void onSuccess(final List<BuoyConfiguration> configurations) {
             activity.runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
-                    setListAdapter(activity, buoys, observations);
+                    buoys.clear();
+                    buoys.addAll(getBuoys(configurations));
+                    sortController.sort(buoys);
+
+                    listAdapter.notifyDataSetChanged();
+
+                    AtomicInteger countDown = new AtomicInteger(buoys.size());
+                    for (Buoy buoy : buoys) {
+                        buoyDb.getObservations(buoy.getId(), OBSERVATION_LOOKBACK, new BuoyObservationCallback(countDown, buoy.getId()));
+                    }
                 }
             });
         }
+
+        @Override
+        public void onError(Throwable t) {
+            logger.error("error occurred querying buoy configurations", t);
+        }
     }
 
-    private void setListAdapter(Activity activity, List<Buoy> buoys, Map<String, List<BuoyObservation>> observations) {
-        renderedBuoys = buoys;
-        fab.setOnClickListener(newStationSelectionClickListener(Buoys.getDifference(buoys), true));
-        listView.setAdapter(new BuoyListAdapter(activity, buoys, observations));
-        listView.setOnItemClickListener(new BuoyClickListener(buoys));
+    class BuoyObservationCallback extends CountDownCallback<List<BuoyObservation>> {
+        final String buoyId;
+
+        BuoyObservationCallback(AtomicInteger countDown, String buoyId) {
+            super(countDown);
+            this.buoyId = buoyId;
+        }
+
+        @Override
+        public void onSuccess(final List<BuoyObservation> obs, boolean done) {
+            activity.runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    List<BuoyObservation> prev = observations.put(buoyId, obs);
+                    if (requiresRefresh(prev, obs)) {
+                        listAdapter.notifyDataSetChanged();
+                    }
+                }
+            });
+
+            if (done) {
+                buoyTask.start();
+            }
+        }
+
+        @Override
+        public void onError(Throwable t) {
+            logger.error("error occurred querying buoy observations", t);
+        }
+    }
+
+    boolean requiresRefresh(List<BuoyObservation> prev, List<BuoyObservation> next) {
+        return prev == null || prev.isEmpty() || next.isEmpty() || prev.get(0).getTime() != next.get(0).getTime();
     }
 
     class BuoyClickListener implements AdapterView.OnItemClickListener {
-        final List<Buoy> buoys;
-
-        BuoyClickListener(List<Buoy> buoys) {
-            this.buoys = buoys;
-        }
-
         @Override
         public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
             startBuoyObservationActivity(buoys.get(position));
@@ -168,17 +271,16 @@ public class BuoyFragment extends StationFragment<Buoy> {
         startActivity(intent);
     }
 
-    private static List<Buoy> getBuoys(List<BuoyConfiguration> configurations) {
-        List<Buoy> buoys = new ArrayList<>();
-
-        for (BuoyConfiguration configuration : configurations) {
-            buoys.add(Buoys.getBuoy(configuration.getId()));
+    class AddClickListener implements View.OnClickListener {
+        @Override
+        public void onClick(View v) {
+            if (buoys != null) {
+                stationSelector.launchActivity(BuoyFragment.this, Buoys.getDifference(buoys), true);
+            }
         }
-
-        return buoys;
     }
 
-    class Listener implements TaskListener {
+    class BuoyTaskListener implements TaskListener {
         @Override
         public void onStart() {
 
@@ -200,97 +302,39 @@ public class BuoyFragment extends StationFragment<Buoy> {
         }
     }
 
-    class BuoyConfigurationUpdateCallback extends CountDownCallback<Void> {
-        final String buoyId;
-
-        BuoyConfigurationUpdateCallback(AtomicInteger countDown, String buoyId) {
-            super(countDown);
-            this.buoyId = buoyId;
+    private static List<Buoy> getBuoys(List<BuoyConfiguration> configurations) {
+        List<Buoy> filtered = new ArrayList<>();
+        for (BuoyConfiguration configuration : configurations) {
+            filtered.add(Buoys.getBuoy(configuration.getId()));
         }
-
-        @Override
-        protected void onSuccess(Void aVoid, boolean done) {
-            logger.info("successfully updated enabled state for " + buoyId);
-            if (done) {
-                startReload();
-            }
-        }
-
-        @Override
-        public void onError(Throwable t) {
-            logger.error("error occurred updating enabled state for " + buoyId, t);
-        }
+        return filtered;
     }
 
-    class BuoyConfigurationCallback implements Callback<List<BuoyConfiguration>> {
-        @Override
-        public void onSuccess(List<BuoyConfiguration> configurations) {
-            if (configurations.isEmpty()) {
-                update(new ArrayList<Buoy>(), new HashMap<String, List<BuoyObservation>>());
-                return;
-            }
-
-            AtomicInteger countDown = new AtomicInteger(configurations.size());
-
-            List<Buoy> buoys = getBuoys(configurations);
-            sort(buoys);
-
-            Map<String, List<BuoyObservation>> observations = new ConcurrentHashMap<>();
-            for (BuoyConfiguration configuration : configurations) {
-                Callback<List<BuoyObservation>> callback = new BuoyObservationsCallback(configuration.getId(), countDown, buoys, observations);
-                buoyDb.getObservations(configuration.getId(), OBSERVATION_LOOKBACK, callback);
+    private static ColorMapping findColorMapping(double value) {
+        for (ColorMapping colorMapping : COLOR_MAPPINGS) {
+            if (value >= colorMapping.min && value < colorMapping.max) {
+                return colorMapping;
             }
         }
 
-        @Override
-        public void onError(Throwable t) {
-            logger.error("error occurred querying buoy configurations", t);
-        }
+        return COLOR_MAPPINGS[0];
     }
 
-    private void update(final List<Buoy> buoys, Map<String, List<BuoyObservation>> observations) {
-        // update ui
-        setListAdapterInUiThread(buoys, observations);
+    static class ColorMapping {
+        final double min; // inclusive
+        final double max; // exclusive
+        final int rect;
 
-        // initiate reload of buoy observation data (may be no-op)
-        buoyTask.start();
-    }
-
-    class BuoyObservationsCallback extends CountDownCallback<List<BuoyObservation>> {
-        final String buoyId;
-        final List<Buoy> buoys;
-        final Map<String, List<BuoyObservation>> observations;
-
-        BuoyObservationsCallback(String buoyId, AtomicInteger countDown, List<Buoy> buoys, Map<String, List<BuoyObservation>> observations) {
-            super(countDown);
-            this.buoyId = buoyId;
-            this.buoys = buoys;
-            this.observations = observations;
-        }
-
-        @Override
-        public void onSuccess(List<BuoyObservation> list, boolean done) {
-            observations.put(buoyId, list);
-
-            if (done) {
-                update(buoys, observations);
-            }
-        }
-
-        @Override
-        public void onError(Throwable t) {
-            logger.error("error occurred querying buoy observations", t);
+        ColorMapping(double min, double max, int rect) {
+            this.min = min;
+            this.max = max;
+            this.rect = rect;
         }
     }
 
     class BuoyListAdapter extends ArrayAdapter<Buoy> {
-        final List<Buoy> buoys;
-        final Map<String, List<BuoyObservation>> observations;
-
-        private BuoyListAdapter(Context context, List<Buoy> buoys, Map<String, List<BuoyObservation>> observations) {
-            super(context, R.layout.listitem_buoy, new ArrayList<>(buoys));
-            this.buoys = buoys;
-            this.observations = observations;
+        BuoyListAdapter() {
+            super(activity, R.layout.listitem_buoy, buoys);
         }
 
         @Override
@@ -315,7 +359,7 @@ public class BuoyFragment extends StationFragment<Buoy> {
             nameView.setText(buoy.getName());
             distanceView.setText(location == null ? "" : String.format(FORMAT_DISTANCE, (int) Math.round(location.distanceTo(buoy))));
 
-            BuoyObservation latest = !obs.isEmpty() ? obs.get(0) : null;
+            BuoyObservation latest = obs != null && !obs.isEmpty() ? obs.get(0) : null;
 
             // 4dp (x2) list padding + 8dp (x2) list item padding
             int margin = (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 24, getResources().getDisplayMetrics());
@@ -341,28 +385,6 @@ public class BuoyFragment extends StationFragment<Buoy> {
             return container;
         }
 
-    }
-
-    private static ColorMapping findColorMapping(double value) {
-        for (ColorMapping colorMapping : COLOR_MAPPINGS) {
-            if (value >= colorMapping.min && value < colorMapping.max) {
-                return colorMapping;
-            }
-        }
-
-        return COLOR_MAPPINGS[0];
-    }
-
-    static class ColorMapping {
-        final double min; // inclusive
-        final double max; // exclusive
-        final int rect;
-
-        ColorMapping(double min, double max, int rect) {
-            this.min = min;
-            this.max = max;
-            this.rect = rect;
-        }
     }
 
 }

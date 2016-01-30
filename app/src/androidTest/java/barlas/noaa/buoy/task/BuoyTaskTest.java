@@ -11,6 +11,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -85,14 +86,14 @@ public class BuoyTaskTest extends AndroidTestCase {
 
         @NonNull
         @Override
-        public List<BuoyRule> getRules() {
+        public Map<Long, BuoyRule> getRules() {
             return null;
         }
 
         @NonNull
         @Override
-        public List<BuoyRule> getRules(boolean enabled) {
-            return new ArrayList<>();
+        public Map<Long, BuoyRule> getRules(boolean enabled) {
+            return new HashMap<>();
         }
 
         @NonNull

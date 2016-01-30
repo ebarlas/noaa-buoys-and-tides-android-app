@@ -131,11 +131,11 @@ public class SqlBuoyDbTest extends AndroidTestCase {
         rule = db.getRule(ruleId);
         Assert.assertEquals(Collections.singletonList(expression), rule.getExpressions());
 
-        List<BuoyRule> rules = db.getRules();
+        Map<Long, BuoyRule> rules = db.getRules();
         Assert.assertEquals(1, rules.size());
-        Assert.assertFalse(rules.get(0).isEnabled());
-        Assert.assertEquals(Collections.singleton(buoy.getId()), rules.get(0).getBuoyIds());
-        Assert.assertEquals(Collections.singletonList(expression), rules.get(0).getExpressions());
+        Assert.assertFalse(rules.get(ruleId).isEnabled());
+        Assert.assertEquals(Collections.singleton(buoy.getId()), rules.get(ruleId).getBuoyIds());
+        Assert.assertEquals(Collections.singletonList(expression), rules.get(ruleId).getExpressions());
 
         try {
             db.createRule(name);

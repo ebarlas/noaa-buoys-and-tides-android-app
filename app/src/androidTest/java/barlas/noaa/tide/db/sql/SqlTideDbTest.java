@@ -41,7 +41,7 @@ public class SqlTideDbTest extends AndroidTestCase {
         Assert.assertEquals(10.0, results.get(1).getLevel());
         Assert.assertTrue(results.get(1).isHigh());
 
-        Tide t = db.getNextTide(now, station.getId());
+        Tide t = db.getNextTide(station.getId(), now);
         Assert.assertNotNull(t);
         Assert.assertEquals(nextTime, t.getTime());
 
