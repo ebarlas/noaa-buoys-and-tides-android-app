@@ -206,15 +206,15 @@ public class BuoyFragment extends Fragment {
                     buoys.clear();
                     buoys.addAll(getBuoys(configurations));
                     sortController.sort(buoys);
-
                     listAdapter.notifyDataSetChanged();
-
-                    AtomicInteger countDown = new AtomicInteger(buoys.size());
-                    for (Buoy buoy : buoys) {
-                        buoyDb.getObservations(buoy.getId(), OBSERVATION_LOOKBACK, new BuoyObservationCallback(countDown, buoy.getId()));
-                    }
                 }
             });
+
+            AtomicInteger countDown = new AtomicInteger(configurations.size());
+            for (BuoyConfiguration configuration : configurations) {
+                BuoyObservationCallback callback = new BuoyObservationCallback(countDown, configuration.getId());
+                buoyDb.getObservations(configuration.getId(), OBSERVATION_LOOKBACK, callback);
+            }
         }
 
         @Override
@@ -274,9 +274,7 @@ public class BuoyFragment extends Fragment {
     class AddClickListener implements View.OnClickListener {
         @Override
         public void onClick(View v) {
-            if (buoys != null) {
-                stationSelector.launchActivity(BuoyFragment.this, Buoys.getDifference(buoys), true);
-            }
+            stationSelector.launchActivity(BuoyFragment.this, Buoys.getDifference(buoys), true);
         }
     }
 

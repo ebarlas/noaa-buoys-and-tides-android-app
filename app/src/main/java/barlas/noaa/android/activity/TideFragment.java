@@ -1,12 +1,15 @@
 package barlas.noaa.android.activity;
 
 import android.app.Activity;
+import android.app.Application;
+import android.app.Fragment;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 import android.support.annotation.NonNull;
 import android.support.design.widget.FloatingActionButton;
 import android.view.LayoutInflater;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.AdapterView;
@@ -18,16 +21,19 @@ import android.widget.TextView;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import barlas.noaa.R;
 import barlas.noaa.function.Callback;
+import barlas.noaa.function.Consumer;
 import barlas.noaa.function.CountDownCallback;
-import barlas.noaa.geolocation.SortOrder;
+import barlas.noaa.geolocation.GeoLocation;
+import barlas.noaa.gps.LocationService;
+import barlas.noaa.gps.LocationServiceLocator;
+import barlas.noaa.logger.Logger;
+import barlas.noaa.logger.LoggerLocator;
 import barlas.noaa.task.TaskListener;
 import barlas.noaa.tide.Tide;
 import barlas.noaa.tide.TideStation;
@@ -39,42 +45,55 @@ import barlas.noaa.tide.task.TideTask;
 import barlas.noaa.tide.task.TideTaskLocator;
 import barlas.noaa.units.ConversionUtil;
 
-public class TideFragment extends StationFragment<TideStation> {
+public class TideFragment extends Fragment {
 
     private static final String EXTRA_TIDE = "tide";
 
     private static final String FORMAT_TIDE = "%1$.2f ft @ %2$tl:%2$tM %2$Tp";
     private static final String FORMAT_DISTANCE = "%d miles";
 
-    private TaskListener listener;
+    private final List<TideStation> tideStations = new ArrayList<>();
+    private final Map<String, List<Tide>> tides = new HashMap<>();
+    private final TideTaskListener tideTaskListener = new TideTaskListener();
 
+    private Logger logger;
     private AsyncTideDb tideDb;
     private TideTask tideTask;
 
-    private ListView listView;
-    private FloatingActionButton fab;
+    private Activity activity;
+    private TideListAdapter listAdapter;
 
-    private List<TideStation> renderedTides;
-
-    public TideFragment() {
-        super("tide");
-    }
+    private SortController<TideStation> sortController;
+    private StationSelector<TideStation> stationSelector;
+    private GeoLocation location;
 
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         super.onCreateView(inflater, container, savedInstanceState);
 
-        tideDb = ((TideDbLocator) getActivity().getApplication()).asyncTideDb();
-        tideTask = ((TideTaskLocator) getActivity().getApplication()).tideTask();
+        activity = getActivity();
+        Application application = activity.getApplication();
 
-        renderedTides = new ArrayList<>();
+        tideDb = ((TideDbLocator) application).asyncTideDb();
+        tideTask = ((TideTaskLocator) application).tideTask();
+        logger = ((LoggerLocator) application).logger();
 
-        listener = new Listener();
-        tideTask.register(listener);
+        listAdapter = new TideListAdapter();
+
+        tideTask.register(tideTaskListener);
 
         View layout = inflater.inflate(R.layout.fragment_tide, null);
-        listView = (ListView) layout.findViewById(R.id.list);
-        fab = (FloatingActionButton) layout.findViewById(R.id.fab);
+        ListView listView = (ListView) layout.findViewById(R.id.list);
+        listView.setAdapter(listAdapter);
+        listView.setOnItemClickListener(new StationClickListener());
+        FloatingActionButton fab = (FloatingActionButton) layout.findViewById(R.id.fab);
+        fab.setOnClickListener(new AddClickListener());
+
+        LocationService locationService = ((LocationServiceLocator) application).locationService();
+        location = locationService.getLastBestGeoLocation();
+
+        sortController = new SortController<>(activity, "tide", location);
+        stationSelector = new StationSelector<>(new OnAddRemoveStation(true), new OnAddRemoveStation(false));
 
         startReload();
 
@@ -84,58 +103,47 @@ public class TideFragment extends StationFragment<TideStation> {
     @Override
     public void onDestroyView() {
         super.onDestroyView();
-        tideTask.unregister(listener);
+        tideTask.unregister(tideTaskListener);
     }
 
     @Override
-    protected void updateConfigurations(List<TideStation> stations, boolean add) {
-        AtomicInteger countDown = new AtomicInteger(stations.size());
-        for (TideStation station : stations) {
-            tideDb.updateConfiguration(station.getId(), add, new TideConfigurationUpdateCallback(countDown, station.getId()));
+    public void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setHasOptionsMenu(true);
+    }
+
+    @Override
+    public boolean onOptionsItemSelected(MenuItem item) {
+        if (item.getItemId() == R.id.remove) {
+            stationSelector.launchActivity(this, tideStations, false);
+            return true;
         }
+
+        if (item.getItemId() == R.id.sort) {
+            sortController.showSortDialog(new OnSortChange());
+            return true;
+        }
+
+        return super.onOptionsItemSelected(item);
     }
 
     @Override
-    protected void onSortChanged(SortOrder sortOrder) {
-        ((ArrayAdapter)listView.getAdapter()).notifyDataSetChanged();
+    public void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        stationSelector.onActivityResult(requestCode, resultCode, data);
     }
 
-    @Override
-    protected List<TideStation> getRenderedStations() {
-        return renderedTides;
-    }
-
-    private void startReload() {
-        tideDb.getConfigurations(true, new TideConfigurationCallback());
-    }
-
-    void setListAdapterInUiThread(final List<TideStation> stations, final Map<String, List<Tide>> tides) {
-        final Activity activity = getActivity();
-
-        // activity may have been detached concurrently!
-        if (activity != null) {
-            activity.runOnUiThread(new Runnable() {
-                @Override
-                public void run() {
-                    renderedTides = stations;
-                    fab.setOnClickListener(newStationSelectionClickListener(getDisabledStations(stations), true));
-                    listView.setAdapter(new TideListAdapter(activity, stations, tides));
-                    listView.setOnItemClickListener(new StationClickListener(stations));
-                }
-            });
+    class AddClickListener implements View.OnClickListener {
+        @Override
+        public void onClick(View v) {
+            stationSelector.launchActivity(TideFragment.this, TideStations.getDifference(tideStations), true);
         }
     }
 
     class StationClickListener implements AdapterView.OnItemClickListener {
-        final List<TideStation> stations;
-
-        StationClickListener(List<TideStation> stations) {
-            this.stations = stations;
-        }
-
         @Override
         public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
-            startTideActivity(stations.get(position));
+            startTideActivity(tideStations.get(position));
         }
     }
 
@@ -145,28 +153,123 @@ public class TideFragment extends StationFragment<TideStation> {
         startActivity(intent);
     }
 
-    private static List<TideStation> getDisabledStations(List<TideStation> enabled) {
-        List<TideStation> disabled = TideStations.getTideStations();
+    class OnSortChange implements Runnable {
+        @Override
+        public void run() {
+            sortController.sort(tideStations);
+            listAdapter.notifyDataSetChanged();
+        }
+    }
 
-        Iterator<TideStation> it = disabled.iterator();
-        while (it.hasNext()) {
-            if (enabled.contains(it.next())) {
-                it.remove();
+    class OnAddRemoveStation implements Consumer<List<TideStation>> {
+        final boolean add;
+
+        OnAddRemoveStation(boolean add) {
+            this.add = add;
+        }
+
+        @Override
+        public void accept(List<TideStation> list) {
+            ConfigurationUpdateCallback callback = new ConfigurationUpdateCallback(list.size());
+            for (TideStation station : list) {
+                tideDb.updateConfiguration(station.getId(), add, callback);
+            }
+        }
+    }
+
+    class ConfigurationUpdateCallback extends CountDownCallback<Void> {
+        ConfigurationUpdateCallback(int count) {
+            super(count);
+        }
+
+        @Override
+        protected void onSuccess(Void v, boolean done) {
+            if(done) {
+                startReload();
             }
         }
 
-        return disabled;
+        @Override
+        public void onError(Throwable t) {
+            logger.error("error occurred updating tide configuration", t);
+        }
+    }
+
+    private void startReload() {
+        tideDb.getConfigurations(true, new TideConfigurationCallback());
+    }
+
+    class TideConfigurationCallback implements Callback<List<TideConfiguration>> {
+        @Override
+        public void onSuccess(final List<TideConfiguration> configurations) {
+            activity.runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    tideStations.clear();
+                    tideStations.addAll(getStations(configurations));
+                    sortController.sort(tideStations);
+                    listAdapter.notifyDataSetChanged();
+                }
+            });
+
+            long now = System.currentTimeMillis();
+            AtomicInteger countDown = new AtomicInteger(tideStations.size());
+            for (TideConfiguration configuration : configurations) {
+                TidesCallback callback = new TidesCallback(countDown, configuration.getId());
+                tideDb.getTides(configuration.getId(), now, callback);
+            }
+        }
+
+        @Override
+        public void onError(Throwable t) {
+            logger.error("error occurred querying tide configurations", t);
+        }
+    }
+
+    class TidesCallback extends CountDownCallback<List<Tide>> {
+        final String stationId;
+
+        TidesCallback(AtomicInteger countDown, String stationId) {
+            super(countDown);
+            this.stationId = stationId;
+        }
+
+        @Override
+        public void onSuccess(final List<Tide> list, boolean done) {
+            activity.runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    List<Tide> prev = tides.put(stationId, list);
+                    if (requiresRefresh(prev, list)) {
+                        listAdapter.notifyDataSetChanged();
+                    }
+                }
+            });
+
+            if (done) {
+                tideTask.start();
+            }
+        }
+
+        @Override
+        public void onError(Throwable t) {
+            logger.error("error occurred querying tide levels", t);
+        }
+    }
+
+    boolean requiresRefresh(List<Tide> prev, List<Tide> next) {
+        return prev == null || prev.isEmpty() || next.isEmpty() || prev.get(0).getTime() != next.get(0).getTime();
     }
 
     private static List<TideStation> getStations(List<TideConfiguration> configurations) {
-        List<TideStation> stations = new ArrayList<>();
+        List<TideStation> filtered = new ArrayList<>();
         for (TideConfiguration configuration : configurations) {
-            stations.add(TideStations.getTideStation(configuration.getId()));
+            filtered.add(TideStations.getTideStation(configuration.getId()));
         }
-        return stations;
+        return filtered;
     }
 
-    class Listener implements TaskListener {
+    class TideTaskListener implements TaskListener {
         @Override
         public void onStart() {
 
@@ -188,104 +291,14 @@ public class TideFragment extends StationFragment<TideStation> {
         }
     }
 
-    class TideConfigurationUpdateCallback extends CountDownCallback<Void> {
-        final String stationId;
-
-        TideConfigurationUpdateCallback(AtomicInteger countDown, String stationId) {
-            super(countDown);
-            this.stationId = stationId;
-        }
-
-        @Override
-        protected void onSuccess(Void v, boolean done) {
-            logger.info("successfully updated enabled state for " + stationId);
-            if (done) {
-                startReload();
-            }
-        }
-
-        @Override
-        public void onError(Throwable t) {
-            logger.error("error occurred updating enabled state for " + stationId, t);
-        }
-    }
-
-    class TideConfigurationCallback implements Callback<List<TideConfiguration>> {
-        @Override
-        public void onSuccess(List<TideConfiguration> configurations) {
-            if (configurations.isEmpty()) {
-                update(new ArrayList<TideStation>(), new HashMap<String, List<Tide>>());
-                return;
-            }
-
-            long now = System.currentTimeMillis();
-
-            AtomicInteger countDown = new AtomicInteger(configurations.size());
-
-            List<TideStation> stations = getStations(configurations);
-            sort(stations);
-
-            Map<String, List<Tide>> observations = new ConcurrentHashMap<>();
-            for (TideConfiguration configuration : configurations) {
-                Callback<List<Tide>> callback = new TideCallback(configuration.getId(), countDown, stations, observations);
-                tideDb.getTides(configuration.getId(), now, callback);
-            }
-        }
-
-        @Override
-        public void onError(Throwable t) {
-            logger.error("error occurred querying tide configurations", t);
-        }
-    }
-
-    private void update(List<TideStation> stations, Map<String, List<Tide>> tides) {
-        // update ui
-        setListAdapterInUiThread(stations, tides);
-
-        // initiate reload of tides (may be no-op)
-        tideTask.start();
-    }
-
-    class TideCallback extends CountDownCallback<List<Tide>> {
-        final String stationId;
-        final List<TideStation> stations;
-        final Map<String, List<Tide>> tides;
-
-        TideCallback(String stationId, AtomicInteger countDown, List<TideStation> stations, Map<String, List<Tide>> tides) {
-            super(countDown);
-            this.stationId = stationId;
-            this.stations = stations;
-            this.tides = tides;
-        }
-
-        @Override
-        public void onSuccess(List<Tide> list, boolean done) {
-            tides.put(stationId, list);
-
-            if (done) {
-                update(stations, tides);
-            }
-        }
-
-        @Override
-        public void onError(Throwable t) {
-            logger.error("error occurred querying tides", t);
-        }
-    }
-
     class TideListAdapter extends ArrayAdapter<TideStation> {
-        final List<TideStation> stations;
-        final Map<String, List<Tide>> tides;
-
-        private TideListAdapter(Context context, List<TideStation> stations, Map<String, List<Tide>> tides) {
-            super(context, R.layout.listitem_tide, new ArrayList<>(stations));
-            this.stations = stations;
-            this.tides = tides;
+        TideListAdapter() {
+            super(activity, R.layout.listitem_tide, tideStations);
         }
 
         @Override
         public View getView(int position, View convertView, ViewGroup parent) {
-            TideStation station = stations.get(position);
+            TideStation station = tideStations.get(position);
             List<Tide> list = tides.get(station.getId());
 
             ViewGroup container;
@@ -304,7 +317,7 @@ public class TideFragment extends StationFragment<TideStation> {
             nameView.setText(station.getName());
             distanceView.setText(location == null ? "" : String.format(FORMAT_DISTANCE, (int) Math.round(location.distanceTo(station))));
 
-            if (list.isEmpty()) {
+            if (list == null || list.isEmpty()) {
                 levelView.setText("");
                 changeView.setImageResource(0);
                 return container;

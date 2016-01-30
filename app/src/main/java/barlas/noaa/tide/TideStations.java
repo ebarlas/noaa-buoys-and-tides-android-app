@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 
 import barlas.noaa.geolocation.GeoLocation;
+import barlas.noaa.geolocation.Station;
 
 public class TideStations {
 
@@ -36,6 +37,12 @@ public class TideStations {
     @NonNull
     public static List<TideStation> getTideStations() {
         return new ArrayList<>(Arrays.asList(stations));
+    }
+
+    public static List<TideStation> getDifference(List<TideStation> list) {
+        List<TideStation> disabled = TideStations.getTideStations();
+        Station.subtract(disabled, list);
+        return disabled;
     }
 
     @NonNull

@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 
 import barlas.noaa.geolocation.GeoLocation;
+import barlas.noaa.geolocation.Station;
 
 public class Buoys {
 
@@ -45,14 +46,7 @@ public class Buoys {
 
     public static List<Buoy> getDifference(List<Buoy> list) {
         List<Buoy> disabled = Buoys.getBuoys();
-
-        Iterator<Buoy> it = disabled.iterator();
-        while (it.hasNext()) {
-            if (list.contains(it.next())) {
-                it.remove();
-            }
-        }
-
+        Station.subtract(disabled, list);
         return disabled;
     }
 

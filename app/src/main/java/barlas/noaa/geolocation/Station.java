@@ -2,6 +2,10 @@ package barlas.noaa.geolocation;
 
 import android.support.annotation.NonNull;
 
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
+
 /**
  * NOAA measurement or reference station.
  */
@@ -57,6 +61,15 @@ public class Station extends GeoLocation {
     @Override
     public int hashCode() {
         return id.hashCode();
+    }
+
+    public static <T> void subtract(List<T> all, List<T> list) {
+        Iterator<T> it = all.iterator();
+        while (it.hasNext()) {
+            if (list.contains(it.next())) {
+                it.remove();
+            }
+        }
     }
 
 }
