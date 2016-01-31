@@ -74,6 +74,11 @@ public interface AsyncBuoyDb {
     Future<?> updateRule(long ruleId, @NonNull List<BuoyExpression> expressions, @NonNull Callback<Void> callback);
 
     /**
+     * Delete {@link BuoyRule}.
+     */
+    Future<?> deleteRule(long ruleId, @NonNull Callback<Void> callback);
+
+    /**
      * Get most recent {@link BuoyObservation} for enabled buoys.
      */
     @NonNull

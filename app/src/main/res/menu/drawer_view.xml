@@ -12,6 +12,9 @@
         <item
             android:id="@+id/nav_alerts"
             android:title="Alerts" />
+        <item
+            android:id="@+id/nav_log"
+            android:title="Log" />
     </group>
 
 </menu>

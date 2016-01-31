@@ -63,7 +63,7 @@ public class LocatorApplication extends Application implements SyncAdapterLocato
     public void onCreate() {
         super.onCreate();
 
-        logger = new LoggerImpl(this, 30);
+        logger = new LoggerImpl(this, 100);
         buoyClient = new HttpBuoyClient();
         SqlAsyncBuoyDb buoyDb = new SqlAsyncBuoyDb(new SqlBuoyDbHelper(this));
         this.buoyDb = buoyDb;

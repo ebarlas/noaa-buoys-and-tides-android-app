@@ -2,11 +2,14 @@ package barlas.noaa.android.activity;
 
 import android.app.Activity;
 import android.app.Fragment;
+import android.content.DialogInterface;
 import android.content.Intent;
 import android.os.Bundle;
 import android.support.design.widget.FloatingActionButton;
+import android.support.v7.app.AlertDialog;
 import android.view.LayoutInflater;
 import android.view.Menu;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.AdapterView;
@@ -17,14 +20,17 @@ import android.widget.TextView;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import barlas.noaa.R;
 import barlas.noaa.buoy.BuoyRule;
 import barlas.noaa.buoy.db.AsyncBuoyDb;
 import barlas.noaa.buoy.db.BuoyDbLocator;
 import barlas.noaa.function.Callback;
+import barlas.noaa.function.CountDownCallback;
 import barlas.noaa.logger.Logger;
 import barlas.noaa.logger.LoggerLocator;
 
@@ -35,22 +41,24 @@ public class AlertFragment extends Fragment {
 
     private static final String EXTRA_RULE_ID = "ruleid";
 
+    private final List<RuleTuple> rules = new ArrayList<>();
+
     AsyncBuoyDb buoyDb;
     Logger logger;
 
     FloatingActionButton fab;
     ListView listView;
 
-    List<RuleTuple> rules;
+    Activity activity;
     AlertRulesListAdapter listAdapter;
 
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         super.onCreateView(inflater, container, savedInstanceState);
 
-        logger = ((LoggerLocator) getActivity().getApplication()).logger();
+        activity = getActivity();
 
-        rules = new ArrayList<>();
+        logger = ((LoggerLocator) activity.getApplication()).logger();
 
         View layout = inflater.inflate(R.layout.fragment_alerts, null);
         fab = (FloatingActionButton) layout.findViewById(R.id.fab);
@@ -65,7 +73,7 @@ public class AlertFragment extends Fragment {
         listView = (ListView) layout.findViewById(R.id.list);
         listView.setAdapter(listAdapter);
 
-        buoyDb = ((BuoyDbLocator) getActivity().getApplication()).asyncBuoyDb();
+        buoyDb = ((BuoyDbLocator) activity.getApplication()).asyncBuoyDb();
         buoyDb.getRules(new BuoyRuleCallback());
 
         return layout;
@@ -95,7 +103,7 @@ public class AlertFragment extends Fragment {
     }
 
     private void displayRulesInUiThread(final Map<Long, BuoyRule> map) {
-        getActivity().runOnUiThread(new Runnable() {
+        activity.runOnUiThread(new Runnable() {
             @Override
             public void run() {
                 rules.clear();
@@ -127,24 +135,94 @@ public class AlertFragment extends Fragment {
     public void onPrepareOptionsMenu(Menu menu) {
         super.onPrepareOptionsMenu(menu);
         menu.findItem(R.id.sort).setVisible(false);
-        menu.findItem(R.id.remove).setVisible(false);
+    }
+
+    @Override
+    public boolean onOptionsItemSelected(MenuItem item) {
+        if (item.getItemId() == R.id.remove) {
+            final DialogCheckboxListener listener = new DialogCheckboxListener();
+            String[] names = getRuleNames();
+
+            new AlertDialog.Builder(activity)
+                    .setTitle("Select Alerts")
+                    .setMultiChoiceItems(names, null, listener)
+                    .setPositiveButton("OK", new DialogInterface.OnClickListener() {
+                        @Override
+                        public void onClick(DialogInterface dialog, int id) {
+                            DeleteAlertCallback callback = new DeleteAlertCallback(listener.selected.size());
+                            for (int index : listener.selected) {
+                                buoyDb.deleteRule(rules.get(index).id, callback);
+                            }
+                        }
+                    })
+                    .setNegativeButton("Cancel", new DialogInterface.OnClickListener() {
+                        @Override
+                        public void onClick(DialogInterface dialog, int id) {
+                        }
+                    })
+                    .create()
+                    .show();
+
+            return true;
+        }
+
+        return super.onOptionsItemSelected(item);
+    }
+
+    class DeleteAlertCallback extends CountDownCallback<Void> {
+        DeleteAlertCallback(int count) {
+            super(count);
+        }
+
+        @Override
+        public void onSuccess(Void v, boolean done) {
+            if (done) {
+                buoyDb.getRules(new BuoyRuleCallback());
+            }
+        }
+
+        @Override
+        public void onError(Throwable t) {
+            logger.error("error occurred deleting alert", t);
+        }
+    }
+
+    String[] getRuleNames() {
+        String[] names = new String[rules.size()];
+        for (int i=0; i<names.length; i++) {
+            names[i] = rules.get(i).rule.getName();
+        }
+        return names;
+    }
+
+    class DialogCheckboxListener implements DialogInterface.OnMultiChoiceClickListener {
+        final Set<Integer> selected = new HashSet<>();
+
+        @Override
+        public void onClick(DialogInterface dialog, int which, boolean isChecked) {
+            if (isChecked) {
+                selected.add(which);
+            } else {
+                selected.remove(which);
+            }
+        }
     }
 
     protected void startAlertEditorActivity() {
-        Intent intent = new Intent(getActivity(), AlertActivity.class);;
+        Intent intent = new Intent(activity, AlertActivity.class);;
         startActivityForResult(intent, REQUEST_ADD_ALERT);
     }
 
     protected void startAlertEditorActivity(int position) {
         RuleTuple tuple = rules.get(position);
-        Intent intent = new Intent(getActivity(), AlertActivity.class);
+        Intent intent = new Intent(activity, AlertActivity.class);
         intent.putExtra(EXTRA_RULE_ID, tuple.id);
         startActivityForResult(intent, REQUEST_EDIT_ALERT);
     }
 
     class AlertRulesListAdapter extends ArrayAdapter<RuleTuple> {
         private AlertRulesListAdapter() {
-            super(AlertFragment.this.getActivity(), R.layout.listitem_alert, rules);
+            super(activity, R.layout.listitem_alert, rules);
         }
 
         @Override
@@ -184,7 +262,7 @@ public class AlertFragment extends Fragment {
     class EnabledCallback implements Callback<Void> {
         @Override
         public void onSuccess(Void v) {
-
+            buoyDb.getRules(new BuoyRuleCallback());
         }
 
         @Override

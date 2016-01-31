@@ -130,6 +130,16 @@ public class SqlAsyncBuoyDb extends SqlBuoyDb implements BuoyDb, AsyncBuoyDb {
         }, callback));
     }
 
+    @Override
+    public Future<?> deleteRule(final long ruleId, @NonNull Callback<Void> callback) {
+        return executorService.submit(new CallbackRunnable(new Runnable() {
+            @Override
+            public void run() {
+                deleteRule(ruleId);
+            }
+        }, callback));
+    }
+
     @NonNull
     @Override
     public Future<?> getObservations(final boolean enabled, @NonNull final Callback<Map<String, BuoyObservation>> callback) {

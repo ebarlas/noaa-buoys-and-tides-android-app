@@ -1,15 +1,13 @@
 package barlas.noaa.android.activity;
 
+import android.app.Fragment;
 import android.os.Bundle;
-import android.support.v4.app.Fragment;
 import android.text.TextUtils;
 import android.text.method.ScrollingMovementMethod;
-import android.util.TypedValue;
 import android.view.LayoutInflater;
+import android.view.Menu;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.FrameLayout;
-import android.widget.FrameLayout.LayoutParams;
 import android.widget.TextView;
 
 import barlas.noaa.R;
@@ -20,27 +18,30 @@ public class LogFragment extends Fragment {
 
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
+        super.onCreateView(inflater, container, savedInstanceState);
+
         Logger logger = ((LoggerLocator)getActivity().getApplication()).logger();
 
-        LayoutParams params = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT);
-        int margin = (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 8, getResources().getDisplayMetrics());
-        params.setMargins(margin, margin, margin, margin);
+        View layout = inflater.inflate(R.layout.fragment_log, null);
+        TextView textView = (TextView) layout.findViewById(R.id.txt_log);
+        textView.setVerticalScrollBarEnabled(true);
+        textView.setMovementMethod(new ScrollingMovementMethod());
+        textView.setText(TextUtils.join("\n", logger.logs()));
 
-        TextView v = new TextView(getActivity());
-        v.setLayoutParams(params);
-        v.setVerticalScrollBarEnabled(true);
-        v.setMovementMethod(new ScrollingMovementMethod());
-        v.setBackgroundResource(R.drawable.background_card);
-        v.setText(TextUtils.join("\n", logger.logs()));
-        v.setTextSize(10);
+        return layout;
+    }
 
-        int padding = (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 2, getResources().getDisplayMetrics());
-        v.setPadding(padding, padding, padding, padding);
+    @Override
+    public void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setHasOptionsMenu(true);
+    }
 
-        FrameLayout fl = new FrameLayout(getActivity());
-        fl.setLayoutParams(params);
-        fl.addView(v);
-        return fl;
+    @Override
+    public void onPrepareOptionsMenu(Menu menu) {
+        super.onPrepareOptionsMenu(menu);
+        menu.findItem(R.id.sort).setVisible(false);
+        menu.findItem(R.id.remove).setVisible(false);
     }
 
 }
