@@ -584,7 +584,7 @@ public class SqlBuoyDb extends SqlDbSupport implements BuoyDb {
             BuoyFunctionOperand function = (BuoyFunctionOperand) operand;
             values.put(left ? EXPRESSION_LEFTMETRIC : EXPRESSION_RIGHTMETRIC, function.getMetric().name());
             values.put(left ? EXPRESSION_LEFTFUNCTION : EXPRESSION_RIGHTFUNCTION, function.getFunction().name());
-            values.put(left ? EXPRESSION_LEFTFROM : EXPRESSION_RIGHTFUNCTION, function.getFrom());
+            values.put(left ? EXPRESSION_LEFTFROM : EXPRESSION_RIGHTFROM, function.getFrom());
             values.put(left ? EXPRESSION_LEFTTO : EXPRESSION_RIGHTTO, function.getTo());
         }
     }

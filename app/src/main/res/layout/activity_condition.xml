@@ -86,29 +86,41 @@
             android:id="@+id/txt_aggregation"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="2dp"
+            android:layout_marginBottom="16dp"
             android:layout_marginLeft="16dp"
             android:text="Average of previous"
             android:textSize="14sp" />
     </LinearLayout>
 
-    <android.support.design.widget.TextInputLayout
-        android:id="@+id/layout_literal"
+    <View
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_gravity="bottom"
-        android:layout_marginLeft="16dp">
+        android:layout_height="1dp"
+        android:background="@color/lighter_gray" />
 
-        <EditText
-            android:id="@+id/edit_literal"
-            android:layout_width="200dp"
+    <LinearLayout
+        android:id="@+id/layout_value"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <TextView
+            style="@style/AlertDialog.AppCompat.Light"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:hint="Number of values"
-            android:maxLength="5"
-            android:numeric="decimal"
-            android:textSize="14sp">
+            android:layout_marginBottom="2dp"
+            android:layout_marginLeft="16dp"
+            android:layout_marginTop="16dp"
+            android:text="Select value"
+            android:textSize="16sp" />
 
-        </EditText>
-    </android.support.design.widget.TextInputLayout>
+        <TextView
+            android:id="@+id/txt_value"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="2dp"
+            android:layout_marginLeft="16dp"
+            android:text="3 observations"
+            android:textSize="14sp" />
+    </LinearLayout>
 
 </LinearLayout>

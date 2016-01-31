@@ -25,30 +25,6 @@ import barlas.noaa.buoy.BuoyLiteralOperand;
 
 public class ConditionsActivity extends AppCompatActivity {
 
-    String[] METRICS = {
-            "Wave height",
-            "Wave direction",
-            "Dominant period",
-            "Average period",
-            "Wind speed",
-            "Gust speed",
-            "Wind direction",
-            "Air temperature",
-            "Water temperature"
-    };
-
-    String[] UNITS = {
-            "feet",
-            "degrees",
-            "seconds",
-            "seconds",
-            "knots",
-            "knots",
-            "degrees",
-            "degrees",
-            "degrees"
-    };
-
     String[] OPERATION = {
             "is less than",
             "is less than or equal to",
@@ -204,7 +180,7 @@ public class ConditionsActivity extends AppCompatActivity {
             String text = "";
 
             BuoyFunctionOperand left = (BuoyFunctionOperand) expression.getLeft();
-            text += METRICS[left.getMetric().ordinal()] + " ";
+            text += left.getMetric().label() + " ";
             text += OPERATION[expression.getOperator().ordinal()] + " ";
             if (expression.getRight() instanceof BuoyFunctionOperand) {
                 BuoyFunctionOperand right = (BuoyFunctionOperand) expression.getRight();
@@ -213,8 +189,8 @@ public class ConditionsActivity extends AppCompatActivity {
                 text += "observations";
             } else {
                 BuoyLiteralOperand right = (BuoyLiteralOperand) expression.getRight();
-                text += right.getLiteral() + " ";
-                text += UNITS[left.getMetric().ordinal()];
+                text += (int)right.getLiteral() + " ";
+                text += left.getMetric().unit();
             }
 
             TextView descriptionTextView = (TextView) container.findViewById(R.id.txt_description);

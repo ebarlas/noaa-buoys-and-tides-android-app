@@ -249,8 +249,15 @@ public class AlertActivity extends AppCompatActivity {
         final Set<String> selected;
 
         public DialogCheckboxListener() {
+            Set<String> filtered = new HashSet<>();
+            for (Buoy buoy : buoyOptions) {
+                if (buoyIds.contains(buoy.getId())) {
+                    filtered.add(buoy.getId());
+                }
+            }
+
             // detach!
-            this.selected = new HashSet<>(buoyIds);
+            this.selected = new HashSet<>(filtered);
         }
 
         @Override

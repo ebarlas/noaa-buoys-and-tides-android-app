@@ -179,32 +179,13 @@ public class BuoyGraphActivity extends Activity {
         dataSet.setColor(Color.rgb(33, 150, 243));
         dataSet.setCircleColor(Color.rgb(33, 150, 243));
         dataSet.setValueTextSize(9f);
-        dataSet.setDrawValues(observations.size() < 100);
+        dataSet.setDrawValues(false);
 
         chart.highlightValues(null);
         chart.setData(new LineData(xVals, dataSet));
     }
 
     private String getDescription() {
-        switch (metric) {
-            case WIND_DIRECTION:
-                return "Wind direction (coming from)";
-            case WIND_SPEED:
-                return "Wind speed (knots)";
-            case GUST_SPEED:
-                return "Wind gust speed (knots)";
-            case WAVE_HEIGHT:
-                return "Significant wave height (ft)";
-            case WAVE_DIRECTION:
-                return "Wave direction (coming from)";
-            case DOMINANT_PERIOD:
-                return "Dominant wave period (seconds)";
-            case AVERAGE_PERIOD:
-                return "Average wave period (seconds)";
-            case AIR_TEMPERATURE:
-                return "Air temperature (fahrenheit)";
-            default:
-                return "Water temperature (fahrenheit)";
-        }
+        return metric.label() + " (" + metric.unit() + ")";
     }
 }

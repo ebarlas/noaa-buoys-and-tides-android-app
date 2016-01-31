@@ -4,15 +4,13 @@ import android.app.Activity;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.os.Bundle;
-import android.support.design.widget.TextInputLayout;
 import android.support.v7.app.AlertDialog;
 import android.support.v7.app.AppCompatActivity;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
-import android.view.inputmethod.EditorInfo;
-import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.SeekBar;
 import android.widget.TextView;
 
 import barlas.noaa.R;
@@ -26,28 +24,29 @@ import barlas.noaa.buoy.BuoyOperator;
 
 public class ConditionActivity extends AppCompatActivity {
 
-    private static final String AGGREGATE_HINT = "Number of values";
-    private static final String EXACT_VALUE_HINT = "Exact value";
-
     private static final String EXTRA_EXPRESSION = "expression";
 
     private static final String EXTRA_METRIC = "metric";
     private static final String EXTRA_OPERATOR = "operator";
     private static final String EXTRA_FUNCTION = "function";
+    private static final String EXTRA_VALUE = "value";
 
-    String[] METRICS = {
-            "Wave height",
-            "Wave direction",
-            "Dominant period",
-            "Average period",
-            "Wind speed",
-            "Gust speed",
-            "Wind direction",
-            "Air temperature",
-            "Water temperature"
+    private static final int MIN_OBS = 1;
+    private static final int MAX_OBS = 20;
+
+    private static final int[][] RANGES = {
+            {1, 50},
+            {0, 360},
+            {1, 30},
+            {1, 30},
+            {1, 50},
+            {1, 50},
+            {0, 360},
+            {0, 100},
+            {0, 100}
     };
 
-    String[] OPERATION = {
+    private static final String[] OPERATION = {
             "Less than",
             "Less than or equal to",
             "Greater than",
@@ -55,28 +54,29 @@ public class ConditionActivity extends AppCompatActivity {
             "Equals"
     };
 
-    String[] AGGREGATION = {
+    private static final String[] AGGREGATION = {
             "Minimum of previous",
             "Maximum of previous",
             "Average of previous",
     };
 
-    String LITERAL = "Exact value";
+    private static final String LITERAL = "Exact value";
 
-    String[] AGGREGATION_DISPLAY = {AGGREGATION[0], AGGREGATION[1], AGGREGATION[2], LITERAL};
+    private static final String[] AGGREGATION_DISPLAY = {AGGREGATION[0], AGGREGATION[1], AGGREGATION[2], LITERAL};
 
     private BuoyMetric metric;
     private BuoyOperator operator;
     private BuoyFunction function;
+    private int value;
 
     TextView metricTextView;
     TextView operationTextView;
     TextView aggregationTextView;
-    EditText literalEditText;
-    TextInputLayout literalTextLayout;
+    TextView valueTextView;
     LinearLayout metricLayout;
     LinearLayout operationLayout;
     LinearLayout aggregationLayout;
+    LinearLayout valueLayout;
 
     @Override
     @SuppressWarnings("unchecked")
@@ -88,11 +88,11 @@ public class ConditionActivity extends AppCompatActivity {
         metricTextView = (TextView) findViewById(R.id.txt_metric);
         operationTextView = (TextView) findViewById(R.id.txt_operation);
         aggregationTextView = (TextView) findViewById(R.id.txt_aggregation);
-        literalEditText = (EditText) findViewById(R.id.edit_literal);
-        literalTextLayout = (TextInputLayout) findViewById(R.id.layout_literal);
+        valueTextView = (TextView) findViewById(R.id.txt_value);
         metricLayout = (LinearLayout) findViewById(R.id.layout_metric);
         operationLayout = (LinearLayout) findViewById(R.id.layout_operation);
         aggregationLayout = (LinearLayout) findViewById(R.id.layout_aggregation);
+        valueLayout = (LinearLayout) findViewById(R.id.layout_value);
 
         BuoyExpression expression = (BuoyExpression) getIntent().getSerializableExtra(EXTRA_EXPRESSION);
 
@@ -100,25 +100,27 @@ public class ConditionActivity extends AppCompatActivity {
             initFromBundle(savedInstanceState);
         } else if (expression != null) {
             initFromExpression(expression);
-            syncLiteralState(expression);
         } else {
             metric = BuoyMetric.WAVE_HEIGHT;
             operator = BuoyOperator.GREATER_THAN;
             function = null;
         }
 
-        syncMetricState();
-        syncOperationState();
-        syncAggregationState();
+        syncViewsFromState();
 
         metricLayout.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 final DialogClickListener listener = new DialogClickListener();
 
+                String[] metrics = new String[BuoyMetric.values().length];
+                for (int i=0; i<metrics.length; i++) {
+                    metrics[i] = BuoyMetric.values()[i].label();
+                }
+
                 new AlertDialog.Builder(ConditionActivity.this)
                         .setTitle("Select Metric")
-                        .setSingleChoiceItems(METRICS, metric.ordinal(), listener)
+                        .setSingleChoiceItems(metrics, metric.ordinal(), listener)
                         .setPositiveButton("OK", new DialogInterface.OnClickListener() {
                             @Override
                             public void onClick(DialogInterface dialog, int id) {
@@ -126,7 +128,8 @@ public class ConditionActivity extends AppCompatActivity {
                                     @Override
                                     public void run() {
                                         metric = BuoyMetric.values()[listener.selected];
-                                        syncMetricState();
+                                        correctValue();
+                                        syncViewsFromState();
                                     }
                                 });
                             }
@@ -156,7 +159,7 @@ public class ConditionActivity extends AppCompatActivity {
                                     @Override
                                     public void run() {
                                         operator = BuoyOperator.values()[listener.selected];
-                                        syncOperationState();
+                                        syncViewsFromState();
                                     }
                                 });
                             }
@@ -177,7 +180,7 @@ public class ConditionActivity extends AppCompatActivity {
                 final DialogClickListener listener = new DialogClickListener();
 
                 new AlertDialog.Builder(ConditionActivity.this)
-                        .setTitle("Select Comparison")
+                        .setTitle("Select Aggregation")
                         .setSingleChoiceItems(AGGREGATION_DISPLAY, function != null ? function.ordinal() : AGGREGATION_DISPLAY.length - 1, listener)
                         .setPositiveButton("OK", new DialogInterface.OnClickListener() {
                             @Override
@@ -188,7 +191,8 @@ public class ConditionActivity extends AppCompatActivity {
                                         function = listener.selected < BuoyFunction.values().length
                                                 ? BuoyFunction.values()[listener.selected]
                                                 : null;
-                                        syncAggregationState();
+                                        correctValue();
+                                        syncViewsFromState();
                                     }
                                 });
                             }
@@ -203,11 +207,88 @@ public class ConditionActivity extends AppCompatActivity {
             }
         });
 
+        valueLayout.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showNumberPicker();
+            }
+        });
+
         getSupportActionBar().setDisplayShowTitleEnabled(true);
         getSupportActionBar().setDisplayShowHomeEnabled(true);
         getSupportActionBar().setDisplayHomeAsUpEnabled(true);
         getSupportActionBar().setHomeAsUpIndicator(R.drawable.ic_clear_white_24dp);
         getSupportActionBar().setTitle("Condition Editor");
+    }
+
+    void correctValue() {
+        if (function != null) {
+            value = value < MIN_OBS ? MIN_OBS : (value > MAX_OBS ? MAX_OBS : value);
+        } else {
+            int[] range = RANGES[metric.ordinal()];
+            value = value < range[0] ? range[0] : (value > range[1] ? range[1] : value);
+        }
+    }
+
+    void showNumberPicker() {
+        if (function != null) {
+            showNumberPicker("Select Number of Observations", "obs.", MIN_OBS, MAX_OBS);
+        } else {
+            int[] range = RANGES[metric.ordinal()];
+            showNumberPicker("Select " + metric.title(), metric.unit(), range[0], range[1]);
+        }
+    }
+
+    void showNumberPicker(String title, String unit, final int min, int max) {
+        int current = value > max ? max : (value < min ? min : value);
+
+        View view = getLayoutInflater().inflate(R.layout.dialog_literal, null);
+
+        final TextView seekText = (TextView) view.findViewById(R.id.txt_units);
+        TextView labelText = (TextView) view.findViewById(R.id.txt_label);
+        final SeekBar seekBar = (SeekBar) view.findViewById(R.id.seekbar);
+        seekBar.setMax(max - min);
+        seekBar.setProgress(current - min);
+
+        seekText.setText("" + current);
+        labelText.setText(unit);
+
+        seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                int val = seekBar.getProgress() + min;
+                seekText.setText("" + val);
+            }
+
+            @Override
+            public void onStartTrackingTouch(SeekBar seekBar) {
+
+            }
+
+            @Override
+            public void onStopTrackingTouch(SeekBar seekBar) {
+                int val = seekBar.getProgress() + min;
+                seekText.setText("" + val);
+            }
+        });
+
+        new AlertDialog.Builder(ConditionActivity.this)
+                .setTitle(title)
+                .setView(view)
+                .setPositiveButton("OK", new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int id) {
+                        value = min + seekBar.getProgress();
+                        syncViewsFromState();
+                    }
+                })
+                .setNegativeButton("Cancel", new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int id) {
+                    }
+                })
+                .create()
+                .show();
     }
 
     class DialogClickListener implements DialogInterface.OnClickListener {
@@ -229,12 +310,14 @@ public class ConditionActivity extends AppCompatActivity {
         metric = (BuoyMetric) bundle.getSerializable(EXTRA_METRIC);
         operator = (BuoyOperator) bundle.getSerializable(EXTRA_OPERATOR);
         function = (BuoyFunction) bundle.getSerializable(EXTRA_FUNCTION);
+        value = bundle.getInt(EXTRA_VALUE);
     }
 
     private void flushToBundle(Bundle bundle) {
         bundle.putSerializable(EXTRA_METRIC, metric);
         bundle.putSerializable(EXTRA_OPERATOR, operator);
         bundle.putSerializable(EXTRA_FUNCTION, function);
+        bundle.putInt(EXTRA_VALUE, value);
     }
 
     private void initFromExpression(BuoyExpression expression) {
@@ -243,32 +326,23 @@ public class ConditionActivity extends AppCompatActivity {
         if (expression.getRight() instanceof BuoyFunctionOperand) {
             BuoyFunctionOperand right = (BuoyFunctionOperand) expression.getRight();
             function = right.getFunction();
+            value = right.getFrom() - right.getTo();
         } else {
+            BuoyLiteralOperand right = (BuoyLiteralOperand) expression.getRight();
             function = null;
+            value = (int)right.getLiteral();
         }
     }
 
-    private void syncMetricState() {
-        metricTextView.setText(METRICS[metric.ordinal()]);
-    }
-
-    private void syncOperationState() {
+    private void syncViewsFromState() {
+        correctValue();
+        metricTextView.setText(metric.label());
         operationTextView.setText(OPERATION[operator.ordinal()]);
-    }
-
-    private void syncAggregationState() {
         aggregationTextView.setText(function != null ? AGGREGATION[function.ordinal()] : LITERAL);
-        literalTextLayout.setHint(function != null ? AGGREGATE_HINT : EXACT_VALUE_HINT);
-        literalEditText.setInputType(function != null ? EditorInfo.TYPE_CLASS_NUMBER : EditorInfo.TYPE_CLASS_NUMBER | EditorInfo.TYPE_NUMBER_FLAG_DECIMAL);
-    }
-
-    private void syncLiteralState(BuoyExpression expression) {
-        if (expression.getRight() instanceof BuoyFunctionOperand) {
-            BuoyFunctionOperand right = (BuoyFunctionOperand) expression.getRight();
-            literalEditText.setText("" + (right.getFrom() - right.getTo()));
+        if (function != null) {
+            valueTextView.setText(value + " observations");
         } else {
-            BuoyLiteralOperand right = (BuoyLiteralOperand) expression.getRight();
-            literalEditText.setText("" + right.getLiteral());
+            valueTextView.setText(value + " " + metric.unit());
         }
     }
 
@@ -283,33 +357,9 @@ public class ConditionActivity extends AppCompatActivity {
         if (item.getItemId() == R.id.save) {
             BuoyOperand right;
             if (function != null) {
-                Integer functionArgument;
-                try {
-                    functionArgument = Integer.parseInt(literalEditText.getText().toString());
-                } catch (Exception e) {
-                    functionArgument = null;
-                }
-
-                if (functionArgument == null || functionArgument < 1 || functionArgument > 20) {
-                    literalTextLayout.setError("Enter number of values between 1 and 20");
-                    return true;
-                }
-
-                right = new BuoyFunctionOperand(metric, function, 1 + functionArgument, 1);
+                right = new BuoyFunctionOperand(metric, function, 1 + (int) value, 1);
             } else {
-                Double literal;
-                try {
-                    literal = Double.parseDouble(literalEditText.getText().toString());
-                } catch (Exception e) {
-                    literal = null;
-                }
-
-                if (literal == null || literal < 0 || literal > 1000) {
-                    literalTextLayout.setError("Enter exact value between 0 and 1000");
-                    return true;
-                }
-
-                right = new BuoyLiteralOperand(literal);
+                right = new BuoyLiteralOperand(value);
             }
 
             BuoyExpression expression = new BuoyExpression(operator, new BuoyFunctionOperand(metric, BuoyFunction.MAX, 1, 0), right);

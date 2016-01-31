@@ -21,7 +21,6 @@ import com.github.mikephil.charting.data.LineDataSet;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
@@ -176,33 +175,25 @@ public class BuoyRecyclerViewAdapter extends RecyclerView.Adapter<BuoyRecyclerVi
 
         int streak = metric.countConsecutive(observations);
         imageView.setImageResource(streak == 0 ? 0 : (streak > 0 ? R.drawable.ic_arrowup : R.drawable.ic_arrowdown));
+        metricLabel.setText(metric.title());
 
         if (metric == BuoyMetric.WAVE_HEIGHT) {
-            metricLabel.setText("Wave Height");
             metricValue.setText(String.format(FORMAT_WAVE_HEIGHT, observation.getWaveHeight()));
         } else if (metric == BuoyMetric.WAVE_DIRECTION) {
-            metricLabel.setText("Wave Direction");
             metricValue.setText(String.format(FORMAT_DIRECTION, observation.getWaveDirection(), ConversionUtil.toDirection(observation.getWaveDirection())));
         } else if (metric == BuoyMetric.DOMINANT_PERIOD) {
-            metricLabel.setText("Dominant Period");
             metricValue.setText(String.format(FORMAT_WAVE_PERIOD, observation.getDominantPeriod()));
         } else if (metric == BuoyMetric.AVERAGE_PERIOD) {
-            metricLabel.setText("Average Period");
             metricValue.setText(String.format(FORMAT_WAVE_PERIOD, observation.getAveragePeriod()));
         } else if (metric == BuoyMetric.WIND_SPEED) {
-            metricLabel.setText("Wind Speed");
             metricValue.setText(String.format(FORMAT_WIND_SPEED, observation.getWindSpeed()));
         } else if (metric == BuoyMetric.GUST_SPEED) {
-            metricLabel.setText("Gust Speed");
             metricValue.setText(String.format(FORMAT_WIND_SPEED, observation.getWindGustSpeed()));
         } else if (metric == BuoyMetric.WIND_DIRECTION) {
-            metricLabel.setText("Wind Direction");
             metricValue.setText(String.format(FORMAT_DIRECTION, observation.getWindDirection(), ConversionUtil.toDirection(observation.getWindDirection())));
         } else if (metric == BuoyMetric.AIR_TEMPERATURE) {
-            metricLabel.setText("Air Temperature");
             metricValue.setText(String.format(FORMAT_TEMP, observation.getAirTemperature()));
         } else if (metric == BuoyMetric.WATER_TEMPERATURE) {
-            metricLabel.setText("Water Temperature");
             metricValue.setText(String.format(FORMAT_TEMP, observation.getWaterTemperature()));
         }
 

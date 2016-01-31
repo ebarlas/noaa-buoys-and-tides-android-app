@@ -4,15 +4,37 @@ import java.util.Iterator;
 import java.util.List;
 
 public enum BuoyMetric {
-    WAVE_HEIGHT,
-    WAVE_DIRECTION,
-    DOMINANT_PERIOD,
-    AVERAGE_PERIOD,
-    WIND_SPEED,
-    GUST_SPEED,
-    WIND_DIRECTION,
-    AIR_TEMPERATURE,
-    WATER_TEMPERATURE;
+    WAVE_HEIGHT("Wave Height", "Wave height", "feet"),
+    WAVE_DIRECTION("Wave Direction", "Wave direction", "degrees"),
+    DOMINANT_PERIOD("Dominant Period", "Dominant period", "seconds"),
+    AVERAGE_PERIOD("Average Period", "Average period", "seconds"),
+    WIND_SPEED("Wind Speed", "Wind speed", "knots"),
+    GUST_SPEED("Gust Speed", "Gust speed", "knots"),
+    WIND_DIRECTION("Wind Direction", "Wind direction", "degrees"),
+    AIR_TEMPERATURE("Air Temperature", "Air temperature", "degrees"),
+    WATER_TEMPERATURE("Water Temperature", "Water temperature", "degrees");
+
+    final String title;
+    final String label;
+    final String unit;
+
+    BuoyMetric(String title, String label, String unit) {
+        this.title = title;
+        this.label = label;
+        this.unit = unit;
+    }
+
+    public String title() {
+        return title;
+    }
+
+    public String label() {
+        return label;
+    }
+
+    public String unit() {
+        return unit;
+    }
 
     public Double eval(BuoyObservation obs) {
         Number number = doEval(obs);
