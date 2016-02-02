@@ -35,8 +35,8 @@ public class SyncAdapter extends AbstractThreadedSyncAdapter {
         logger.info("sync adapter fired");
 
         try {
-            Future<?> buoyFuture = buoyTask.start();
-            Future<?> tideFuture = tideTask.start();
+            Future<?> buoyFuture = buoyTask.start("SyncAdapter");
+            Future<?> tideFuture = tideTask.start("SyncAdapter");
             buoyFuture.get();
             tideFuture.get();
         } catch (Exception e) {

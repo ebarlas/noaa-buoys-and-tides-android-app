@@ -216,7 +216,7 @@ public class BuoyFragment extends Fragment {
 
             AtomicInteger countDown = new AtomicInteger(configurations.size());
             for (BuoyConfiguration configuration : configurations) {
-                BuoyObservationCallback callback = new BuoyObservationCallback(countDown, configuration.getId());
+                BuoyObservationCountDownCallback callback = new BuoyObservationCountDownCallback(countDown, configuration.getId());
                 buoyDb.getObservations(configuration.getId(), OBSERVATION_LOOKBACK, callback);
             }
         }
@@ -227,10 +227,10 @@ public class BuoyFragment extends Fragment {
         }
     }
 
-    class BuoyObservationCallback extends CountDownCallback<List<BuoyObservation>> {
+    class BuoyObservationCountDownCallback extends CountDownCallback<List<BuoyObservation>> {
         final String buoyId;
 
-        BuoyObservationCallback(AtomicInteger countDown, String buoyId) {
+        BuoyObservationCountDownCallback(AtomicInteger countDown, String buoyId) {
             super(countDown);
             this.buoyId = buoyId;
         }
@@ -248,8 +248,34 @@ public class BuoyFragment extends Fragment {
             });
 
             if (done) {
-                buoyTask.start();
+                buoyTask.start("BuoyFragment");
             }
+        }
+
+        @Override
+        public void onError(Throwable t) {
+            logger.error("error occurred querying buoy observations", t);
+        }
+    }
+
+    class BuoyObservationCallback implements Callback<List<BuoyObservation>> {
+        final String buoyId;
+
+        BuoyObservationCallback(String buoyId) {
+            this.buoyId = buoyId;
+        }
+
+        @Override
+        public void onSuccess(final List<BuoyObservation> obs) {
+            activity.runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    List<BuoyObservation> prev = observations.put(buoyId, obs);
+                    if (requiresRefresh(prev, obs)) {
+                        listAdapter.notifyDataSetChanged();
+                    }
+                }
+            });
         }
 
         @Override
@@ -289,8 +315,8 @@ public class BuoyFragment extends Fragment {
         }
 
         @Override
-        public void onUpdate(@NonNull String value) {
-            startReload();
+        public void onUpdate(@NonNull String buoyId) {
+            buoyDb.getObservations(buoyId, OBSERVATION_LOOKBACK, new BuoyObservationCallback(buoyId));
         }
 
         @Override

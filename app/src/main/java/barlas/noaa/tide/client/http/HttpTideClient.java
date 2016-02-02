@@ -3,9 +3,11 @@ package barlas.noaa.tide.client.http;
 import android.support.annotation.NonNull;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.util.List;
 
 import barlas.noaa.http.HttpClient;
+import barlas.noaa.http.Response;
 import barlas.noaa.tide.Tide;
 import barlas.noaa.tide.client.TideClient;
 import barlas.noaa.units.ConversionUtil;
@@ -36,7 +38,17 @@ public class HttpTideClient implements TideClient {
                 .replace(BEGIN_RANGE, ConversionUtil.getDateText(from))
                 .replace(END_RANGE, ConversionUtil.getDateText(to));
 
-        return TideParser.parse(HttpClient.openStream(urlText));
+        Response response = HttpClient.sendRequest(urlText);
+        if (response.getStatusCode() != 200) {
+            throw new IOException("unexpected status code: " + response.getStatusCode());
+        }
+
+        InputStream inputStream = response.getInputStream();
+        if (inputStream == null) {
+            throw new IOException("response input stream is null");
+        }
+
+        return TideParser.parse(inputStream);
     }
 
 }

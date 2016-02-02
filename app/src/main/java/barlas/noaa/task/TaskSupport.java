@@ -3,6 +3,7 @@ package barlas.noaa.task;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.support.annotation.NonNull;
+import android.support.annotation.Nullable;
 
 import java.io.IOException;
 import java.util.Set;
@@ -14,12 +15,14 @@ import java.util.concurrent.TimeUnit;
 
 import barlas.noaa.logger.Logger;
 
-public abstract class TaskSupport implements Runnable, Task {
+public abstract class TaskSupport implements Task {
 
     /**
      * Preference bundle name for buoy collection time.
      */
-    private static final String PREFERENCES_PREFIX = "barlas.noaa.task.";
+    private static final String PREFERENCES_QUERY_TIME = "barlas.noaa.task.ready.";
+
+    private static final String PREFERENCES_LAST_MODIFIED = "barlas.noaa.task.lastmodified.";
 
     /**
      * Minimum time between data-collections per station.
@@ -36,7 +39,10 @@ public abstract class TaskSupport implements Runnable, Task {
     private final Logger logger;
 
     @NonNull
-    private final String preferencesName;
+    private final String preferencesQueryTime;
+
+    @NonNull
+    private final String preferencesLastModified;
 
     @NonNull
     private final String type;
@@ -54,7 +60,8 @@ public abstract class TaskSupport implements Runnable, Task {
         this.context = context;
         this.logger = logger;
         this.type = type;
-        this.preferencesName = PREFERENCES_PREFIX + type;
+        this.preferencesQueryTime = PREFERENCES_QUERY_TIME + type;
+        this.preferencesLastModified = PREFERENCES_LAST_MODIFIED + type;
         this.executor = Executors.newSingleThreadExecutor();
         this.listeners = new CopyOnWriteArraySet<>();
     }
@@ -62,7 +69,18 @@ public abstract class TaskSupport implements Runnable, Task {
     @NonNull
     @Override
     public Future<?> start() {
-        return executor.submit(this);
+        return start(null);
+    }
+
+    @NonNull
+    @Override
+    public Future<?> start(@Nullable final String client) {
+        return executor.submit(new Runnable() {
+            @Override
+            public void run() {
+                runTask(client);
+            }
+        });
     }
 
     @Override
@@ -75,16 +93,15 @@ public abstract class TaskSupport implements Runnable, Task {
         listeners.remove(listener);
     }
 
-    @Override
-    public void run() {
+    private void runTask(String client) {
         try {
-            logger.info("starting " + type + " task");
+            logger.info("starting [" + type + "] task" + (client != null ? " for client [" + client + "]" : ""));
             notifyStarted();
             execute();
-            logger.info("completed " + type + " task");
+            logger.info("completed [" + type + "] task");
             notifyCompleted();
         } catch (Exception e) {
-            logger.error("error occurred executing " + type + " task", e);
+            logger.error("error occurred executing [" + type + "] task", e);
             notifyError();
         }
     }
@@ -132,7 +149,7 @@ public abstract class TaskSupport implements Runnable, Task {
     }
 
     protected boolean ready(@NonNull String stationId) {
-        SharedPreferences preferences = context.getSharedPreferences(preferencesName, Context.MODE_PRIVATE);
+        SharedPreferences preferences = context.getSharedPreferences(preferencesQueryTime, Context.MODE_PRIVATE);
         long time = preferences.getLong(stationId, 0);
         long now = System.currentTimeMillis();
         long elapsed = now - time;
@@ -145,6 +162,18 @@ public abstract class TaskSupport implements Runnable, Task {
         }
 
         return false;
+    }
+
+    protected String getLastModified(@NonNull String stationId) {
+        SharedPreferences preferences = context.getSharedPreferences(preferencesLastModified, Context.MODE_PRIVATE);
+        return preferences.getString(stationId, null);
+    }
+
+    protected void setLastModified(@NonNull String stationId, @NonNull String lastModified) {
+        SharedPreferences preferences = context.getSharedPreferences(preferencesLastModified, Context.MODE_PRIVATE);
+        SharedPreferences.Editor editor = preferences.edit();
+        editor.putString(stationId, lastModified);
+        editor.apply();
     }
 
 }

@@ -11,7 +11,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
 
-import barlas.noaa.http.HttpClient;
 import barlas.noaa.tide.Tide;
 import barlas.noaa.units.ConversionUtil;
 
@@ -42,7 +41,9 @@ public class TideParser {
 
         while((line = in.readLine()) != null) {
             String[] values = SPLIT_PATTERN.split(line);
-            HttpClient.assertThat(values.length == headers.length, "incomplete data line");
+            if (values.length != headers.length) {
+                throw new IOException("incomplete data line");
+            }
 
             boolean high = values[typePos].equals(HIGH);
             long time = parseDateText(values[timePos]);

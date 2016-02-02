@@ -10,13 +10,17 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
+import barlas.noaa.buoy.Buoy;
 import barlas.noaa.buoy.BuoyConfiguration;
 import barlas.noaa.buoy.BuoyObservation;
 import barlas.noaa.buoy.BuoyRule;
+import barlas.noaa.buoy.Buoys;
 import barlas.noaa.buoy.client.BuoyClient;
 import barlas.noaa.buoy.db.BuoyDb;
+import barlas.noaa.http.Modified;
 import barlas.noaa.logger.Logger;
 import barlas.noaa.task.TaskSupport;
+import barlas.noaa.units.ConversionUtil;
 
 public class BuoyTask extends TaskSupport {
 
@@ -59,44 +63,59 @@ public class BuoyTask extends TaskSupport {
         return filtered;
     }
 
-    private boolean update(String buoyId, List<BuoyRule> rules) throws IOException {
-        // verify that most recent observation is sufficiently old
+    private void update(String buoyId, List<BuoyRule> rules) throws IOException {
+        Buoy buoy = Buoys.getBuoy(buoyId);
+
+        // get most recent observation record
         BuoyObservation mostRecent = db.getObservation(buoyId);
-        if (mostRecent != null && System.currentTimeMillis() - mostRecent.getTime() < OBSERVATION_INTERVAL) {
-            logger.info("most recent observation for " + buoyId + " is not sufficiently old");
-            return false;
+
+        // verify that most recent observation is sufficiently old
+        long elapsed;
+        if (mostRecent != null && (elapsed = System.currentTimeMillis() - mostRecent.getTime()) < OBSERVATION_INTERVAL) {
+            logger.info("most recent observation for [" + buoy + "] is from [" + ConversionUtil.formatTimeAsHoursAndMinutes(elapsed) + "] ago");
+            return;
         }
 
         // verify sufficient time has elapsed since last data-collection
         if (!ready(buoyId)) {
-            logger.info("insufficient time since previous collection for " + buoyId);
-            return false;
+            logger.info("insufficient time since previous collection for [" + buoy + "]");
+            return;
         }
 
         // download buoy observations
-        List<BuoyObservation> observations = client.getFortyFiveDay(buoyId);
-        logger.info("downloaded " + observations.size() + " observations for " + buoyId);
+        String lastModified = getLastModified(buoyId);
+        logger.info("downloading buoy observations, lastModified is [" + lastModified + "] for [" + buoy + "]");
+
+        // exit if no data returned
+        Modified<List<BuoyObservation>> modified = client.getFortyFiveDayIfModified(buoyId, lastModified);
+        if (modified == null) {
+            logger.info("not modified since last query for [" + buoy + "]");
+            return;
+        }
+
+        // record last-modified time
+        List<BuoyObservation> observations = modified.getValue();
+        logger.info("downloaded [" + observations.size() + "] observations for [" + buoy + "]");
+        setLastModified(buoyId, modified.getLastModified());
 
         // remove observations without wave metrics (wind-only, for example)
         filterObservationsWithoutWaveMetrics(observations);
 
         // no change in observation data
         if (mostRecent != null && mostRecent.getTime() == observations.get(0).getTime()) {
-            return false;
+            return;
         }
 
         // replace data set for buoy
         db.setObservations(buoyId, observations);
-        logger.info("stored observations for " + buoyId);
+        logger.info("stored observations for [" + buoy + "]");
         notifyProgress(buoyId);
 
         for (BuoyRule rule : rules) {
             if (rule.evaluate(observations)) {
-                logger.info("rule " + rule.getName() + " evaluated to true");
+                logger.info("rule [" + rule.getName() + "] evaluated to true");
             }
         }
-
-        return true;
     }
 
     private void filterObservationsWithoutWaveMetrics(List<BuoyObservation> observations) {
