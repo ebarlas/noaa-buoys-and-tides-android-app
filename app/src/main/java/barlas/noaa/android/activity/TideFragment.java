@@ -213,7 +213,7 @@ public class TideFragment extends Fragment {
             });
 
             long now = System.currentTimeMillis();
-            AtomicInteger countDown = new AtomicInteger(tideStations.size());
+            AtomicInteger countDown = new AtomicInteger(configurations.size());
             for (TideConfiguration configuration : configurations) {
                 TidesCallback callback = new TidesCallback(countDown, configuration.getId());
                 tideDb.getTides(configuration.getId(), now, callback);

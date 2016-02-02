@@ -23,7 +23,8 @@ public class Buoys {
             new Buoy(38.242, -123.301, "46013", "Bodega Bay", "3-meter discus buoy 15 miles west of Bodega Bay and 15 miles northwest of Point Reyes"),
             new Buoy(37.946, -123.469, "46214", "Point Reyes", "Waverider buoy near Cordell Bank 25 miles west of Point Reyes"),
             new Buoy(37.755, -122.839, "46026", "San Francisco", "3-meter discus buoy in the Gulf of the Farallones, 18 miles west of San Francisco"),
-            new Buoy(37.363, -122.881, "46012", "Half Moon Bay", "3-meter discus buoy 25 miles west of Half Moon Bay and 35 miles southwest of San Francisco")
+            new Buoy(37.363, -122.881, "46012", "Half Moon Bay", "3-meter discus buoy 25 miles west of Half Moon Bay and 35 miles southwest of San Francisco"),
+            new Buoy(36.791, -122.452, "46042", "Monterey", "3-meter discus buoy due west of Monterey Bay, 20 miles southwest of Santa Cruz and 30 miles northwest of Monterey")
     };
 
     private static final Map<String, Buoy> indexed = new HashMap<>();

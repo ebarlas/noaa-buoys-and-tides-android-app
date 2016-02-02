@@ -2,9 +2,11 @@ package barlas.noaa.geolocation;
 
 import android.support.annotation.NonNull;
 
-import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Set;
 
 /**
  * NOAA measurement or reference station.
@@ -70,6 +72,22 @@ public class Station extends GeoLocation {
                 it.remove();
             }
         }
+    }
+
+    public static Set<String> getStationIds(Iterable<? extends Station> stations) {
+        Set<String> ids = new HashSet<>();
+        for (Station station : stations) {
+            ids.add(station.getId());
+        }
+        return ids;
+    }
+
+    public static String[] getStationNames(List<? extends Station> stations) {
+        String[] array = new String[stations.size()];
+        for (int i=0; i<array.length; i++) {
+            array[i] = stations.get(i).getName();
+        }
+        return array;
     }
 
 }
