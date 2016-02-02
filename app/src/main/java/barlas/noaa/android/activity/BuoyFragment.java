@@ -38,7 +38,6 @@ import barlas.noaa.function.Callback;
 import barlas.noaa.function.Consumer;
 import barlas.noaa.function.CountDownCallback;
 import barlas.noaa.geolocation.GeoLocation;
-import barlas.noaa.geolocation.Station;
 import barlas.noaa.gps.LocationService;
 import barlas.noaa.gps.LocationServiceLocator;
 import barlas.noaa.logger.Logger;
@@ -113,8 +112,6 @@ public class BuoyFragment extends Fragment {
         stationSelector = new StationSelector<>(new OnAddRemoveBuoy(true), new OnAddRemoveBuoy(false));
 
         buoyTask.register(taskListener);
-
-        startReload();
 
         return layout;
     }

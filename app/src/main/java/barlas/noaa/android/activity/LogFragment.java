@@ -3,7 +3,6 @@ package barlas.noaa.android.activity;
 import android.app.Fragment;
 import android.os.Bundle;
 import android.text.TextUtils;
-import android.text.method.ScrollingMovementMethod;
 import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.View;
@@ -24,8 +23,6 @@ public class LogFragment extends Fragment {
 
         View layout = inflater.inflate(R.layout.fragment_log, null);
         TextView textView = (TextView) layout.findViewById(R.id.txt_log);
-        textView.setVerticalScrollBarEnabled(true);
-        textView.setMovementMethod(new ScrollingMovementMethod());
         textView.setText(TextUtils.join("\n", logger.logs()));
 
         return layout;
