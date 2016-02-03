@@ -56,9 +56,10 @@ public class BuoyRecyclerViewAdapter extends RecyclerView.Adapter<BuoyRecyclerVi
     private final Context context;
     private final GeoLocation location;
     private final Buoy buoy;
-    private final List<BuoyObservation> observations;
-    private final BuoyObservation observation;
-    private final List<BuoyMetric> metrics;
+
+    private List<BuoyObservation> observations;
+    private BuoyObservation observation;
+    private List<BuoyMetric> metrics;
 
     public static class ViewHolder extends RecyclerView.ViewHolder {
         private final View view;
@@ -73,10 +74,17 @@ public class BuoyRecyclerViewAdapter extends RecyclerView.Adapter<BuoyRecyclerVi
         this.context = context;
         this.location = location;
         this.buoy = buoy;
+        updateObservations(observations);
+    }
+
+    public void updateObservations(List<BuoyObservation> observations) {
+        if (!requiresRefresh(this.observations, observations)) {
+            return;
+        }
+
         this.observations = observations;
         this.observation = observations.isEmpty() ? null : observations.get(0);
         this.metrics = new ArrayList<>();
-
         if (observation != null) {
             for (BuoyMetric metric : BuoyMetric.values()) {
                 Double value = metric.eval(observation);
@@ -85,6 +93,12 @@ public class BuoyRecyclerViewAdapter extends RecyclerView.Adapter<BuoyRecyclerVi
                 }
             }
         }
+
+        notifyDataSetChanged();
+    }
+
+    static boolean requiresRefresh(List<BuoyObservation> prev, List<BuoyObservation> next) {
+        return prev == null || prev.isEmpty() || next.isEmpty() || prev.get(0).getTime() != next.get(0).getTime();
     }
 
     @Override

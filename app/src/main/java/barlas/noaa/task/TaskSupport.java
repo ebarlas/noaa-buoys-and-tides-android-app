@@ -33,10 +33,10 @@ public abstract class TaskSupport implements Task {
      * Context for accessing {@link SharedPreferences}.
      */
     @NonNull
-    private final Context context;
+    protected final Context context;
 
     @NonNull
-    private final Logger logger;
+    protected final Logger logger;
 
     @NonNull
     private final String preferencesQueryTime;

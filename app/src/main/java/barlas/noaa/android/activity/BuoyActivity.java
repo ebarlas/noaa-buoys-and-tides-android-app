@@ -25,6 +25,8 @@ import barlas.noaa.function.Callback;
 import barlas.noaa.geolocation.GeoLocation;
 import barlas.noaa.gps.LocationService;
 import barlas.noaa.gps.LocationServiceLocator;
+import barlas.noaa.logger.Logger;
+import barlas.noaa.logger.LoggerLocator;
 import barlas.noaa.task.TaskListener;
 
 public class BuoyActivity extends AppCompatActivity {
@@ -42,8 +44,10 @@ public class BuoyActivity extends AppCompatActivity {
     private GeoLocation location;
     private Buoy buoy;
     private TaskListener listener;
+    private Logger logger;
 
     private RecyclerView recyclerView;
+    private BuoyRecyclerViewAdapter recyclerViewAdapter;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -58,13 +62,16 @@ public class BuoyActivity extends AppCompatActivity {
 
         setContentView(R.layout.activity_buoy);
 
+        recyclerViewAdapter = new BuoyRecyclerViewAdapter(this, location, buoy, new ArrayList<BuoyObservation>());
+
         recyclerView = (RecyclerView) findViewById(R.id.recycler_view);
         recyclerView.setHasFixedSize(true);
         recyclerView.setLayoutManager(new LinearLayoutManager(this));
-        recyclerView.setAdapter(new BuoyRecyclerViewAdapter(this, location, buoy, new ArrayList<BuoyObservation>()));
+        recyclerView.setAdapter(recyclerViewAdapter);
 
         buoyDb = ((BuoyDbLocator) getApplication()).asyncBuoyDb();
         buoyTask = ((BuoyTaskLocator) getApplication()).buoyTask();
+        logger = ((LoggerLocator) getApplication()).logger();
 
         listener = new Listener();
 
@@ -75,7 +82,7 @@ public class BuoyActivity extends AppCompatActivity {
         getSupportActionBar().setDisplayHomeAsUpEnabled(true);
         getSupportActionBar().setTitle("Buoy Activity");
 
-        startReload();
+        buoyDb.getObservations(buoy.getId(), BUOY_METRIC_LOOKBACK, new BuoyObservationsCallback(true));
     }
 
     @Override
@@ -110,30 +117,30 @@ public class BuoyActivity extends AppCompatActivity {
         return super.onOptionsItemSelected(item);
     }
 
-    private void startReload() {
-        buoyDb.getObservations(buoy.getId(), BUOY_METRIC_LOOKBACK, new BuoyObservationsCallback());
-    }
-
     class BuoyObservationsCallback implements Callback<List<BuoyObservation>> {
+        final boolean startTask;
+
+        BuoyObservationsCallback(boolean startTask) {
+            this.startTask = startTask;
+        }
+
         @Override
         public void onSuccess(final List<BuoyObservation> observations) {
-            if (observations.isEmpty()) {
-                return;
-            }
-
             runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
-                    recyclerView.setAdapter(new BuoyRecyclerViewAdapter(BuoyActivity.this, location, buoy, observations));
+                    recyclerViewAdapter.updateObservations(observations);
                 }
             });
 
-            buoyTask.start();
+            if (startTask) {
+                buoyTask.start("BuoyActivity");
+            }
         }
 
         @Override
         public void onError(Throwable t) {
-
+            logger.error("error occurred querying buoy observations", t);
         }
     }
 
@@ -146,7 +153,7 @@ public class BuoyActivity extends AppCompatActivity {
         @Override
         public void onUpdate(@NonNull String buoyId) {
             if (BuoyActivity.this.buoy.getId().equals(buoyId)) {
-                startReload();
+                buoyDb.getObservations(buoy.getId(), BUOY_METRIC_LOOKBACK, new BuoyObservationsCallback(false));
             }
         }
 

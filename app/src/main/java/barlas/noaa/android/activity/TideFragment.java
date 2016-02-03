@@ -3,7 +3,6 @@ package barlas.noaa.android.activity;
 import android.app.Activity;
 import android.app.Application;
 import android.app.Fragment;
-import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 import android.support.annotation.NonNull;
@@ -95,9 +94,13 @@ public class TideFragment extends Fragment {
         sortController = new SortController<>(activity, "tide", location);
         stationSelector = new StationSelector<>(new OnAddRemoveStation(true), new OnAddRemoveStation(false));
 
-        startReload();
-
         return layout;
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        startReload();
     }
 
     @Override
@@ -215,7 +218,7 @@ public class TideFragment extends Fragment {
             long now = System.currentTimeMillis();
             AtomicInteger countDown = new AtomicInteger(configurations.size());
             for (TideConfiguration configuration : configurations) {
-                TidesCallback callback = new TidesCallback(countDown, configuration.getId());
+                TidesCountDownCallback callback = new TidesCountDownCallback(countDown, configuration.getId());
                 tideDb.getTides(configuration.getId(), now, callback);
             }
         }
@@ -226,10 +229,10 @@ public class TideFragment extends Fragment {
         }
     }
 
-    class TidesCallback extends CountDownCallback<List<Tide>> {
+    class TidesCountDownCallback extends CountDownCallback<List<Tide>> {
         final String stationId;
 
-        TidesCallback(AtomicInteger countDown, String stationId) {
+        TidesCountDownCallback(AtomicInteger countDown, String stationId) {
             super(countDown);
             this.stationId = stationId;
         }
@@ -257,6 +260,32 @@ public class TideFragment extends Fragment {
         }
     }
 
+    class TidesCallback implements Callback<List<Tide>> {
+        final String stationId;
+
+        TidesCallback(String stationId) {
+            this.stationId = stationId;
+        }
+
+        @Override
+        public void onSuccess(final List<Tide> list) {
+            activity.runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    List<Tide> prev = tides.put(stationId, list);
+                    if (requiresRefresh(prev, list)) {
+                        listAdapter.notifyDataSetChanged();
+                    }
+                }
+            });
+        }
+
+        @Override
+        public void onError(Throwable t) {
+            logger.error("error occurred querying tide levels", t);
+        }
+    }
+
     boolean requiresRefresh(List<Tide> prev, List<Tide> next) {
         return prev == null || prev.isEmpty() || next.isEmpty() || prev.get(0).getTime() != next.get(0).getTime();
     }
@@ -276,8 +305,8 @@ public class TideFragment extends Fragment {
         }
 
         @Override
-        public void onUpdate(@NonNull String value) {
-            startReload();
+        public void onUpdate(@NonNull String stationId) {
+            tideDb.getTides(stationId, System.currentTimeMillis(), new TidesCallback(stationId));
         }
 
         @Override

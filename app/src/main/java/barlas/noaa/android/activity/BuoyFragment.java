@@ -284,7 +284,7 @@ public class BuoyFragment extends Fragment {
         }
     }
 
-    boolean requiresRefresh(List<BuoyObservation> prev, List<BuoyObservation> next) {
+    static boolean requiresRefresh(List<BuoyObservation> prev, List<BuoyObservation> next) {
         return prev == null || prev.isEmpty() || next.isEmpty() || prev.get(0).getTime() != next.get(0).getTime();
     }
 
