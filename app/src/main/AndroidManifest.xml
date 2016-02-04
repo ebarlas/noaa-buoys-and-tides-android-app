@@ -69,6 +69,7 @@
         </activity>
 
         <activity
+            android:windowSoftInputMode="stateUnchanged"
             android:name=".android.activity.BuoyAlertActivity"
             android:label="@string/title_activity_main" >
         </activity>
