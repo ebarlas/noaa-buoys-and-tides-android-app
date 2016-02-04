@@ -339,6 +339,8 @@ public class SqlBuoyDb extends SqlDbSupport implements BuoyDb {
                 serialize(false, expression.getRight(), values);
                 db.insertOrThrow(TABLE_EXPRESSIONS, null, values);
             }
+
+            db.setTransactionSuccessful();
         } catch (SQLiteConstraintException e) {
             throw new DuplicateRuleNameException(rule.getName());
         } finally {

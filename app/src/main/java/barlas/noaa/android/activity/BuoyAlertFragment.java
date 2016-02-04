@@ -42,7 +42,7 @@ import barlas.noaa.geolocation.Station;
 import barlas.noaa.logger.Logger;
 import barlas.noaa.logger.LoggerLocator;
 
-public class AlertFragment extends Fragment {
+public class BuoyAlertFragment extends Fragment {
 
     private static final int REQUEST_ADD_ALERT = 10000;
     private static final int REQUEST_EDIT_ALERT = 10001;
@@ -269,13 +269,13 @@ public class AlertFragment extends Fragment {
     }
 
     protected void startAlertEditorActivity() {
-        Intent intent = new Intent(activity, AlertActivity.class);;
+        Intent intent = new Intent(activity, BuoyAlertActivity.class);;
         startActivityForResult(intent, REQUEST_ADD_ALERT);
     }
 
     protected void startAlertEditorActivity(int position) {
         RuleTuple tuple = rules.get(position);
-        Intent intent = new Intent(activity, AlertActivity.class);
+        Intent intent = new Intent(activity, BuoyAlertActivity.class);
         intent.putExtra(EXTRA_RULE_ID, tuple.id);
         startActivityForResult(intent, REQUEST_EDIT_ALERT);
     }

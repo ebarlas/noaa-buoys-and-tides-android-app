@@ -22,7 +22,7 @@ import barlas.noaa.buoy.BuoyMetric;
 import barlas.noaa.buoy.BuoyOperand;
 import barlas.noaa.buoy.BuoyOperator;
 
-public class ConditionActivity extends AppCompatActivity {
+public class BuoyConditionActivity extends AppCompatActivity {
 
     private static final String EXTRA_EXPRESSION = "expression";
 
@@ -118,7 +118,7 @@ public class ConditionActivity extends AppCompatActivity {
                     metrics[i] = BuoyMetric.values()[i].label();
                 }
 
-                new AlertDialog.Builder(ConditionActivity.this)
+                new AlertDialog.Builder(BuoyConditionActivity.this)
                         .setTitle("Select Metric")
                         .setSingleChoiceItems(metrics, metric.ordinal(), listener)
                         .setPositiveButton("OK", new DialogInterface.OnClickListener() {
@@ -149,7 +149,7 @@ public class ConditionActivity extends AppCompatActivity {
             public void onClick(View v) {
                 final DialogClickListener listener = new DialogClickListener();
 
-                new AlertDialog.Builder(ConditionActivity.this)
+                new AlertDialog.Builder(BuoyConditionActivity.this)
                         .setTitle("Select Comparison")
                         .setSingleChoiceItems(OPERATION, operator.ordinal(), listener)
                         .setPositiveButton("OK", new DialogInterface.OnClickListener() {
@@ -179,7 +179,7 @@ public class ConditionActivity extends AppCompatActivity {
             public void onClick(View v) {
                 final DialogClickListener listener = new DialogClickListener();
 
-                new AlertDialog.Builder(ConditionActivity.this)
+                new AlertDialog.Builder(BuoyConditionActivity.this)
                         .setTitle("Select Aggregation")
                         .setSingleChoiceItems(AGGREGATION_DISPLAY, function != null ? function.ordinal() : AGGREGATION_DISPLAY.length - 1, listener)
                         .setPositiveButton("OK", new DialogInterface.OnClickListener() {
@@ -272,7 +272,7 @@ public class ConditionActivity extends AppCompatActivity {
             }
         });
 
-        new AlertDialog.Builder(ConditionActivity.this)
+        new AlertDialog.Builder(BuoyConditionActivity.this)
                 .setTitle(title)
                 .setView(view)
                 .setPositiveButton("OK", new DialogInterface.OnClickListener() {

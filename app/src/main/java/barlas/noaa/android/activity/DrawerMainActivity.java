@@ -65,7 +65,7 @@ public class DrawerMainActivity extends AppCompatActivity {
             navView.setCheckedItem(R.id.nav_tides);
         } else if (type == Type.ALERT) {
             title = "Alerts";
-            fragment = new AlertFragment();
+            fragment = new BuoyAlertFragment();
             navView.setCheckedItem(R.id.nav_alerts);
         } else {
             title = "Log";

@@ -23,7 +23,7 @@ import barlas.noaa.buoy.BuoyExpression;
 import barlas.noaa.buoy.BuoyFunctionOperand;
 import barlas.noaa.buoy.BuoyLiteralOperand;
 
-public class ConditionsActivity extends AppCompatActivity {
+public class BuoyConditionsActivity extends AppCompatActivity {
 
     String[] OPERATION = {
             "is less than",
@@ -108,12 +108,12 @@ public class ConditionsActivity extends AppCompatActivity {
     }
 
     private void startConditionEditorActivity() {
-        Intent intent = new Intent(this, ConditionActivity.class);
+        Intent intent = new Intent(this, BuoyConditionActivity.class);
         startActivityForResult(intent, REQUEST_ADD_CONDITION);
     }
 
     private void startConditionEditorActivity(int index) {
-        Intent intent = new Intent(this, ConditionActivity.class);
+        Intent intent = new Intent(this, BuoyConditionActivity.class);
         intent.putExtra(EXTRA_EXPRESSION, expressions.get(index));
         startActivityForResult(intent, index);
     }
@@ -163,7 +163,7 @@ public class ConditionsActivity extends AppCompatActivity {
 
     class ConditionsListAdapter extends ArrayAdapter<BuoyExpression> {
         private ConditionsListAdapter() {
-            super(ConditionsActivity.this, R.layout.listitem_condition, expressions);
+            super(BuoyConditionsActivity.this, R.layout.listitem_condition, expressions);
         }
 
         @Override

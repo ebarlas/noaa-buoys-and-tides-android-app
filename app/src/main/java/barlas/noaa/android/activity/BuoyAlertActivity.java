@@ -38,7 +38,7 @@ import barlas.noaa.function.Callback;
 import barlas.noaa.logger.Logger;
 import barlas.noaa.logger.LoggerLocator;
 
-public class AlertActivity extends AppCompatActivity {
+public class BuoyAlertActivity extends AppCompatActivity {
 
     private static final Pattern PATTERN_NAME = Pattern.compile("[a-zA-Z0-9 ]+");
 
@@ -181,7 +181,7 @@ public class AlertActivity extends AppCompatActivity {
 
                 final AudioOptionClickListener listener = new AudioOptionClickListener();
 
-                new AlertDialog.Builder(AlertActivity.this)
+                new AlertDialog.Builder(BuoyAlertActivity.this)
                         .setTitle("Select Sound")
                         .setSingleChoiceItems(SoundRepository.options(), selected, listener)
                         .setPositiveButton("OK", new DialogInterface.OnClickListener() {
@@ -215,8 +215,8 @@ public class AlertActivity extends AppCompatActivity {
             selected = which;
 
             if (which > 0) {
-                Uri uri = Uri.parse("android.resource://" + AlertActivity.this.getPackageName() + "/" + SoundRepository.getResource(which-1));
-                MediaPlayer mp = MediaPlayer.create(AlertActivity.this, uri);
+                Uri uri = Uri.parse("android.resource://" + BuoyAlertActivity.this.getPackageName() + "/" + SoundRepository.getResource(which-1));
+                MediaPlayer mp = MediaPlayer.create(BuoyAlertActivity.this, uri);
                 mp.start();
             }
         }
@@ -230,7 +230,7 @@ public class AlertActivity extends AppCompatActivity {
                 boolean[] checked = toBuoySelections();
                 final DialogCheckboxListener listener = new DialogCheckboxListener();
 
-                new AlertDialog.Builder(AlertActivity.this)
+                new AlertDialog.Builder(BuoyAlertActivity.this)
                         .setTitle("Select Buoys")
                         .setMultiChoiceItems(names, checked, listener)
                         .setPositiveButton("OK", new DialogInterface.OnClickListener() {
@@ -337,7 +337,7 @@ public class AlertActivity extends AppCompatActivity {
     }
 
     protected void startConditionsEditorActivity() {
-        Intent intent = new Intent(this, ConditionsActivity.class);
+        Intent intent = new Intent(this, BuoyConditionsActivity.class);
         intent.putExtra(EXTRA_EXPRESSIONS, (Serializable) expressions);
         startActivityForResult(intent, REQUEST_EDIT_CONDITIONS);
     }

@@ -69,17 +69,17 @@
         </activity>
 
         <activity
-            android:name=".android.activity.AlertActivity"
+            android:name=".android.activity.BuoyAlertActivity"
             android:label="@string/title_activity_main" >
         </activity>
 
         <activity
-            android:name=".android.activity.ConditionsActivity"
+            android:name=".android.activity.BuoyConditionsActivity"
             android:label="@string/title_activity_main" >
         </activity>
 
         <activity
-            android:name=".android.activity.ConditionActivity"
+            android:name=".android.activity.BuoyConditionActivity"
             android:label="@string/title_activity_main" >
         </activity>
 
