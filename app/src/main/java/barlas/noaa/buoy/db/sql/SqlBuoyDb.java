@@ -269,6 +269,81 @@ public class SqlBuoyDb extends SqlDbSupport implements BuoyDb {
     }
 
     @Override
+    public long createRule(@NonNull BuoyRule rule) {
+        SQLiteDatabase db = dbHelper.getWritableDatabase();
+
+        db.beginTransaction();
+        try {
+            ContentValues values = new ContentValues();
+            values.put(RULE_NAME, rule.getName());
+            values.put(RULE_ENABLED, rule.isEnabled() ? 1 : 0);
+            long ruleId = db.insertOrThrow(TABLE_RULES, null, values);
+
+            for (String buoyId : rule.getBuoyIds()) {
+                values = new ContentValues();
+                values.put(MEMBER_RULEID, ruleId);
+                values.put(MEMBER_BUOYID, buoyId);
+                db.insertOrThrow(TABLE_MEMBERS, null, values);
+            }
+
+            for (BuoyExpression expression : rule.getExpressions()) {
+                values = new ContentValues();
+                values.put(EXPRESSION_RULEID, ruleId);
+                values.put(EXPRESSION_OPERATOR, expression.getOperator().name());
+                serialize(true, expression.getLeft(), values);
+                serialize(false, expression.getRight(), values);
+                db.insertOrThrow(TABLE_EXPRESSIONS, null, values);
+            }
+
+            db.setTransactionSuccessful();
+
+            return ruleId;
+        } catch (SQLiteConstraintException e) {
+            throw new DuplicateRuleNameException(rule.getName());
+        } finally {
+            db.endTransaction();
+        }
+    }
+
+    @Override
+    public void updateRule(long ruleId, @NonNull BuoyRule rule) {
+        SQLiteDatabase db = dbHelper.getWritableDatabase();
+        ContentValues values = new ContentValues();
+        values.put(RULE_NAME, rule.getName());
+        values.put(RULE_SOUND, rule.getSound());
+        values.put(RULE_ENABLED, rule.isEnabled() ? 1 : 0);
+
+        try {
+            int count = db.update(TABLE_RULES, values, RULE_ID + " = ?", new String[]{Long.toString(ruleId)});
+            if (count == 0) {
+                throw new InvalidRuleIdException(ruleId);
+            }
+
+            db.delete(TABLE_MEMBERS, MEMBER_RULEID + " = ?", new String[]{Long.toString(ruleId)});
+
+            for (String buoyId : rule.getBuoyIds()) {
+                values = new ContentValues();
+                values.put(MEMBER_RULEID, ruleId);
+                values.put(MEMBER_BUOYID, buoyId);
+                db.insertOrThrow(TABLE_MEMBERS, null, values);
+            }
+
+            db.delete(TABLE_EXPRESSIONS, EXPRESSION_RULEID + " = ?", new String[]{Long.toString(ruleId)});
+
+            for (BuoyExpression expression : rule.getExpressions()) {
+                values = new ContentValues();
+                values.put(EXPRESSION_RULEID, ruleId);
+                values.put(EXPRESSION_OPERATOR, expression.getOperator().name());
+                serialize(true, expression.getLeft(), values);
+                serialize(false, expression.getRight(), values);
+                db.insertOrThrow(TABLE_EXPRESSIONS, null, values);
+            }
+        } catch (SQLiteConstraintException e) {
+            throw new DuplicateRuleNameException(rule.getName());
+        }
+    }
+
+    @Override
     public void updateRule(long ruleId, @NonNull String name) {
         SQLiteDatabase db = dbHelper.getWritableDatabase();
         ContentValues values = new ContentValues();

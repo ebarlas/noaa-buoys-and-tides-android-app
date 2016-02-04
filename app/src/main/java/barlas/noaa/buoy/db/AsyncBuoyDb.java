@@ -51,6 +51,18 @@ public interface AsyncBuoyDb {
     Future<?> createRule(@NonNull String name, @NonNull Callback<Long> callback);
 
     /**
+     * Create new {@link BuoyRule}.
+     */
+    @NonNull
+    Future<?> createRule(@NonNull BuoyRule rule, @NonNull Callback<Long> callback);
+
+    /**
+     * Update {@link BuoyRule}.
+     */
+    @NonNull
+    Future<?> updateRule(long ruleId, @NonNull BuoyRule rule, @NonNull Callback<Void> callback);
+
+    /**
      * Update {@link BuoyRule} with new name.
      */
     @NonNull

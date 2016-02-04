@@ -51,25 +51,25 @@ public class AlertActivity extends AppCompatActivity {
 
     private static final String EXTRA_RULE_ID = "ruleid";
 
-    Long ruleId;
+    private Long ruleId;
 
-    List<Buoy> buoyOptions;
-    Set<String> buoyIds;
-    List<BuoyExpression> expressions;
-    String sound;
+    private List<Buoy> buoyOptions;
+    private Set<String> buoyIds;
+    private List<BuoyExpression> expressions;
+    private String sound;
 
-    EditText nameEditText;
-    CheckBox enabledCheckBox;
-    LinearLayout buoyLayout;
-    TextView buoyTextView;
-    LinearLayout conditionsLayout;
-    TextView conditionsTextView;
-    TextInputLayout nameLayout;
-    LinearLayout soundLayout;
-    TextView soundTextView;
+    private EditText nameEditText;
+    private CheckBox enabledCheckBox;
+    private LinearLayout buoyLayout;
+    private TextView buoyTextView;
+    private LinearLayout conditionsLayout;
+    private TextView conditionsTextView;
+    private TextInputLayout nameLayout;
+    private LinearLayout soundLayout;
+    private TextView soundTextView;
 
-    AsyncBuoyDb buoyDb;
-    Logger logger;
+    private AsyncBuoyDb buoyDb;
+    private Logger logger;
 
     @Override
     @SuppressWarnings("unchecked")
@@ -370,10 +370,11 @@ public class AlertActivity extends AppCompatActivity {
                 return true;
             }
 
+            BuoyRule rule = new BuoyRule(text, expressions, buoyIds, enabledCheckBox.isChecked(), sound);
             if (ruleId == null) {
-                buoyDb.createRule(text, new CreateRuleCallback());
+                buoyDb.createRule(rule, new CreateRuleCallback());
             } else {
-                startUpdateChain();
+                buoyDb.updateRule(ruleId, rule, new UpdateRuleCallback());
             }
 
             return true;
@@ -392,8 +393,14 @@ public class AlertActivity extends AppCompatActivity {
     class CreateRuleCallback implements Callback<Long> {
         @Override
         public void onSuccess(Long ruleId) {
-            AlertActivity.this.ruleId = ruleId;
-            startUpdateChain();
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    Intent returnIntent = new Intent();
+                    setResult(Activity.RESULT_OK, returnIntent);
+                    finish();
+                }
+            });
         }
 
         @Override
@@ -411,70 +418,9 @@ public class AlertActivity extends AppCompatActivity {
         }
     }
 
-    private void startUpdateChain() {
-        buoyDb.updateRule(ruleId, nameEditText.getText().toString(), new UpdateNameCallback());
-    }
-
-    class UpdateNameCallback implements Callback<Void> {
+    class UpdateRuleCallback implements Callback<Void> {
         @Override
-        public void onSuccess(Void aVoid) {
-            buoyDb.updateRule(ruleId, enabledCheckBox.isChecked(), new UpdateEnabledCallback());
-        }
-
-        @Override
-        public void onError(Throwable t) {
-            if (t instanceof DuplicateRuleNameException) {
-                runOnUiThread(new Runnable() {
-                    @Override
-                    public void run() {
-                        nameLayout.setError("Name is already in use");
-                    }
-                });
-            } else {
-                logger.error("error occurred updating name", t);
-            }
-        }
-    }
-
-    class UpdateEnabledCallback implements Callback<Void> {
-        @Override
-        public void onSuccess(Void aVoid) {
-            buoyDb.updateRule(ruleId, buoyIds, new UpdateSoundCallback());
-        }
-
-        @Override
-        public void onError(Throwable t) {
-            logger.error("error occurred updating enabled", t);
-        }
-    }
-
-    class UpdateSoundCallback implements Callback<Void> {
-        @Override
-        public void onSuccess(Void aVoid) {
-            buoyDb.updateRuleSound(ruleId, sound, new UpdateBuoyIdsCallback());
-        }
-
-        @Override
-        public void onError(Throwable t) {
-            logger.error("error occurred updating sound", t);
-        }
-    }
-
-    class UpdateBuoyIdsCallback implements Callback<Void> {
-        @Override
-        public void onSuccess(Void aVoid) {
-            buoyDb.updateRule(ruleId, expressions, new UpdateExpressionsCallback());
-        }
-
-        @Override
-        public void onError(Throwable t) {
-            logger.error("error occurred updating buoy ids", t);
-        }
-    }
-
-    class UpdateExpressionsCallback implements Callback<Void> {
-        @Override
-        public void onSuccess(Void aVoid) {
+        public void onSuccess(Void v) {
             runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
@@ -487,7 +433,16 @@ public class AlertActivity extends AppCompatActivity {
 
         @Override
         public void onError(Throwable t) {
-            logger.error("error occurred updating expressions", t);
+            if (t instanceof DuplicateRuleNameException) {
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        nameLayout.setError("Name is already in use");
+                    }
+                });
+            } else {
+                logger.error("error occurred updating rule", t);
+            }
         }
     }
 

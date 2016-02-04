@@ -68,6 +68,16 @@ public interface BuoyDb {
     long createRule(@NonNull String name);
 
     /**
+     * Create new {@link BuoyRule}.
+     */
+    long createRule(@NonNull BuoyRule rule);
+
+    /**
+     * Update {@link BuoyRule}.
+     */
+    void updateRule(long ruleId, @NonNull BuoyRule rule);
+
+    /**
      * Update {@link BuoyRule} with new name.
      */
     void updateRule(long ruleId, @NonNull String name);

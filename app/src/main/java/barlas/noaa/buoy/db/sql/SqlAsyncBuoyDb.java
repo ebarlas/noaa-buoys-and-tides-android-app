@@ -89,6 +89,28 @@ public class SqlAsyncBuoyDb extends SqlBuoyDb implements BuoyDb, AsyncBuoyDb {
 
     @NonNull
     @Override
+    public Future<?> createRule(@NonNull final BuoyRule rule, @NonNull Callback<Long> callback) {
+        return executorService.submit(new CallbackSupplier<>(new Supplier<Long>() {
+            @Override
+            public Long get() {
+                return createRule(rule);
+            }
+        }, callback));
+    }
+
+    @NonNull
+    @Override
+    public Future<?> updateRule(final long ruleId, @NonNull final BuoyRule rule, @NonNull Callback<Void> callback) {
+        return executorService.submit(new CallbackRunnable(new Runnable() {
+            @Override
+            public void run() {
+                updateRule(ruleId, rule);
+            }
+        }, callback));
+    }
+
+    @NonNull
+    @Override
     public Future<?> updateRule(final long ruleId, @NonNull final String name, @NonNull Callback<Void> callback) {
         return executorService.submit(new CallbackRunnable(new Runnable() {
             @Override
