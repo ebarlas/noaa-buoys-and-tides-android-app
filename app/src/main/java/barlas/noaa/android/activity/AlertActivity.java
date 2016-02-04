@@ -3,6 +3,8 @@ package barlas.noaa.android.activity;
 import android.app.Activity;
 import android.content.DialogInterface;
 import android.content.Intent;
+import android.media.MediaPlayer;
+import android.net.Uri;
 import android.os.Bundle;
 import android.support.design.widget.TextInputLayout;
 import android.support.v7.app.AlertDialog;
@@ -23,6 +25,7 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 import barlas.noaa.R;
+import barlas.noaa.android.sound.SoundRepository;
 import barlas.noaa.buoy.Buoy;
 import barlas.noaa.buoy.BuoyConfiguration;
 import barlas.noaa.buoy.BuoyExpression;
@@ -44,6 +47,7 @@ public class AlertActivity extends AppCompatActivity {
     private static final String EXTRA_EXPRESSIONS = "expressions";
     private static final String EXTRA_BUOY_IDS = "buoyids";
     private static final String EXTRA_BUOY_OPTIONS = "buoyopts";
+    private static final String EXTRA_SOUND = "sound";
 
     private static final String EXTRA_RULE_ID = "ruleid";
 
@@ -52,6 +56,7 @@ public class AlertActivity extends AppCompatActivity {
     List<Buoy> buoyOptions;
     Set<String> buoyIds;
     List<BuoyExpression> expressions;
+    String sound;
 
     EditText nameEditText;
     CheckBox enabledCheckBox;
@@ -60,6 +65,8 @@ public class AlertActivity extends AppCompatActivity {
     LinearLayout conditionsLayout;
     TextView conditionsTextView;
     TextInputLayout nameLayout;
+    LinearLayout soundLayout;
+    TextView soundTextView;
 
     AsyncBuoyDb buoyDb;
     Logger logger;
@@ -86,6 +93,8 @@ public class AlertActivity extends AppCompatActivity {
         buoyTextView = (TextView) findViewById(R.id.txt_buoys);
         conditionsLayout = (LinearLayout) findViewById(R.id.layout_conditions);
         conditionsTextView = (TextView) findViewById(R.id.txt_conditions);
+        soundLayout = (LinearLayout) findViewById(R.id.layout_sound);
+        soundTextView = (TextView) findViewById(R.id.txt_sound);
 
         getSupportActionBar().setDisplayShowTitleEnabled(true);
         getSupportActionBar().setDisplayShowHomeEnabled(true);
@@ -97,8 +106,10 @@ public class AlertActivity extends AppCompatActivity {
             expressions = (List) savedInstanceState.getSerializable(EXTRA_EXPRESSIONS);
             buoyIds = (Set) savedInstanceState.getSerializable(EXTRA_BUOY_IDS);
             buoyOptions = (List) savedInstanceState.getSerializable(EXTRA_BUOY_OPTIONS);
+            sound = savedInstanceState.getString(EXTRA_SOUND);
             setBuoyLayoutListener();
             setConditionsLayoutListener();
+            setSoundLayoutListener();
             syncCustomFromState();
         } else {
             buoyDb.getConfigurations(true, new BuoyConfigCallback());
@@ -129,6 +140,7 @@ public class AlertActivity extends AppCompatActivity {
             public void run() {
                 expressions = new ArrayList<>();
                 buoyIds = new HashSet<>();
+                setSoundLayoutListener();
                 setBuoyLayoutListener();
                 setConditionsLayoutListener();
                 syncCustomFromState();
@@ -146,8 +158,10 @@ public class AlertActivity extends AppCompatActivity {
                     enabledCheckBox.setChecked(rule.isEnabled());
                     expressions = rule.getExpressions();
                     buoyIds = rule.getBuoyIds();
+                    sound = rule.getSound();
                     setBuoyLayoutListener();
                     setConditionsLayoutListener();
+                    setSoundLayoutListener();
                     syncCustomFromState();
                 }
             });
@@ -156,6 +170,55 @@ public class AlertActivity extends AppCompatActivity {
         @Override
         public void onError(Throwable t) {
             logger.error("error occurred querying buoy rule", t);
+        }
+    }
+
+    private void setSoundLayoutListener() {
+        soundLayout.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                Integer selected = SoundRepository.findIndex(sound);
+
+                final AudioOptionClickListener listener = new AudioOptionClickListener();
+
+                new AlertDialog.Builder(AlertActivity.this)
+                        .setTitle("Select Sound")
+                        .setSingleChoiceItems(SoundRepository.options(), selected, listener)
+                        .setPositiveButton("OK", new DialogInterface.OnClickListener() {
+                            @Override
+                            public void onClick(DialogInterface dialog, int id) {
+                                runOnUiThread(new Runnable() {
+                                    @Override
+                                    public void run() {
+                                        sound = listener.selected == 0 ? null : SoundRepository.getName(listener.selected - 1);
+                                        syncCustomFromState();
+                                    }
+                                });
+                            }
+                        })
+                        .setNegativeButton("Cancel", new DialogInterface.OnClickListener() {
+                            @Override
+                            public void onClick(DialogInterface dialog, int id) {
+                            }
+                        })
+                        .create()
+                        .show();
+            }
+        });
+    }
+
+    class AudioOptionClickListener implements DialogInterface.OnClickListener {
+        int selected;
+
+        @Override
+        public void onClick(DialogInterface dialog, int which) {
+            selected = which;
+
+            if (which > 0) {
+                Uri uri = Uri.parse("android.resource://" + AlertActivity.this.getPackageName() + "/" + SoundRepository.getResource(which-1));
+                MediaPlayer mp = MediaPlayer.create(AlertActivity.this, uri);
+                mp.start();
+            }
         }
     }
 
@@ -238,11 +301,13 @@ public class AlertActivity extends AppCompatActivity {
         outState.putSerializable(EXTRA_EXPRESSIONS, (Serializable) expressions);
         outState.putSerializable(EXTRA_BUOY_IDS, (Serializable) buoyIds);
         outState.putSerializable(EXTRA_BUOY_OPTIONS, (Serializable) buoyOptions);
+        outState.putString(EXTRA_SOUND, sound);
     }
 
     private void syncCustomFromState() {
         buoyTextView.setText(buoyIds.size() + " buoys selected");
         conditionsTextView.setText(expressions.size() + " conditions");
+        soundTextView.setText(sound == null ? "None" : sound);
     }
 
     class DialogCheckboxListener implements DialogInterface.OnMultiChoiceClickListener {
@@ -374,12 +439,24 @@ public class AlertActivity extends AppCompatActivity {
     class UpdateEnabledCallback implements Callback<Void> {
         @Override
         public void onSuccess(Void aVoid) {
-            buoyDb.updateRule(ruleId, buoyIds, new UpdateBuoyIdsCallback());
+            buoyDb.updateRule(ruleId, buoyIds, new UpdateSoundCallback());
         }
 
         @Override
         public void onError(Throwable t) {
             logger.error("error occurred updating enabled", t);
+        }
+    }
+
+    class UpdateSoundCallback implements Callback<Void> {
+        @Override
+        public void onSuccess(Void aVoid) {
+            buoyDb.updateRuleSound(ruleId, sound, new UpdateBuoyIdsCallback());
+        }
+
+        @Override
+        public void onError(Throwable t) {
+            logger.error("error occurred updating sound", t);
         }
     }
 

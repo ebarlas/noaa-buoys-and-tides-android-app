@@ -18,7 +18,7 @@ public class SqlBuoyDbHelper extends SQLiteOpenHelper {
     private static final String SQL_DELETE = "delete from buoys where id not in (%s)";
 
     public SqlBuoyDbHelper(Context context) {
-        super(context, "buoys", null, 7);
+        super(context, "buoys", null, 8);
     }
 
     @Override
@@ -47,7 +47,8 @@ public class SqlBuoyDbHelper extends SQLiteOpenHelper {
         db.execSQL("create table buoyrules (" +
                 "id integer primary key autoincrement," +
                 "name text unique not null," +
-                "enabled integer not null" +
+                "enabled integer not null," +
+                "sound text" +
                 ")");
 
         db.execSQL("create index idx_buoyrules_name on buoyrules (name asc)");

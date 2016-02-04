@@ -1,6 +1,7 @@
 package barlas.noaa.buoy;
 
 import android.support.annotation.NonNull;
+import android.support.annotation.Nullable;
 
 import java.io.Serializable;
 import java.util.List;
@@ -15,12 +16,15 @@ public class BuoyRule implements Serializable {
     @NonNull
     private final Set<String> buoyIds;
     private final boolean enabled;
+    @Nullable
+    private final String sound;
 
-    public BuoyRule(@NonNull String name, @NonNull List<BuoyExpression> expressions, @NonNull Set<String> buoyIds, boolean enabled) {
+    public BuoyRule(@NonNull String name, @NonNull List<BuoyExpression> expressions, @NonNull Set<String> buoyIds, boolean enabled, @Nullable String sound) {
         this.name = name;
         this.expressions = expressions;
         this.buoyIds = buoyIds;
         this.enabled = enabled;
+        this.sound = sound;
     }
 
     @NonNull
@@ -40,6 +44,11 @@ public class BuoyRule implements Serializable {
 
     public boolean isEnabled() {
         return enabled;
+    }
+
+    @Nullable
+    public String getSound() {
+        return sound;
     }
 
     public boolean evaluate(@NonNull List<BuoyObservation> observations) {

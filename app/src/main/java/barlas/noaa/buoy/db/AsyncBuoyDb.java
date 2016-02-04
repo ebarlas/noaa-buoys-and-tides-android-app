@@ -1,6 +1,7 @@
 package barlas.noaa.buoy.db;
 
 import android.support.annotation.NonNull;
+import android.support.annotation.Nullable;
 import android.support.annotation.Size;
 
 import java.util.List;
@@ -54,6 +55,12 @@ public interface AsyncBuoyDb {
      */
     @NonNull
     Future<?> updateRule(long ruleId, @NonNull String name, @NonNull Callback<Void> callback);
+
+    /**
+     * Update {@link BuoyRule} with new sound.
+     */
+    @NonNull
+    Future<?> updateRuleSound(long ruleId, @Nullable String sound, @NonNull Callback<Void> callback);
 
     /**
      * Update {@link BuoyRule} enabled state.

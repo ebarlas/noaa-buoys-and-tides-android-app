@@ -44,6 +44,7 @@ public class SqlBuoyDb extends SqlDbSupport implements BuoyDb {
     private static final String RULE_ID = "id";
     private static final String RULE_NAME = "name";
     private static final String RULE_ENABLED = "enabled";
+    private static final String RULE_SOUND = "sound";
 
     private static final String MEMBER_RULEID = "ruleid";
     private static final String MEMBER_BUOYID = "buoyid";
@@ -159,7 +160,8 @@ public class SqlBuoyDb extends SqlDbSupport implements BuoyDb {
         String[] columns = {
                 RULE_ID,
                 RULE_NAME,
-                RULE_ENABLED
+                RULE_ENABLED,
+                RULE_SOUND
         };
 
         Cursor cursor = db.query(TABLE_RULES, columns, null, null, null, null, null);
@@ -172,6 +174,7 @@ public class SqlBuoyDb extends SqlDbSupport implements BuoyDb {
             long ruleId = getLong(cursor, RULE_ID);
             String name = getString(cursor, RULE_NAME);
             boolean enabled = getBoolean(cursor, RULE_ENABLED);
+            String sound = getString(cursor, RULE_SOUND);
 
             List<BuoyExpression> list = expressions.get(ruleId);
             if (list == null) {
@@ -183,7 +186,7 @@ public class SqlBuoyDb extends SqlDbSupport implements BuoyDb {
                 set = new HashSet<>();
             }
 
-            rules.put(ruleId, new BuoyRule(name, list, set, enabled));
+            rules.put(ruleId, new BuoyRule(name, list, set, enabled, sound));
         }
 
         return rules;
@@ -196,7 +199,8 @@ public class SqlBuoyDb extends SqlDbSupport implements BuoyDb {
 
         String[] columns = {
                 RULE_ID,
-                RULE_NAME
+                RULE_NAME,
+                RULE_SOUND
         };
 
         Cursor cursor = db.query(TABLE_RULES, columns, RULE_ENABLED + " = ?", new String[]{enabled ? "1" : "0"}, null, null, null);
@@ -208,6 +212,7 @@ public class SqlBuoyDb extends SqlDbSupport implements BuoyDb {
         while (cursor.moveToNext()) {
             long ruleId = getLong(cursor, RULE_ID);
             String name = getString(cursor, RULE_NAME);
+            String sound = getString(cursor, RULE_SOUND);
 
             List<BuoyExpression> list = expressions.get(ruleId);
             if (list == null) {
@@ -219,7 +224,7 @@ public class SqlBuoyDb extends SqlDbSupport implements BuoyDb {
                 set = new HashSet<>();
             }
 
-            rules.put(ruleId, new BuoyRule(name, list, set, enabled));
+            rules.put(ruleId, new BuoyRule(name, list, set, enabled, sound));
         }
 
         return rules;
@@ -232,7 +237,8 @@ public class SqlBuoyDb extends SqlDbSupport implements BuoyDb {
 
         String[] columns = {
                 RULE_NAME,
-                RULE_ENABLED
+                RULE_ENABLED,
+                RULE_SOUND
         };
 
         Cursor cursor = db.query(TABLE_RULES, columns, RULE_ID + " = ?", new String[]{Long.toString(ruleId)}, null, null, null);
@@ -243,8 +249,9 @@ public class SqlBuoyDb extends SqlDbSupport implements BuoyDb {
 
         String name = getString(cursor, RULE_NAME);
         boolean enabled = getBoolean(cursor, RULE_ENABLED);
+        String sound = getString(cursor, RULE_SOUND);
 
-        return new BuoyRule(name, getBuoyExpressions(db, ruleId), getBuoyRuleMembers(db, ruleId), enabled);
+        return new BuoyRule(name, getBuoyExpressions(db, ruleId), getBuoyRuleMembers(db, ruleId), enabled, sound);
     }
 
     @Override
@@ -274,6 +281,18 @@ public class SqlBuoyDb extends SqlDbSupport implements BuoyDb {
             }
         } catch (SQLiteConstraintException e) {
             throw new DuplicateRuleNameException(name);
+        }
+    }
+
+    @Override
+    public void updateRuleSound(long ruleId, @Nullable String sound) {
+        SQLiteDatabase db = dbHelper.getWritableDatabase();
+        ContentValues values = new ContentValues();
+        values.put(RULE_SOUND, sound);
+
+        int count = db.update(TABLE_RULES, values, RULE_ID + " = ?", new String[]{Long.toString(ruleId)});
+        if (count == 0) {
+            throw new InvalidRuleIdException(ruleId);
         }
     }
 

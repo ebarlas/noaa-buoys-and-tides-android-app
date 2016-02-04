@@ -1,6 +1,7 @@
 package barlas.noaa.buoy.db.sql;
 
 import android.support.annotation.NonNull;
+import android.support.annotation.Nullable;
 import android.support.annotation.Size;
 
 import java.util.List;
@@ -93,6 +94,17 @@ public class SqlAsyncBuoyDb extends SqlBuoyDb implements BuoyDb, AsyncBuoyDb {
             @Override
             public void run() {
                 updateRule(ruleId, name);
+            }
+        }, callback));
+    }
+
+    @NonNull
+    @Override
+    public Future<?> updateRuleSound(final long ruleId, @Nullable final String sound, @NonNull Callback<Void> callback) {
+        return executorService.submit(new CallbackRunnable(new Runnable() {
+            @Override
+            public void run() {
+                updateRuleSound(ruleId, sound);
             }
         }, callback));
     }

@@ -93,7 +93,7 @@ public abstract class TaskSupport implements Task {
         listeners.remove(listener);
     }
 
-    private void runTask(String client) {
+    public void runTask(String client) {
         try {
             logger.info("starting [" + type + "] task" + (client != null ? " for client [" + client + "]" : ""));
             notifyStarted();

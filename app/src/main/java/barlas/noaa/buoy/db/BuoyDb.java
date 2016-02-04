@@ -73,6 +73,11 @@ public interface BuoyDb {
     void updateRule(long ruleId, @NonNull String name);
 
     /**
+     * Update {@link BuoyRule} with new sound.
+     */
+    void updateRuleSound(long ruleId, @Nullable String sound);
+
+    /**
      * Update {@link BuoyRule} enabled state.
      */
     void updateRule(long ruleId, boolean enabled);

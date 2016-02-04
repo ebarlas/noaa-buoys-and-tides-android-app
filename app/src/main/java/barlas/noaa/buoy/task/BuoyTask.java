@@ -19,7 +19,6 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.Date;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
@@ -29,8 +28,8 @@ import java.util.TreeSet;
 import java.util.concurrent.TimeUnit;
 
 import barlas.noaa.R;
-import barlas.noaa.android.activity.BuoyActivity;
 import barlas.noaa.android.activity.DrawerMainActivity;
+import barlas.noaa.android.sound.SoundRepository;
 import barlas.noaa.buoy.Buoy;
 import barlas.noaa.buoy.BuoyConfiguration;
 import barlas.noaa.buoy.BuoyObservation;
@@ -44,11 +43,6 @@ import barlas.noaa.task.TaskSupport;
 import barlas.noaa.units.ConversionUtil;
 
 public class BuoyTask extends TaskSupport {
-
-    private static final String EXTRA_BUOY = "buoy";
-    private static final String EXTRA_TYPE = "type";
-
-    private static final String TYPE_ALERT = "ALERT";
 
     private static final int REQUEST_CODE_PENDING_INTENT = 75;
 
@@ -67,14 +61,11 @@ public class BuoyTask extends TaskSupport {
     private final BuoyDb db;
     @NonNull
     private final BuoyClient client;
-    @NonNull
-    private final Uri sound;
 
     public BuoyTask(@NonNull Context context, @NonNull Logger logger, @NonNull BuoyDb db, @NonNull BuoyClient client) {
         super(context, logger, "buoy");
         this.db = db;
         this.client = client;
-        this.sound = Uri.parse("android.resource://" + context.getPackageName() + "/" + R.raw.rhea);
     }
 
     @Override
@@ -246,12 +237,10 @@ public class BuoyTask extends TaskSupport {
     }
 
     private void doSendNotification(List<NotificationGroup> groups) {
-        List<String> ruleNames = new ArrayList<>();
+        Set<String> ruleNames = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
         for (NotificationGroup group : groups) {
             ruleNames.add(group.rule.getName());
         }
-
-        Collections.sort(ruleNames, String.CASE_INSENSITIVE_ORDER);
 
         Set<String> buoyNames = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
         for (NotificationGroup group : groups) {
@@ -266,9 +255,9 @@ public class BuoyTask extends TaskSupport {
                 .setContentTitle(groups.size() + " new buoy alerts")
                 .setContentText(TextUtils.join(", ", ruleNames))
                 .setSubText(TextUtils.join(", ", buoyNames))
-                .setSound(sound)
+                .setSound(soundUri(findFirstSound(groups)))
                 .setVibrate(VIBRATE_PATTERN)
-                .setContentIntent(alertFragmentPendingIntent());
+                .setContentIntent(buoyFragmentPendingIntent());
 
         NotificationManager notificationManager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
         notificationManager.notify(ruleNames.hashCode(), mBuilder.build());
@@ -279,21 +268,21 @@ public class BuoyTask extends TaskSupport {
     private void doSendNotification(NotificationGroup group) {
         BuoyRule rule = group.rule;
 
-        List<String> buoyNames = new ArrayList<>();
+        Set<String> buoyNames = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
         for (BuoyTuple tuple : group.tuples) {
             buoyNames.add(tuple.buoy.getName());
         }
 
-        Collections.sort(buoyNames, String.CASE_INSENSITIVE_ORDER);
+        Uri uri = soundUri(rule.getSound());
 
         NotificationCompat.Builder mBuilder = new NotificationCompat.Builder(context)
                 .setColor(Color.BLUE)
                 .setSmallIcon(R.drawable.buoy)
                 .setContentTitle(rule.getName())
                 .setContentText(TextUtils.join(", ", buoyNames))
-                .setSound(sound)
+                .setSound(uri)
                 .setVibrate(VIBRATE_PATTERN)
-                .setContentIntent(alertFragmentPendingIntent());
+                .setContentIntent(buoyFragmentPendingIntent());
 
         NotificationManager notificationManager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
         notificationManager.notify(group.rule.getName().hashCode(), mBuilder.build());
@@ -307,15 +296,17 @@ public class BuoyTask extends TaskSupport {
                 tuple.observation.getDominantPeriod(),
                 format(tuple.observation.getTime()));
 
+        Uri uri = soundUri(rule.getSound());
+
         NotificationCompat.Builder mBuilder = new NotificationCompat.Builder(context)
                 .setColor(Color.BLUE)
                 .setSmallIcon(R.drawable.buoy)
                 .setContentTitle(rule.getName())
                 .setContentText(tuple.buoy.getName())
                 .setSubText(text)
-                .setSound(sound)
+                .setSound(uri)
                 .setVibrate(VIBRATE_PATTERN)
-                .setContentIntent(buoyActivityPendingIntent(tuple.buoy));
+                .setContentIntent(buoyFragmentPendingIntent());
 
         NotificationManager notificationManager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
         notificationManager.notify(rule.getName().hashCode(), mBuilder.build());
@@ -323,19 +314,23 @@ public class BuoyTask extends TaskSupport {
         logger.info("sent [" + rule.getName() + "] buoy notification");
     }
 
-    private PendingIntent buoyActivityPendingIntent(Buoy buoy) {
-        Intent parentIntent = new Intent(context, DrawerMainActivity.class);
-        Intent resultIntent = new Intent(context, BuoyActivity.class);
-        resultIntent.putExtra(EXTRA_BUOY, buoy);
-        TaskStackBuilder stackBuilder = TaskStackBuilder.create(context);
-        stackBuilder.addNextIntent(parentIntent);
-        stackBuilder.addNextIntent(resultIntent);
-        return stackBuilder.getPendingIntent(REQUEST_CODE_PENDING_INTENT, PendingIntent.FLAG_CANCEL_CURRENT);
+    private String findFirstSound(List<NotificationGroup> groups) {
+        for (NotificationGroup group : groups) {
+            String sound = group.rule.getSound();
+            if (sound != null) {
+                return sound;
+            }
+        }
+
+        return null;
     }
 
-    private PendingIntent alertFragmentPendingIntent() {
+    private Uri soundUri(String name) {
+        return Uri.parse("android.resource://" + context.getPackageName() + "/" + SoundRepository.findResource(name));
+    }
+
+    private PendingIntent buoyFragmentPendingIntent() {
         Intent intent = new Intent(context, DrawerMainActivity.class);
-        intent.putExtra(EXTRA_TYPE, TYPE_ALERT);
         TaskStackBuilder stackBuilder = TaskStackBuilder.create(context);
         stackBuilder.addNextIntent(intent);
         return stackBuilder.getPendingIntent(REQUEST_CODE_PENDING_INTENT, PendingIntent.FLAG_CANCEL_CURRENT);

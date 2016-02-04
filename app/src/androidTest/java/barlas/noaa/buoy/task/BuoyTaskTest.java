@@ -24,11 +24,12 @@ import barlas.noaa.buoy.BuoyObservation;
 import barlas.noaa.buoy.BuoyRule;
 import barlas.noaa.buoy.client.BuoyClient;
 import barlas.noaa.buoy.db.BuoyDb;
+import barlas.noaa.http.Modified;
 import barlas.noaa.logger.Logger;
 
 public class BuoyTaskTest extends AndroidTestCase {
 
-    public void testTask() {
+    public void testTask() throws IOException {
         Buoy buoy = new Buoy(38.242, -123.301, "1234", "Test", "Test");
 
         long now = System.currentTimeMillis();
@@ -40,11 +41,11 @@ public class BuoyTaskTest extends AndroidTestCase {
 
         BuoyTask task = new BuoyTask(getContext(), new TestLogger(), db, client);
 
-        task.run();
+        task.execute();
         Assert.assertTrue(db.map.isEmpty());
 
         db.configurations = Collections.singletonList(new BuoyConfiguration(buoy.getId(), true));
-        task.run();
+        task.execute();
         Assert.assertEquals(1, db.map.size());
         Assert.assertEquals(buoy.getId(), db.map.keySet().iterator().next());
         Assert.assertEquals(1, db.map.values().iterator().next().size());
@@ -173,6 +174,11 @@ public class BuoyTaskTest extends AndroidTestCase {
         public List<BuoyObservation> getObservations(@NonNull String buoyId, long time) {
             return null;
         }
+
+        @Override
+        public void updateRuleSound(long ruleId, @Nullable String sound) {
+
+        }
     }
 
     static class TestBuoyClient implements BuoyClient {
@@ -185,6 +191,12 @@ public class BuoyTaskTest extends AndroidTestCase {
         @Override
         public @NonNull List<BuoyObservation> getFortyFiveDay(@NonNull String buoyId) throws IOException {
             return observations.get(buoyId);
+        }
+
+        @Nullable
+        @Override
+        public Modified<List<BuoyObservation>> getFortyFiveDayIfModified(@NonNull String buoyId, @Nullable String lastModified) throws IOException {
+            return new Modified<List<BuoyObservation>>("Wed, 03 Feb 2016 21:08:48 GMT", new ArrayList<BuoyObservation>(observations.get(buoyId)));
         }
     }
 
