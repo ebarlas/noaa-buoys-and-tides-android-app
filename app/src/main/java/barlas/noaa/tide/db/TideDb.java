@@ -69,6 +69,11 @@ public interface TideDb {
     void updateRule(long ruleId, @NonNull TideRule rule);
 
     /**
+     * Update {@link TideRule} enabled state.
+     */
+    void updateRule(long ruleId, boolean enabled);
+
+    /**
      * Delete {@link TideRule}.
      */
     void deleteRule(long ruleId);

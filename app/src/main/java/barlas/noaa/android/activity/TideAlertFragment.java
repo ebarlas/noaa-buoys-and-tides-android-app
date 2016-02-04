@@ -1,0 +1,286 @@
+package barlas.noaa.android.activity;
+
+import android.app.Activity;
+import android.content.DialogInterface;
+import android.content.Intent;
+import android.os.Bundle;
+import android.support.design.widget.FloatingActionButton;
+import android.support.v4.app.Fragment;
+import android.support.v7.app.AlertDialog;
+import android.view.LayoutInflater;
+import android.view.Menu;
+import android.view.MenuItem;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.AdapterView;
+import android.widget.ArrayAdapter;
+import android.widget.CheckBox;
+import android.widget.ListView;
+import android.widget.TextView;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import barlas.noaa.R;
+import barlas.noaa.function.Callback;
+import barlas.noaa.function.CountDownCallback;
+import barlas.noaa.logger.Logger;
+import barlas.noaa.logger.LoggerLocator;
+import barlas.noaa.tide.db.AsyncTideDb;
+import barlas.noaa.tide.db.TideDbLocator;
+import barlas.noaa.tide.db.TideRule;
+
+public class TideAlertFragment extends Fragment {
+
+    private static final int REQUEST_ADD_ALERT = 10000;
+    private static final int REQUEST_EDIT_ALERT = 10001;
+
+    private static final String EXTRA_RULE_ID = "ruleid";
+
+    private final List<RuleTuple> rules = new ArrayList<>();
+
+    private AsyncTideDb tideDb;
+    private Logger logger;
+
+    private FloatingActionButton fab;
+    private ListView listView;
+
+    private Activity activity;
+    private AlertRulesListAdapter listAdapter;
+
+    @Override
+    public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
+        super.onCreateView(inflater, container, savedInstanceState);
+
+        activity = getActivity();
+
+        logger = ((LoggerLocator) activity.getApplication()).logger();
+
+        View layout = inflater.inflate(R.layout.fragment_tide_alerts, null);
+        fab = (FloatingActionButton) layout.findViewById(R.id.fab);
+        fab.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                startAlertEditorActivity();
+            }
+        });
+
+        listAdapter = new AlertRulesListAdapter();
+        listView = (ListView) layout.findViewById(R.id.list);
+        listView.setAdapter(listAdapter);
+
+        tideDb = ((TideDbLocator) activity.getApplication()).asyncTideDb();
+        tideDb.getRules(new TideRuleCallback());
+
+        return layout;
+    }
+
+    class TideRuleCallback implements Callback<Map<Long, TideRule>> {
+        @Override
+        public void onSuccess(Map<Long, TideRule> rules) {
+            displayRulesInUiThread(rules);
+        }
+
+        @Override
+        public void onError(Throwable t) {
+            logger.error("error occurred querying tide rules", t);
+        }
+    }
+
+    @Override
+    public void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+
+        if (resultCode == Activity.RESULT_OK) {
+            if (requestCode == REQUEST_ADD_ALERT || requestCode == REQUEST_EDIT_ALERT) {
+                tideDb.getRules(new TideRuleCallback());
+            }
+        }
+    }
+
+    private void displayRulesInUiThread(final Map<Long, TideRule> map) {
+        activity.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                rules.clear();
+                for (Map.Entry<Long, TideRule> entry : map.entrySet()) {
+                    rules.add(new RuleTuple(entry.getValue(), entry.getKey()));
+                }
+
+                Collections.sort(rules);
+
+                listAdapter.notifyDataSetChanged();
+
+                listView.setOnItemClickListener(new AdapterView.OnItemClickListener() {
+                    @Override
+                    public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
+                        startAlertEditorActivity(position);
+                    }
+                });
+            }
+        });
+    }
+
+    @Override
+    public void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setHasOptionsMenu(true);
+    }
+
+    @Override
+    public void onPrepareOptionsMenu(Menu menu) {
+        super.onPrepareOptionsMenu(menu);
+        menu.findItem(R.id.sort).setVisible(false);
+    }
+
+    @Override
+    public boolean onOptionsItemSelected(MenuItem item) {
+        if (item.getItemId() == R.id.remove) {
+            final DialogCheckboxListener listener = new DialogCheckboxListener();
+            String[] names = getRuleNames();
+
+            new AlertDialog.Builder(activity)
+                    .setTitle("Remove Alerts")
+                    .setMultiChoiceItems(names, null, listener)
+                    .setPositiveButton("OK", new DialogInterface.OnClickListener() {
+                        @Override
+                        public void onClick(DialogInterface dialog, int id) {
+                            DeleteAlertCallback callback = new DeleteAlertCallback(listener.selected.size());
+                            for (int index : listener.selected) {
+                                tideDb.deleteRule(rules.get(index).id, callback);
+                            }
+                        }
+                    })
+                    .setNegativeButton("Cancel", new DialogInterface.OnClickListener() {
+                        @Override
+                        public void onClick(DialogInterface dialog, int id) {
+                        }
+                    })
+                    .create()
+                    .show();
+
+            return true;
+        }
+
+        return super.onOptionsItemSelected(item);
+    }
+
+    class DeleteAlertCallback extends CountDownCallback<Void> {
+        DeleteAlertCallback(int count) {
+            super(count);
+        }
+
+        @Override
+        public void onSuccess(Void v, boolean done) {
+            if (done) {
+                tideDb.getRules(new TideRuleCallback());
+            }
+        }
+
+        @Override
+        public void onError(Throwable t) {
+            logger.error("error occurred deleting alert", t);
+        }
+    }
+
+    String[] getRuleNames() {
+        String[] names = new String[rules.size()];
+        for (int i=0; i<names.length; i++) {
+            names[i] = rules.get(i).rule.getName();
+        }
+        return names;
+    }
+
+    class DialogCheckboxListener implements DialogInterface.OnMultiChoiceClickListener {
+        final Set<Integer> selected = new HashSet<>();
+
+        @Override
+        public void onClick(DialogInterface dialog, int which, boolean isChecked) {
+            if (isChecked) {
+                selected.add(which);
+            } else {
+                selected.remove(which);
+            }
+        }
+    }
+
+    protected void startAlertEditorActivity() {
+        Intent intent = new Intent(activity, TideAlertActivity.class);;
+        activity.startActivityForResult(intent, REQUEST_ADD_ALERT);
+    }
+
+    protected void startAlertEditorActivity(int position) {
+        RuleTuple tuple = rules.get(position);
+        Intent intent = new Intent(activity, TideAlertActivity.class);
+        intent.putExtra(EXTRA_RULE_ID, tuple.id);
+        activity.startActivityForResult(intent, REQUEST_EDIT_ALERT);
+    }
+
+    class AlertRulesListAdapter extends ArrayAdapter<RuleTuple> {
+        private AlertRulesListAdapter() {
+            super(activity, R.layout.listitem_tide_alert, rules);
+        }
+
+        @Override
+        public View getView(int position, View convertView, ViewGroup parent) {
+            final RuleTuple tuple = rules.get(position);
+            TideRule rule = tuple.rule;
+
+            ViewGroup container;
+            if (convertView == null) {
+                container = (ViewGroup) LayoutInflater.from(getContext()).inflate(R.layout.listitem_tide_alert, null);
+            } else {
+                container = (ViewGroup) convertView;
+            }
+
+            final CheckBox enabledCheckbox = (CheckBox) container.findViewById(R.id.chk_enabled);
+            TextView nameView = (TextView) container.findViewById(R.id.txt_alert_name);
+            TextView stationsView = (TextView) container.findViewById(R.id.txt_tide_stations);
+
+            enabledCheckbox.setChecked(rule.isEnabled());
+            nameView.setText(rule.getName());
+            stationsView.setText(rule.getStationIds().size() + " tide stations enabled");
+
+            enabledCheckbox.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    tideDb.updateRule(tuple.id, enabledCheckbox.isChecked(), new EnabledCallback());
+                }
+            });
+
+            return container;
+        }
+
+    }
+
+    class EnabledCallback implements Callback<Void> {
+        @Override
+        public void onSuccess(Void v) {
+            tideDb.getRules(new TideRuleCallback());
+        }
+
+        @Override
+        public void onError(Throwable t) {
+            logger.error("error occurred changing enabled state", t);
+        }
+    }
+
+    public static class RuleTuple implements Comparable<RuleTuple> {
+        final TideRule rule;
+        final long id;
+
+        RuleTuple(TideRule rule, long id) {
+            this.rule = rule;
+            this.id = id;
+        }
+
+        @Override
+        public int compareTo(RuleTuple rt) {
+            return rule.getName().compareToIgnoreCase(rt.rule.getName());
+        }
+    }
+}

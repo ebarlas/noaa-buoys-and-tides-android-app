@@ -1,5 +1,6 @@
 package barlas.noaa.android.activity;
 
+import android.content.Intent;
 import android.content.res.Configuration;
 import android.os.Bundle;
 import android.support.design.widget.NavigationView;
@@ -17,16 +18,22 @@ import barlas.noaa.R;
 public class DrawerMainActivity extends AppCompatActivity {
 
     private static final String EXTRA_TYPE = "type";
+    private static final String EXTRA_ALERT_TYPE = "alerttype";
 
     enum Type {
         BUOY, TIDE, ALERT, LOG
     }
 
-    NavigationView navView;
-    DrawerLayout drawerLayout;
-    ActionBarDrawerToggle drawerToggle;
-    Type type;
-    Type nextType;
+    enum AlertType {
+        BUOY, TIDE
+    }
+
+    private NavigationView navView;
+    private DrawerLayout drawerLayout;
+    private ActionBarDrawerToggle drawerToggle;
+    private Type type;
+    private Type nextType;
+    private AlertType alertType;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -40,18 +47,48 @@ public class DrawerMainActivity extends AppCompatActivity {
             type = savedInstanceState.getString(EXTRA_TYPE);
         }
 
-        setState(type != null ? Type.valueOf(type) : Type.BUOY);
+        String alertType = getIntent().getStringExtra(EXTRA_ALERT_TYPE);
+        if (alertType == null && savedInstanceState != null) {
+            alertType = savedInstanceState.getString(EXTRA_ALERT_TYPE);
+        }
+
+        Type t = type != null ? Type.valueOf(type) : Type.BUOY;
+        AlertType at = alertType != null ? AlertType.valueOf(alertType) : AlertType.BUOY;
+        setState(t, at);
     }
 
     @Override
     protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
         outState.putString(EXTRA_TYPE, type.name());
+        outState.putString(EXTRA_ALERT_TYPE, findAlertType().name());
     }
 
-    private void setState(Type type) {
+    @Override
+    public void onActivityResult(int requestCode, int resultCode, Intent data) {
+        // unfortunate handling for alert fragment, due to sub-fragments
+        // http://stackoverflow.com/questions/28496682/onactivityresult-not-call-in-the-fragment
+        Fragment fragment = getAlertFragment();
+        if (fragment != null) {
+            fragment.onActivityResult(requestCode, resultCode, data);
+        } else {
+            super.onActivityResult(requestCode, resultCode, data);
+        }
+    }
+
+    private AlertType findAlertType() {
+        AlertFragment fragment = getAlertFragment();
+        return fragment == null ? AlertType.BUOY : (fragment.showingBuoyTab() ? AlertType.BUOY : AlertType.TIDE);
+    }
+
+    private AlertFragment getAlertFragment() {
+        return (AlertFragment) getSupportFragmentManager().findFragmentByTag(Type.ALERT.name());
+    }
+
+    private void setState(Type type, AlertType alertType) {
         FragmentManager fragmentManager = getSupportFragmentManager();
         this.type = type;
+        this.alertType = alertType;
 
         String title;
         Fragment fragment;
@@ -65,7 +102,7 @@ public class DrawerMainActivity extends AppCompatActivity {
             navView.setCheckedItem(R.id.nav_tides);
         } else if (type == Type.ALERT) {
             title = "Alerts";
-            fragment = new BuoyAlertFragment();
+            fragment = AlertFragment.newInstance(alertType == AlertType.BUOY);
             navView.setCheckedItem(R.id.nav_alerts);
         } else {
             title = "Log";
@@ -73,7 +110,7 @@ public class DrawerMainActivity extends AppCompatActivity {
             navView.setCheckedItem(R.id.nav_log);
         }
 
-        fragmentManager.beginTransaction().replace(R.id.content_frame, fragment).commit();
+        fragmentManager.beginTransaction().replace(R.id.content_frame, fragment, type.name()).commit();
         getSupportActionBar().setTitle(title);
     }
 
@@ -117,7 +154,7 @@ public class DrawerMainActivity extends AppCompatActivity {
             super.onDrawerClosed(drawerView);
 
             if (nextType != null && nextType != type) {
-                setState(nextType);
+                setState(nextType, alertType);
                 nextType = null;
             }
         }

@@ -293,6 +293,7 @@ public class SqlTideDb extends SqlDbSupport implements TideDb {
             db.delete(TABLE_MEMBERS, MEMBER_RULEID + " = ?", new String[]{Long.toString(ruleId)});
 
             for (String stationId : rule.getStationIds()) {
+                values = new ContentValues();
                 values.put(MEMBER_RULEID, ruleId);
                 values.put(MEMBER_STATIONID, stationId);
                 db.insertOrThrow(TABLE_MEMBERS, null, values);
@@ -303,6 +304,18 @@ public class SqlTideDb extends SqlDbSupport implements TideDb {
             throw new DuplicateRuleNameException(rule.getName());
         } finally {
             db.endTransaction();
+        }
+    }
+
+    @Override
+    public void updateRule(long ruleId, boolean enabled) {
+        SQLiteDatabase db = dbHelper.getWritableDatabase();
+        ContentValues values = new ContentValues();
+        values.put(RULE_ENABLED, enabled ? 1 : 0);
+
+        int count = db.update(TABLE_RULES, values, RULE_ID + " = ?", new String[]{Long.toString(ruleId)});
+        if (count == 0) {
+            throw new InvalidRuleIdException(ruleId);
         }
     }
 

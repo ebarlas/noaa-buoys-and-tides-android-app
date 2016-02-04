@@ -75,6 +75,12 @@
         </activity>
 
         <activity
+            android:windowSoftInputMode="stateUnchanged"
+            android:name=".android.activity.TideAlertActivity"
+            android:label="@string/title_activity_main" >
+        </activity>
+
+        <activity
             android:name=".android.activity.BuoyConditionsActivity"
             android:label="@string/title_activity_main" >
         </activity>
