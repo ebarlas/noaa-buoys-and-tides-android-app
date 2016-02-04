@@ -14,7 +14,7 @@ import barlas.noaa.tide.TideStations;
 
 public class SqlTideDbHelper extends SQLiteOpenHelper {
 
-    private static final String SQL_INSERT = "insert into tidestations (id, enabled, alerthigh, alertlow) values ('%s', 0, 0, 0)";
+    private static final String SQL_INSERT = "insert into tidestations (id, enabled) values ('%s', 0)";
     private static final String SQL_DELETE = "delete from tidestations where id not in (%s)";
 
     public SqlTideDbHelper(Context context) {
@@ -25,9 +25,7 @@ public class SqlTideDbHelper extends SQLiteOpenHelper {
     public void onCreate(SQLiteDatabase db) {
         db.execSQL("create table tidestations (" +
                 "id text primary key," +
-                "enabled integer not null," +
-                "alerthigh integer not null," +
-                "alertlow integer not null" +
+                "enabled integer not null" +
                 ")");
 
         db.execSQL("create table tides (" +
