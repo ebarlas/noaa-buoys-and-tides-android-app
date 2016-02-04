@@ -25,7 +25,7 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 import barlas.noaa.R;
-import barlas.noaa.android.sound.SoundRepository;
+import barlas.noaa.sound.SoundRepository;
 import barlas.noaa.buoy.Buoy;
 import barlas.noaa.buoy.BuoyConfiguration;
 import barlas.noaa.buoy.BuoyExpression;

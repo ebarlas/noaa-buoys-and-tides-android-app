@@ -2,11 +2,11 @@ package barlas.noaa.android.activity;
 
 import android.app.Activity;
 import android.app.Application;
-import android.app.Fragment;
 import android.content.Intent;
 import android.os.Bundle;
 import android.support.annotation.NonNull;
 import android.support.design.widget.FloatingActionButton;
+import android.support.v4.app.Fragment;
 import android.util.TypedValue;
 import android.view.LayoutInflater;
 import android.view.MenuItem;

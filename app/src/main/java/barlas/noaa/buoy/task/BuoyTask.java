@@ -1,5 +1,6 @@
 package barlas.noaa.buoy.task;
 
+import android.app.Activity;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.TaskStackBuilder;
@@ -28,8 +29,7 @@ import java.util.TreeSet;
 import java.util.concurrent.TimeUnit;
 
 import barlas.noaa.R;
-import barlas.noaa.android.activity.DrawerMainActivity;
-import barlas.noaa.android.sound.SoundRepository;
+import barlas.noaa.sound.SoundRepository;
 import barlas.noaa.buoy.Buoy;
 import barlas.noaa.buoy.BuoyConfiguration;
 import barlas.noaa.buoy.BuoyObservation;
@@ -61,11 +61,14 @@ public class BuoyTask extends TaskSupport {
     private final BuoyDb db;
     @NonNull
     private final BuoyClient client;
+    @NonNull
+    private final Class<? extends Activity> activityClass;
 
-    public BuoyTask(@NonNull Context context, @NonNull Logger logger, @NonNull BuoyDb db, @NonNull BuoyClient client) {
+    public BuoyTask(@NonNull Context context, @NonNull Logger logger, @NonNull BuoyDb db, @NonNull BuoyClient client, @NonNull Class<? extends Activity> activityClass) {
         super(context, logger, "buoy");
         this.db = db;
         this.client = client;
+        this.activityClass = activityClass;
     }
 
     @Override
@@ -330,7 +333,7 @@ public class BuoyTask extends TaskSupport {
     }
 
     private PendingIntent buoyFragmentPendingIntent() {
-        Intent intent = new Intent(context, DrawerMainActivity.class);
+        Intent intent = new Intent(context, activityClass);
         TaskStackBuilder stackBuilder = TaskStackBuilder.create(context);
         stackBuilder.addNextIntent(intent);
         return stackBuilder.getPendingIntent(REQUEST_CODE_PENDING_INTENT, PendingIntent.FLAG_CANCEL_CURRENT);

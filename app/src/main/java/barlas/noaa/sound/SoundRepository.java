@@ -1,4 +1,4 @@
-package barlas.noaa.android.sound;
+package barlas.noaa.sound;
 
 import barlas.noaa.R;
 

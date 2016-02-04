@@ -9,6 +9,7 @@ import android.support.annotation.NonNull;
 
 import java.util.concurrent.TimeUnit;
 
+import barlas.noaa.android.activity.DrawerMainActivity;
 import barlas.noaa.android.sync.SyncAdapter;
 import barlas.noaa.android.sync.SyncAdapterLocator;
 import barlas.noaa.buoy.client.BuoyClient;
@@ -68,7 +69,7 @@ public class LocatorApplication extends Application implements SyncAdapterLocato
         SqlAsyncBuoyDb buoyDb = new SqlAsyncBuoyDb(new SqlBuoyDbHelper(this));
         this.buoyDb = buoyDb;
         this.asyncBuoyDb = buoyDb;
-        buoyTask = new BuoyTask(this, logger, buoyDb, buoyClient);
+        buoyTask = new BuoyTask(this, logger, buoyDb, buoyClient, DrawerMainActivity.class);
         tideClient = new HttpTideClient();
         SqlAsyncTideDb tideDb = new SqlAsyncTideDb(new SqlTideDbHelper(this));
         this.tideDb = tideDb;
