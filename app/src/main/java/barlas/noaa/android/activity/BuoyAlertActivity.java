@@ -84,7 +84,7 @@ public class BuoyAlertActivity extends AppCompatActivity {
             ruleId = getIntent().getLongExtra(EXTRA_RULE_ID, 0);
         }
 
-        setContentView(R.layout.activity_alert);
+        setContentView(R.layout.activity_buoy_alert);
 
         nameEditText = (EditText) findViewById(R.id.txt_name);
         nameLayout = (TextInputLayout) findViewById(R.id.layout_name);

@@ -73,7 +73,7 @@ public class BuoyAlertFragment extends Fragment {
 
         logger = ((LoggerLocator) activity.getApplication()).logger();
 
-        View layout = inflater.inflate(R.layout.fragment_alerts, null);
+        View layout = inflater.inflate(R.layout.fragment_buoy_alerts, null);
         fab = (FloatingActionButton) layout.findViewById(R.id.fab);
         fab.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -282,7 +282,7 @@ public class BuoyAlertFragment extends Fragment {
 
     class AlertRulesListAdapter extends ArrayAdapter<RuleTuple> {
         private AlertRulesListAdapter() {
-            super(activity, R.layout.listitem_alert, rules);
+            super(activity, R.layout.listitem_buoy_alert, rules);
         }
 
         @Override
@@ -293,7 +293,7 @@ public class BuoyAlertFragment extends Fragment {
 
             ViewGroup container;
             if (convertView == null) {
-                container = (ViewGroup) LayoutInflater.from(getContext()).inflate(R.layout.listitem_alert, null);
+                container = (ViewGroup) LayoutInflater.from(getContext()).inflate(R.layout.listitem_buoy_alert, null);
             } else {
                 container = (ViewGroup) convertView;
             }

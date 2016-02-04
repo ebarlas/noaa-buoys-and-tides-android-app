@@ -54,7 +54,7 @@ public class BuoyConditionsActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        setContentView(R.layout.activity_conditions);
+        setContentView(R.layout.activity_buoy_conditions);
 
         listView = (ListView) findViewById(R.id.list_conditions);
         FloatingActionButton fab = (FloatingActionButton) findViewById(R.id.fab);
@@ -163,7 +163,7 @@ public class BuoyConditionsActivity extends AppCompatActivity {
 
     class ConditionsListAdapter extends ArrayAdapter<BuoyExpression> {
         private ConditionsListAdapter() {
-            super(BuoyConditionsActivity.this, R.layout.listitem_condition, expressions);
+            super(BuoyConditionsActivity.this, R.layout.listitem_buoy_condition, expressions);
         }
 
         @Override
@@ -172,7 +172,7 @@ public class BuoyConditionsActivity extends AppCompatActivity {
 
             ViewGroup container;
             if (convertView == null) {
-                container = (ViewGroup) LayoutInflater.from(getContext()).inflate(R.layout.listitem_condition, null);
+                container = (ViewGroup) LayoutInflater.from(getContext()).inflate(R.layout.listitem_buoy_condition, null);
             } else {
                 container = (ViewGroup) convertView;
             }

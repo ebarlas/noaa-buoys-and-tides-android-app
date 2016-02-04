@@ -83,7 +83,7 @@ public class BuoyConditionActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        setContentView(R.layout.activity_condition);
+        setContentView(R.layout.activity_buoy_condition);
 
         metricTextView = (TextView) findViewById(R.id.txt_metric);
         operationTextView = (TextView) findViewById(R.id.txt_operation);

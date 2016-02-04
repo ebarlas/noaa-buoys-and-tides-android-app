@@ -66,7 +66,7 @@ public class BuoyGraphActivity extends Activity {
                 WindowManager.LayoutParams.FLAG_FULLSCREEN,
                 WindowManager.LayoutParams.FLAG_FULLSCREEN);
 
-        setContentView(R.layout.activity_buoygraph);
+        setContentView(R.layout.activity_buoy_graph);
 
         int days = DAYS_INIT;
         if (savedInstanceState != null) {
