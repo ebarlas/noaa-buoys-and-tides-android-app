@@ -313,6 +313,7 @@ public class SqlBuoyDb extends SqlDbSupport implements BuoyDb {
         values.put(RULE_SOUND, rule.getSound());
         values.put(RULE_ENABLED, rule.isEnabled() ? 1 : 0);
 
+        db.beginTransaction();
         try {
             int count = db.update(TABLE_RULES, values, RULE_ID + " = ?", new String[]{Long.toString(ruleId)});
             if (count == 0) {
@@ -340,6 +341,8 @@ public class SqlBuoyDb extends SqlDbSupport implements BuoyDb {
             }
         } catch (SQLiteConstraintException e) {
             throw new DuplicateRuleNameException(rule.getName());
+        } finally {
+            db.endTransaction();
         }
     }
 

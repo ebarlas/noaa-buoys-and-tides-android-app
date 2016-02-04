@@ -5,6 +5,7 @@ import android.support.annotation.Nullable;
 import android.support.annotation.WorkerThread;
 
 import java.util.List;
+import java.util.Map;
 
 import barlas.noaa.tide.Tide;
 
@@ -38,6 +39,39 @@ public interface TideDb {
      * Update {@link TideConfiguration}.
      */
     void updateConfiguration(@NonNull String stationId, boolean enabled);
+
+    /**
+     * Get list of all {@link TideRule}.
+     */
+    @NonNull
+    Map<Long, TideRule> getRules();
+
+    /**
+     * Get list of all {@link TideRule}.
+     */
+    @NonNull
+    Map<Long, TideRule> getRules(boolean enabled);
+
+    /**
+     * Get {@link TideRule} by ID.
+     */
+    @NonNull
+    TideRule getRule(long ruleId);
+
+    /**
+     * Create new {@link TideRule}.
+     */
+    long createRule(@NonNull TideRule rule);
+
+    /**
+     * Update {@link TideRule}.
+     */
+    void updateRule(long ruleId, @NonNull TideRule rule);
+
+    /**
+     * Delete {@link TideRule}.
+     */
+    void deleteRule(long ruleId);
 
     /**
      * Replace existing {@link Tide} records with argument.

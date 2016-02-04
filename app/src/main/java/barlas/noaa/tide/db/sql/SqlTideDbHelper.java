@@ -37,6 +37,27 @@ public class SqlTideDbHelper extends SQLiteOpenHelper {
                 "foreign key (stationid) references tidestations (id) on delete cascade" +
                 ")");
 
+        db.execSQL("create table tiderules (" +
+                "id integer primary key autoincrement," +
+                "name text unique not null," +
+                "enabled integer not null," +
+                "hightide integer not null," +
+                "lowtide integer not null," +
+                "sound text" +
+                ")");
+
+        db.execSQL("create index idx_tiderules_name on tiderules (name asc)");
+
+        db.execSQL("create table tiderulemembers (" +
+                "ruleid integer not null," +
+                "stationid text not null," +
+                "primary key (ruleid, stationid)," +
+                "foreign key (ruleid) references tiderules (id) on delete cascade," +
+                "foreign key (stationid) references tidestations (id) on delete cascade" +
+                ")");
+
+        db.execSQL("create index idx_tiderulemembers_stationid on tiderulemembers (stationid asc)");
+
         updateTideStations(db);
     }
 
@@ -62,10 +83,10 @@ public class SqlTideDbHelper extends SQLiteOpenHelper {
             stationIds.add("'" + station.getId() + "'");
         }
 
-        // remove defunct buoys
+        // remove defunct stations
         db.execSQL(String.format(SQL_DELETE, TextUtils.join(", ", stationIds)));
 
-        // insert new buoys
+        // insert new stations
         for (TideStation station : stations) {
             try {
                 db.execSQL(String.format(SQL_INSERT, station.getId()));

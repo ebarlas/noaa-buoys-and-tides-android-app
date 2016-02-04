@@ -2,23 +2,33 @@ package barlas.noaa.tide.db.sql;
 
 import android.content.ContentValues;
 import android.database.Cursor;
+import android.database.sqlite.SQLiteConstraintException;
 import android.database.sqlite.SQLiteDatabase;
 import android.support.annotation.NonNull;
 import android.support.annotation.Nullable;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import barlas.noaa.sql.SqlDbSupport;
 import barlas.noaa.tide.Tide;
+import barlas.noaa.tide.db.DuplicateRuleNameException;
+import barlas.noaa.tide.db.InvalidRuleIdException;
 import barlas.noaa.tide.db.InvalidTideStationIdException;
 import barlas.noaa.tide.db.TideConfiguration;
 import barlas.noaa.tide.db.TideDb;
+import barlas.noaa.tide.db.TideRule;
 
 public class SqlTideDb extends SqlDbSupport implements TideDb {
 
     private static final String TABLE_TIDESTATIONS = "tidestations";
     private static final String TABLE_TIDES = "tides";
+    private static final String TABLE_RULES = "tiderules";
+    private static final String TABLE_MEMBERS = "tiderulemembers";
 
     private static final String STATION_ID = "id";
     private static final String STATION_ENABLED = "enabled";
@@ -27,6 +37,16 @@ public class SqlTideDb extends SqlDbSupport implements TideDb {
     private static final String TIDE_HIGH = "high";
     private static final String TIDE_LEVEL = "level";
     private static final String TIDE_TIME = "time";
+
+    private static final String RULE_ID = "id";
+    private static final String RULE_NAME = "name";
+    private static final String RULE_ENABLED = "enabled";
+    private static final String RULE_HIGHTIDE = "hightide";
+    private static final String RULE_LOWTIDE = "lowtide";
+    private static final String RULE_SOUND = "sound";
+
+    private static final String MEMBER_RULEID = "ruleid";
+    private static final String MEMBER_STATIONID = "stationid";
 
     @NonNull
     private final SqlTideDbHelper dbHelper;
@@ -118,6 +138,183 @@ public class SqlTideDb extends SqlDbSupport implements TideDb {
         }
     }
 
+    @NonNull
+    @Override
+    public Map<Long, TideRule> getRules() {
+        SQLiteDatabase db = dbHelper.getReadableDatabase();
+
+        String[] columns = {
+                RULE_ID,
+                RULE_NAME,
+                RULE_ENABLED,
+                RULE_HIGHTIDE,
+                RULE_LOWTIDE,
+                RULE_SOUND
+        };
+
+        Cursor cursor = db.query(TABLE_RULES, columns, null, null, null, null, null);
+
+        Map<Long, Set<String>> members = getTideRuleMembers(db);
+
+        Map<Long, TideRule> rules = new HashMap<>();
+        while (cursor.moveToNext()) {
+            long ruleId = getLong(cursor, RULE_ID);
+            String name = getString(cursor, RULE_NAME);
+            boolean enabled = getBoolean(cursor, RULE_ENABLED);
+            boolean highTide = getBoolean(cursor, RULE_HIGHTIDE);
+            boolean lowTide = getBoolean(cursor, RULE_LOWTIDE);
+            String sound = getString(cursor, RULE_SOUND);
+
+            Set<String> set = members.get(ruleId);
+            if (set == null) {
+                set = new HashSet<>();
+            }
+
+            rules.put(ruleId, new TideRule(name, sound, set, enabled, highTide, lowTide));
+        }
+
+        return rules;
+    }
+
+    @NonNull
+    @Override
+    public Map<Long, TideRule> getRules(boolean enabled) {
+        SQLiteDatabase db = dbHelper.getReadableDatabase();
+
+        String[] columns = {
+                RULE_ID,
+                RULE_NAME,
+                RULE_HIGHTIDE,
+                RULE_LOWTIDE,
+                RULE_SOUND
+        };
+
+        Cursor cursor = db.query(TABLE_RULES, columns, RULE_ENABLED + " = ?", new String[]{enabled ? "1" : "0"}, null, null, null);
+
+        Map<Long, Set<String>> members = getTideRuleMembers(db);
+
+        Map<Long, TideRule> rules = new HashMap<>();
+        while (cursor.moveToNext()) {
+            long ruleId = getLong(cursor, RULE_ID);
+            String name = getString(cursor, RULE_NAME);
+            String sound = getString(cursor, RULE_SOUND);
+            boolean highTide = getBoolean(cursor, RULE_HIGHTIDE);
+            boolean lowTide = getBoolean(cursor, RULE_LOWTIDE);
+
+            Set<String> set = members.get(ruleId);
+            if (set == null) {
+                set = new HashSet<>();
+            }
+
+            rules.put(ruleId, new TideRule(name, sound, set, enabled, highTide, lowTide));
+        }
+
+        return rules;
+    }
+
+    @NonNull
+    @Override
+    public TideRule getRule(long ruleId) {
+        SQLiteDatabase db = dbHelper.getReadableDatabase();
+
+        String[] columns = {
+                RULE_NAME,
+                RULE_ENABLED,
+                RULE_HIGHTIDE,
+                RULE_LOWTIDE,
+                RULE_SOUND
+        };
+
+        Cursor cursor = db.query(TABLE_RULES, columns, RULE_ID + " = ?", new String[]{Long.toString(ruleId)}, null, null, null);
+
+        if (!cursor.moveToFirst()) {
+            throw new InvalidRuleIdException(ruleId);
+        }
+
+        String name = getString(cursor, RULE_NAME);
+        boolean enabled = getBoolean(cursor, RULE_ENABLED);
+        boolean highTide = getBoolean(cursor, RULE_HIGHTIDE);
+        boolean lowTide = getBoolean(cursor, RULE_LOWTIDE);
+        String sound = getString(cursor, RULE_SOUND);
+
+        return new TideRule(name, sound, getTideRuleMembers(db, ruleId), enabled, highTide, lowTide);
+    }
+
+    @Override
+    public long createRule(@NonNull TideRule rule) {
+        SQLiteDatabase db = dbHelper.getWritableDatabase();
+
+        db.beginTransaction();
+        try {
+            ContentValues values = new ContentValues();
+            values.put(RULE_NAME, rule.getName());
+            values.put(RULE_SOUND, rule.getSound());
+            values.put(RULE_ENABLED, rule.isEnabled());
+            values.put(RULE_HIGHTIDE, rule.isHighTide());
+            values.put(RULE_LOWTIDE, rule.isLowTide());
+
+            long ruleId = db.insertOrThrow(TABLE_RULES, null, values);
+
+            for (String stationId : rule.getStationIds()) {
+                values = new ContentValues();
+                values.put(MEMBER_RULEID, ruleId);
+                values.put(MEMBER_STATIONID, stationId);
+                db.insertOrThrow(TABLE_MEMBERS, null, values);
+            }
+
+            db.setTransactionSuccessful();
+
+            return ruleId;
+        } catch (SQLiteConstraintException e) {
+            throw new DuplicateRuleNameException(rule.getName());
+        } finally {
+            db.endTransaction();
+        }
+    }
+
+    @Override
+    public void updateRule(long ruleId, @NonNull TideRule rule) {
+        SQLiteDatabase db = dbHelper.getWritableDatabase();
+
+        db.beginTransaction();
+        try {
+            ContentValues values = new ContentValues();
+            values.put(RULE_NAME, rule.getName());
+            values.put(RULE_SOUND, rule.getSound());
+            values.put(RULE_ENABLED, rule.isEnabled());
+            values.put(RULE_HIGHTIDE, rule.isHighTide());
+            values.put(RULE_LOWTIDE, rule.isLowTide());
+
+            int count = db.update(TABLE_RULES, values, RULE_ID + " = ?", new String[]{Long.toString(ruleId)});
+            if (count == 0) {
+                throw new InvalidRuleIdException(ruleId);
+            }
+
+            db.delete(TABLE_MEMBERS, MEMBER_RULEID + " = ?", new String[]{Long.toString(ruleId)});
+
+            for (String stationId : rule.getStationIds()) {
+                values.put(MEMBER_RULEID, ruleId);
+                values.put(MEMBER_STATIONID, stationId);
+                db.insertOrThrow(TABLE_MEMBERS, null, values);
+            }
+
+            db.setTransactionSuccessful();
+        } catch (SQLiteConstraintException e) {
+            throw new DuplicateRuleNameException(rule.getName());
+        } finally {
+            db.endTransaction();
+        }
+    }
+
+    @Override
+    public void deleteRule(long ruleId) {
+        SQLiteDatabase db = dbHelper.getWritableDatabase();
+        int count = db.delete(TABLE_RULES, RULE_ID + " = ?", new String[]{Long.toString(ruleId)});
+        if (count == 0) {
+            throw new InvalidRuleIdException(ruleId);
+        }
+    }
+
     @Override
     public void setTides(@NonNull String stationId, @NonNull List<Tide> tides) {
         SQLiteDatabase db = dbHelper.getWritableDatabase();
@@ -152,10 +349,10 @@ public class SqlTideDb extends SqlDbSupport implements TideDb {
                 TIDE_HIGH,
         };
 
-        Cursor cursor = db.query (TABLE_TIDES,
+        Cursor cursor = db.query(TABLE_TIDES,
                 projection,
                 TIDE_STATIONID + " = ? and " + TIDE_TIME + " >= ? and " + TIDE_TIME + " <= ?",
-                new String[] {stationId, Long.toString(from), Long.toString(to)},
+                new String[]{stationId, Long.toString(from), Long.toString(to)},
                 null,
                 null,
                 TIDE_TIME + " desc");
@@ -254,6 +451,43 @@ public class SqlTideDb extends SqlDbSupport implements TideDb {
                 "1");
 
         return cursor.moveToFirst() ? assemble(cursor) : null;
+    }
+
+    private static Set<String> getTideRuleMembers(SQLiteDatabase db, long ruleId) {
+        String[] columns = {MEMBER_STATIONID};
+
+        Cursor cursor = db.query(TABLE_MEMBERS, columns, MEMBER_RULEID + " = ?", new String[]{Long.toString(ruleId)}, null, null, null);
+
+        Set<String> stationIds = new HashSet<>();
+        while (cursor.moveToNext()) {
+            stationIds.add(getString(cursor, MEMBER_STATIONID));
+        }
+
+        return stationIds;
+    }
+
+    private static Map<Long, Set<String>> getTideRuleMembers(SQLiteDatabase db) {
+        String[] columns = {
+                MEMBER_RULEID,
+                MEMBER_STATIONID
+        };
+
+        Cursor cursor = db.query(TABLE_MEMBERS, columns, null, null, null, null, null);
+
+        Map<Long, Set<String>> map = new HashMap<>();
+        while (cursor.moveToNext()) {
+            long ruleId = getLong(cursor, MEMBER_RULEID);
+
+            Set<String> stationIds = map.get(ruleId);
+            if (stationIds == null) {
+                stationIds = new HashSet<>();
+                map.put(ruleId, stationIds);
+            }
+
+            stationIds.add(getString(cursor, MEMBER_STATIONID));
+        }
+
+        return map;
     }
 
     private Tide assemble(Cursor cursor) {
