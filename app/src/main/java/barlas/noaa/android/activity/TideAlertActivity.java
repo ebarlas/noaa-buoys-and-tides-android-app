@@ -174,7 +174,7 @@ public class TideAlertActivity extends AppCompatActivity {
 
                 new AlertDialog.Builder(TideAlertActivity.this)
                         .setTitle("Select Sound")
-                        .setSingleChoiceItems(SoundRepository.options(), selected, listener)
+                        .setSingleChoiceItems(SoundRepository.options(), selected + 1, listener)
                         .setPositiveButton("OK", new DialogInterface.OnClickListener() {
                             @Override
                             public void onClick(DialogInterface dialog, int id) {

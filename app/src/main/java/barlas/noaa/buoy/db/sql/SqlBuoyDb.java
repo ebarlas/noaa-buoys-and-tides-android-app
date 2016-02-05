@@ -276,6 +276,7 @@ public class SqlBuoyDb extends SqlDbSupport implements BuoyDb {
         try {
             ContentValues values = new ContentValues();
             values.put(RULE_NAME, rule.getName());
+            values.put(RULE_SOUND, rule.getSound());
             values.put(RULE_ENABLED, rule.isEnabled() ? 1 : 0);
             long ruleId = db.insertOrThrow(TABLE_RULES, null, values);
 
@@ -308,13 +309,14 @@ public class SqlBuoyDb extends SqlDbSupport implements BuoyDb {
     @Override
     public void updateRule(long ruleId, @NonNull BuoyRule rule) {
         SQLiteDatabase db = dbHelper.getWritableDatabase();
-        ContentValues values = new ContentValues();
-        values.put(RULE_NAME, rule.getName());
-        values.put(RULE_SOUND, rule.getSound());
-        values.put(RULE_ENABLED, rule.isEnabled() ? 1 : 0);
 
         db.beginTransaction();
         try {
+            ContentValues values = new ContentValues();
+            values.put(RULE_NAME, rule.getName());
+            values.put(RULE_SOUND, rule.getSound());
+            values.put(RULE_ENABLED, rule.isEnabled() ? 1 : 0);
+
             int count = db.update(TABLE_RULES, values, RULE_ID + " = ?", new String[]{Long.toString(ruleId)});
             if (count == 0) {
                 throw new InvalidRuleIdException(ruleId);
