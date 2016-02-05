@@ -270,14 +270,14 @@ public class BuoyAlertFragment extends Fragment {
 
     protected void startAlertEditorActivity() {
         Intent intent = new Intent(activity, BuoyAlertActivity.class);;
-        startActivityForResult(intent, REQUEST_ADD_ALERT);
+        activity.startActivityForResult(intent, REQUEST_ADD_ALERT);
     }
 
     protected void startAlertEditorActivity(int position) {
         RuleTuple tuple = rules.get(position);
         Intent intent = new Intent(activity, BuoyAlertActivity.class);
         intent.putExtra(EXTRA_RULE_ID, tuple.id);
-        startActivityForResult(intent, REQUEST_EDIT_ALERT);
+        activity.startActivityForResult(intent, REQUEST_EDIT_ALERT);
     }
 
     class AlertRulesListAdapter extends ArrayAdapter<RuleTuple> {
