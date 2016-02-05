@@ -51,6 +51,7 @@ public class BuoyTask extends TaskSupport {
     private static final SimpleDateFormat DATE_FORMAT = new SimpleDateFormat("EEE, MMM d, h:mm a", Locale.ENGLISH);
 
     private static final long[] VIBRATE_PATTERN = {1000, 500};
+    private static final int COLOR = Color.argb(0, 33, 150, 243);
 
     /**
      * {@link BuoyObservation} data interval.  New observations are produced at this frequency,
@@ -253,7 +254,7 @@ public class BuoyTask extends TaskSupport {
         }
 
         NotificationCompat.Builder mBuilder = new NotificationCompat.Builder(context)
-                .setColor(Color.BLUE)
+                .setColor(COLOR)
                 .setSmallIcon(R.drawable.buoy)
                 .setContentTitle(groups.size() + " new buoy alerts")
                 .setContentText(TextUtils.join(", ", ruleNames))
@@ -279,7 +280,7 @@ public class BuoyTask extends TaskSupport {
         Uri uri = soundUri(rule.getSound());
 
         NotificationCompat.Builder mBuilder = new NotificationCompat.Builder(context)
-                .setColor(Color.BLUE)
+                .setColor(COLOR)
                 .setSmallIcon(R.drawable.buoy)
                 .setContentTitle(rule.getName())
                 .setContentText(TextUtils.join(", ", buoyNames))
@@ -302,7 +303,7 @@ public class BuoyTask extends TaskSupport {
         Uri uri = soundUri(rule.getSound());
 
         NotificationCompat.Builder mBuilder = new NotificationCompat.Builder(context)
-                .setColor(Color.BLUE)
+                .setColor(COLOR)
                 .setSmallIcon(R.drawable.buoy)
                 .setContentTitle(rule.getName())
                 .setContentText(tuple.buoy.getName())
