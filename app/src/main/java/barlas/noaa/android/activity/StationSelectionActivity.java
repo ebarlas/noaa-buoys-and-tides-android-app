@@ -24,6 +24,8 @@ import java.util.Set;
 
 import barlas.noaa.R;
 import barlas.noaa.geolocation.Station;
+import barlas.noaa.logger.Logger;
+import barlas.noaa.logger.LoggerLocator;
 
 public class StationSelectionActivity extends AppCompatActivity {
 
@@ -87,7 +89,7 @@ public class StationSelectionActivity extends AppCompatActivity {
         return result;
     }
 
-    private static class StationListAdapter<T extends Station> extends ArrayAdapter<T> {
+    class StationListAdapter<T extends Station> extends ArrayAdapter<T> {
         final List<T> items;
         final Set<Integer> selected;
 
@@ -112,6 +114,8 @@ public class StationSelectionActivity extends AppCompatActivity {
             TextView descriptionView = (TextView) container.findViewById(R.id.txt_description);
             CheckBox checkBox = (CheckBox) container.findViewById(R.id.checkBox);
 
+            checkBox.setOnCheckedChangeListener(null);
+            checkBox.setChecked(selected.contains(position));
             nameView.setText(station.getName());
             descriptionView.setText(station.getDescription());
 

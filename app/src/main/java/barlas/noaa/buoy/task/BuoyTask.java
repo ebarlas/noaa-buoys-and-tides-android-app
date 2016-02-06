@@ -263,7 +263,6 @@ public class BuoyTask extends TaskSupport {
                 .setContentTitle(groups.size() + " new buoy alerts")
                 .setContentText(TextUtils.join(", ", ruleNames))
                 .setSubText(TextUtils.join(", ", buoyNames))
-                .setVibrate(VIBRATE_PATTERN)
                 .setContentIntent(buoyFragmentPendingIntent());
 
         if (includeSoundAndVibration()) {
