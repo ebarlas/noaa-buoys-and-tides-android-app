@@ -29,6 +29,7 @@ import java.util.TreeSet;
 import java.util.concurrent.TimeUnit;
 
 import barlas.noaa.R;
+import barlas.noaa.settings.SettingsManager;
 import barlas.noaa.sound.SoundRepository;
 import barlas.noaa.buoy.Buoy;
 import barlas.noaa.buoy.BuoyConfiguration;
@@ -63,12 +64,15 @@ public class BuoyTask extends TaskSupport {
     @NonNull
     private final BuoyClient client;
     @NonNull
+    private final SettingsManager settingsManager;
+    @NonNull
     private final Class<? extends Activity> activityClass;
 
-    public BuoyTask(@NonNull Context context, @NonNull Logger logger, @NonNull BuoyDb db, @NonNull BuoyClient client, @NonNull Class<? extends Activity> activityClass) {
+    public BuoyTask(@NonNull Context context, @NonNull Logger logger, @NonNull BuoyDb db, @NonNull BuoyClient client, @NonNull SettingsManager settingsManager, @NonNull Class<? extends Activity> activityClass) {
         super(context, logger, "buoy");
         this.db = db;
         this.client = client;
+        this.settingsManager = settingsManager;
         this.activityClass = activityClass;
     }
 
@@ -259,9 +263,12 @@ public class BuoyTask extends TaskSupport {
                 .setContentTitle(groups.size() + " new buoy alerts")
                 .setContentText(TextUtils.join(", ", ruleNames))
                 .setSubText(TextUtils.join(", ", buoyNames))
-                .setSound(soundUri(findFirstSound(groups)))
                 .setVibrate(VIBRATE_PATTERN)
                 .setContentIntent(buoyFragmentPendingIntent());
+
+        if (includeSoundAndVibration()) {
+            mBuilder.setSound(soundUri(findFirstSound(groups))).setVibrate(VIBRATE_PATTERN);
+        }
 
         NotificationManager notificationManager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
         notificationManager.notify(ruleNames.hashCode(), mBuilder.build());
@@ -277,16 +284,16 @@ public class BuoyTask extends TaskSupport {
             buoyNames.add(tuple.buoy.getName());
         }
 
-        Uri uri = soundUri(rule.getSound());
-
         NotificationCompat.Builder mBuilder = new NotificationCompat.Builder(context)
                 .setColor(COLOR)
                 .setSmallIcon(R.drawable.buoy)
                 .setContentTitle(rule.getName())
                 .setContentText(TextUtils.join(", ", buoyNames))
-                .setSound(uri)
-                .setVibrate(VIBRATE_PATTERN)
                 .setContentIntent(buoyFragmentPendingIntent());
+
+        if (includeSoundAndVibration()) {
+            mBuilder.setSound(soundUri(rule.getSound())).setVibrate(VIBRATE_PATTERN);
+        }
 
         NotificationManager notificationManager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
         notificationManager.notify(group.rule.getName().hashCode(), mBuilder.build());
@@ -300,17 +307,17 @@ public class BuoyTask extends TaskSupport {
                 tuple.observation.getDominantPeriod(),
                 format(tuple.observation.getTime()));
 
-        Uri uri = soundUri(rule.getSound());
-
         NotificationCompat.Builder mBuilder = new NotificationCompat.Builder(context)
                 .setColor(COLOR)
                 .setSmallIcon(R.drawable.buoy)
                 .setContentTitle(rule.getName())
                 .setContentText(tuple.buoy.getName())
                 .setSubText(text)
-                .setSound(uri)
-                .setVibrate(VIBRATE_PATTERN)
                 .setContentIntent(buoyFragmentPendingIntent());
+
+        if (includeSoundAndVibration()) {
+            mBuilder.setSound(soundUri(rule.getSound())).setVibrate(VIBRATE_PATTERN);
+        }
 
         NotificationManager notificationManager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
         notificationManager.notify(rule.getName().hashCode(), mBuilder.build());
@@ -342,5 +349,9 @@ public class BuoyTask extends TaskSupport {
 
     private static synchronized String format(long time) {
         return DATE_FORMAT.format(new Date(time));
+    }
+
+    private boolean includeSoundAndVibration() {
+        return !settingsManager.isSilentAfterHours(System.currentTimeMillis());
     }
 }

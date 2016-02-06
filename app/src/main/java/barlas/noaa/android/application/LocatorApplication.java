@@ -27,6 +27,9 @@ import barlas.noaa.gps.impl.LocationServiceImpl;
 import barlas.noaa.logger.Logger;
 import barlas.noaa.logger.LoggerLocator;
 import barlas.noaa.logger.impl.LoggerImpl;
+import barlas.noaa.settings.SettingsManager;
+import barlas.noaa.settings.SettingsManagerLocator;
+import barlas.noaa.settings.impl.SettingsManagerImpl;
 import barlas.noaa.tide.client.TideClient;
 import barlas.noaa.tide.client.http.HttpTideClient;
 import barlas.noaa.tide.db.AsyncTideDb;
@@ -37,7 +40,7 @@ import barlas.noaa.tide.db.sql.SqlTideDbHelper;
 import barlas.noaa.tide.task.TideTask;
 import barlas.noaa.tide.task.TideTaskLocator;
 
-public class LocatorApplication extends Application implements SyncAdapterLocator, BuoyDbLocator, BuoyTaskLocator, LoggerLocator, TideDbLocator, TideTaskLocator, LocationServiceLocator {
+public class LocatorApplication extends Application implements SyncAdapterLocator, BuoyDbLocator, BuoyTaskLocator, LoggerLocator, TideDbLocator, TideTaskLocator, LocationServiceLocator, SettingsManagerLocator {
 
     // Content provider authority
     public static final String AUTHORITY = "barlas.noaa.provider";
@@ -59,6 +62,7 @@ public class LocatorApplication extends Application implements SyncAdapterLocato
     private TideDb tideDb;
     private AsyncTideDb asyncTideDb;
     private LocationService locationService;
+    private SettingsManager settingsManager;
 
     @Override
     public void onCreate() {
@@ -69,7 +73,8 @@ public class LocatorApplication extends Application implements SyncAdapterLocato
         SqlAsyncBuoyDb buoyDb = new SqlAsyncBuoyDb(new SqlBuoyDbHelper(this));
         this.buoyDb = buoyDb;
         this.asyncBuoyDb = buoyDb;
-        buoyTask = new BuoyTask(this, logger, buoyDb, buoyClient, DrawerMainActivity.class);
+        settingsManager = new SettingsManagerImpl(this);
+        buoyTask = new BuoyTask(this, logger, buoyDb, buoyClient, settingsManager, DrawerMainActivity.class);
         tideClient = new HttpTideClient();
         SqlAsyncTideDb tideDb = new SqlAsyncTideDb(new SqlTideDbHelper(this));
         this.tideDb = tideDb;
@@ -141,5 +146,11 @@ public class LocatorApplication extends Application implements SyncAdapterLocato
     @Override
     public LocationService locationService() {
         return locationService;
+    }
+
+    @NonNull
+    @Override
+    public SettingsManager settingsManager() {
+        return settingsManager;
     }
 }

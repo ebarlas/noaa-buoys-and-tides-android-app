@@ -21,7 +21,7 @@ public class DrawerMainActivity extends AppCompatActivity {
     private static final String EXTRA_ALERT_TYPE = "alerttype";
 
     enum Type {
-        BUOY, TIDE, ALERT, LOG
+        BUOY, TIDE, ALERT, LOG, SETTINGS
     }
 
     enum AlertType {
@@ -104,10 +104,14 @@ public class DrawerMainActivity extends AppCompatActivity {
             title = "Alerts";
             fragment = AlertFragment.newInstance(alertType == AlertType.BUOY);
             navView.setCheckedItem(R.id.nav_alerts);
-        } else {
+        } else if (type == Type.LOG) {
             title = "Log";
             fragment = new LogFragment();
             navView.setCheckedItem(R.id.nav_log);
+        } else {
+            title = "Settings";
+            fragment = new SettingsFragment();
+            navView.setCheckedItem(R.id.nav_settings);
         }
 
         fragmentManager.beginTransaction().replace(R.id.content_frame, fragment, type.name()).commit();
@@ -131,8 +135,10 @@ public class DrawerMainActivity extends AppCompatActivity {
                     nextType = Type.TIDE;
                 } else if (item.getItemId() == R.id.nav_alerts) {
                     nextType = Type.ALERT;
-                } else {
+                } else if (item.getItemId() == R.id.nav_log) {
                     nextType = Type.LOG;
+                } else {
+                    nextType = Type.SETTINGS;
                 }
 
                 return true;

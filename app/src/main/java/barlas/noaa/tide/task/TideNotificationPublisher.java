@@ -18,6 +18,8 @@ import barlas.noaa.R;
 import barlas.noaa.android.activity.DrawerMainActivity;
 import barlas.noaa.logger.Logger;
 import barlas.noaa.logger.LoggerLocator;
+import barlas.noaa.settings.SettingsManager;
+import barlas.noaa.settings.SettingsManagerLocator;
 import barlas.noaa.sound.SoundRepository;
 import barlas.noaa.tide.Tide;
 import barlas.noaa.tide.TideStation;
@@ -45,23 +47,26 @@ public class TideNotificationPublisher extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
         Logger logger = ((LoggerLocator) context.getApplicationContext()).logger();
+        SettingsManager settingsManager = ((SettingsManagerLocator) context.getApplicationContext()).settingsManager();
 
         TideStation station = (TideStation) intent.getSerializableExtra(EXTRA_STATION);
         Tide tide = (Tide) intent.getSerializableExtra(EXTRA_TIDE);
         TideRule rule = (TideRule) intent.getSerializableExtra(EXTRA_RULE);
 
-        NotificationCompat.Builder mBuilder = new NotificationCompat.Builder(context)
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(context)
                 .setSmallIcon(R.drawable.tide)
                 .setColor(COLOR)
                 .setContentTitle(rule.getName())
                 .setContentText(String.format(tide.isHigh() ? TEMPLATE_TITLE_HIGH_TIDE : TEMPLATE_TITLE_LOW_TIDE, station.getName()))
                 .setSubText(String.format(TEMPLATE_DESC_TIDE_HEIGHT, tide.getLevel(), format(tide.getTime())))
-                .setSound(soundUri(context, rule.getSound()))
-                .setVibrate(VIBRATE_PATTERN)
                 .setContentIntent(tideFragmentPendingIntent(context));
 
+        if (!settingsManager.isSilentAfterHours(System.currentTimeMillis())) {
+            builder.setSound(soundUri(context, rule.getSound())).setVibrate(VIBRATE_PATTERN);
+        }
+
         NotificationManager mNotificationManager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
-        mNotificationManager.notify(station.hashCode(), mBuilder.build());
+        mNotificationManager.notify(station.hashCode(), builder.build());
         logger.info("notification sent for [" + station + "] " + (tide.isHigh() ? "[high]" : "[low]") + " tide at [" + new Date(tide.getTime()) + "]");
     }
 
