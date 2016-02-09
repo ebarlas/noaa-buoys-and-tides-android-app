@@ -111,7 +111,7 @@ public class BuoyConditionActivity extends AppCompatActivity {
         metricLayout.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                final DialogClickListener listener = new DialogClickListener();
+                final DialogClickListener listener = new DialogClickListener(metric.ordinal());
 
                 String[] metrics = new String[BuoyMetric.values().length];
                 for (int i=0; i<metrics.length; i++) {
@@ -120,7 +120,7 @@ public class BuoyConditionActivity extends AppCompatActivity {
 
                 new AlertDialog.Builder(BuoyConditionActivity.this)
                         .setTitle("Select Metric")
-                        .setSingleChoiceItems(metrics, metric.ordinal(), listener)
+                        .setSingleChoiceItems(metrics, listener.selected, listener)
                         .setPositiveButton("OK", new DialogInterface.OnClickListener() {
                             @Override
                             public void onClick(DialogInterface dialog, int id) {
@@ -147,11 +147,11 @@ public class BuoyConditionActivity extends AppCompatActivity {
         operationLayout.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                final DialogClickListener listener = new DialogClickListener();
+                final DialogClickListener listener = new DialogClickListener(operator.ordinal());
 
                 new AlertDialog.Builder(BuoyConditionActivity.this)
                         .setTitle("Select Comparison")
-                        .setSingleChoiceItems(OPERATION, operator.ordinal(), listener)
+                        .setSingleChoiceItems(OPERATION, listener.selected, listener)
                         .setPositiveButton("OK", new DialogInterface.OnClickListener() {
                             @Override
                             public void onClick(DialogInterface dialog, int id) {
@@ -177,11 +177,12 @@ public class BuoyConditionActivity extends AppCompatActivity {
         aggregationLayout.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                final DialogClickListener listener = new DialogClickListener();
+                int selected = function != null ? function.ordinal() : AGGREGATION_DISPLAY.length - 1;
+                final DialogClickListener listener = new DialogClickListener(selected);
 
                 new AlertDialog.Builder(BuoyConditionActivity.this)
                         .setTitle("Select Aggregation")
-                        .setSingleChoiceItems(AGGREGATION_DISPLAY, function != null ? function.ordinal() : AGGREGATION_DISPLAY.length - 1, listener)
+                        .setSingleChoiceItems(AGGREGATION_DISPLAY, selected, listener)
                         .setPositiveButton("OK", new DialogInterface.OnClickListener() {
                             @Override
                             public void onClick(DialogInterface dialog, int id) {
@@ -293,6 +294,10 @@ public class BuoyConditionActivity extends AppCompatActivity {
 
     class DialogClickListener implements DialogInterface.OnClickListener {
         int selected;
+
+        DialogClickListener(int selected) {
+            this.selected = selected;
+        }
 
         @Override
         public void onClick(DialogInterface dialog, int which) {

@@ -155,6 +155,8 @@ public class BuoyAlertFragment extends Fragment {
     public void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
 
+        logger.info("[BuoyAlertFragment] onActivityResult");
+
         if (resultCode == Activity.RESULT_OK) {
             if (requestCode == REQUEST_ADD_ALERT || requestCode == REQUEST_EDIT_ALERT) {
                 buoyDb.getRules(new BuoyRuleCallback());

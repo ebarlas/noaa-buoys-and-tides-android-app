@@ -14,6 +14,8 @@ import android.view.MenuItem;
 import android.view.View;
 
 import barlas.noaa.R;
+import barlas.noaa.logger.Logger;
+import barlas.noaa.logger.LoggerLocator;
 
 public class DrawerMainActivity extends AppCompatActivity {
 
@@ -28,6 +30,7 @@ public class DrawerMainActivity extends AppCompatActivity {
         BUOY, TIDE
     }
 
+    private Logger logger;
     private NavigationView navView;
     private DrawerLayout drawerLayout;
     private ActionBarDrawerToggle drawerToggle;
@@ -39,6 +42,8 @@ public class DrawerMainActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_drawer);
+
+        logger = ((LoggerLocator) getApplication()).logger();
 
         initInstances();
 
@@ -70,8 +75,10 @@ public class DrawerMainActivity extends AppCompatActivity {
         // http://stackoverflow.com/questions/28496682/onactivityresult-not-call-in-the-fragment
         Fragment fragment = getAlertFragment();
         if (fragment != null) {
+            logger.info("[main activity] dispatching to alert fragment onActivityResult");
             fragment.onActivityResult(requestCode, resultCode, data);
         } else {
+            logger.info("[main activity] alert fragment not found, dispatching to default handler for onActivityResult");
             super.onActivityResult(requestCode, resultCode, data);
         }
     }

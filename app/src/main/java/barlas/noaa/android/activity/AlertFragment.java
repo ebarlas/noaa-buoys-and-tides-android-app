@@ -12,6 +12,8 @@ import android.view.View;
 import android.view.ViewGroup;
 
 import barlas.noaa.R;
+import barlas.noaa.logger.Logger;
+import barlas.noaa.logger.LoggerLocator;
 
 public class AlertFragment extends Fragment {
 
@@ -20,6 +22,7 @@ public class AlertFragment extends Fragment {
     private static final String EXTRA_BUOY_TAB = "buoytab";
 
     private ViewPager viewPager;
+    private Logger logger;
 
     public static AlertFragment newInstance(boolean showBuoyTab) {
         AlertFragment f = new AlertFragment();
@@ -36,6 +39,8 @@ public class AlertFragment extends Fragment {
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         View view = inflater.inflate(R.layout.fragment_alert, null);
+
+        logger = ((LoggerLocator) getActivity().getApplication()).logger();
 
         boolean buoy = getArguments().getBoolean(EXTRA_BUOY_TAB, true);
 
@@ -67,7 +72,9 @@ public class AlertFragment extends Fragment {
 
     @Override
     public void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
         int selected = viewPager.getCurrentItem();
+        logger.info("[alert fragment] dispatching onActivityResult to child fragment at position [" + selected + "]");
         Fragment fragment = getChildFragmentManager().getFragments().get(selected);
         fragment.onActivityResult(requestCode, resultCode, data);
     }
