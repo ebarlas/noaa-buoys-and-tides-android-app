@@ -124,7 +124,7 @@ public class BuoyTask extends TaskSupport {
         }
 
         // download buoy observations
-        String lastModified = getLastModified(buoyId);
+        String lastModified = mostRecent == null ? null : getLastModified(buoyId);
         logger.info("downloading buoy observations, lastModified is [" + lastModified + "] for [" + buoy + "]");
 
         // exit if no data returned

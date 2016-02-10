@@ -15,10 +15,12 @@ import barlas.noaa.tide.TideStations;
 public class SqlTideDbHelper extends SQLiteOpenHelper {
 
     private static final String SQL_INSERT = "insert into tidestations (id, enabled) values ('%s', 0)";
-    private static final String SQL_DELETE = "delete from tidestations where id not in (%s)";
+    private static final String SQL_DELETE_STATIONS = "delete from tidestations where id not in (%s)";
+    private static final String SQL_DELETE_TIDES = "delete from tides where stationid not in (%s)";
+    private static final String SQL_DELETE_MEMBERS = "delete from tiderulemembers where stationid not in (%s)";
 
     public SqlTideDbHelper(Context context) {
-        super(context, "tides", null, 13);
+        super(context, "tides", null, 14);
     }
 
     @Override
@@ -84,7 +86,10 @@ public class SqlTideDbHelper extends SQLiteOpenHelper {
         }
 
         // remove defunct stations
-        db.execSQL(String.format(SQL_DELETE, TextUtils.join(", ", stationIds)));
+        String csv = TextUtils.join(", ", stationIds);
+        db.execSQL(String.format(SQL_DELETE_STATIONS, csv));
+        db.execSQL(String.format(SQL_DELETE_TIDES, csv));
+        db.execSQL(String.format(SQL_DELETE_MEMBERS, csv));
 
         // insert new stations
         for (TideStation station : stations) {

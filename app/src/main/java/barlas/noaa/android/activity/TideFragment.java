@@ -349,6 +349,7 @@ public class TideFragment extends Fragment {
             if (list == null || list.isEmpty()) {
                 levelView.setText("");
                 changeView.setImageResource(0);
+                timeView.setText("");
                 return container;
             }
 

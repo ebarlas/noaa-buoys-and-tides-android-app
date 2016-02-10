@@ -15,10 +15,12 @@ import barlas.noaa.buoy.Buoys;
 public class SqlBuoyDbHelper extends SQLiteOpenHelper {
 
     private static final String SQL_INSERT = "insert into buoys (id, enabled) values ('%s', 0)";
-    private static final String SQL_DELETE = "delete from buoys where id not in (%s)";
+    private static final String SQL_DELETE_BUOYS = "delete from buoys where id not in (%s)";
+    private static final String SQL_DELETE_OBS = "delete from buoyobservations where buoyid not in (%s)";
+    private static final String SQL_DELETE_MEMBERS = "delete from buoyrulemembers where buoyid not in (%s)";
 
     public SqlBuoyDbHelper(Context context) {
-        super(context, "buoys", null, 11);
+        super(context, "buoys", null, 28);
     }
 
     @Override
@@ -100,6 +102,8 @@ public class SqlBuoyDbHelper extends SQLiteOpenHelper {
     }
 
     private void updateBuoys(SQLiteDatabase db) {
+        db.execSQL("PRAGMA foreign_keys=ON;");
+
         List<Buoy> buoys = Buoys.getBuoys();
 
         List<String> buoyIds = new ArrayList<>();
@@ -108,7 +112,10 @@ public class SqlBuoyDbHelper extends SQLiteOpenHelper {
         }
 
         // remove defunct buoys
-        db.execSQL(String.format(SQL_DELETE, TextUtils.join(", ", buoyIds)));
+        String csv = TextUtils.join(", ", buoyIds);
+        db.execSQL(String.format(SQL_DELETE_BUOYS, csv));
+        db.execSQL(String.format(SQL_DELETE_OBS, csv));
+        db.execSQL(String.format(SQL_DELETE_MEMBERS, csv));
 
         // insert new buoys
         for (Buoy buoy : buoys) {
