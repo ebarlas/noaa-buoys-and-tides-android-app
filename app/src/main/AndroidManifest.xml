@@ -49,19 +49,19 @@
         <activity
             android:name=".android.activity.TideActivity"
             android:label="@string/title_activity_main"
-            android:parentActivityName=".android.activity.DrawerMainActivity">
+            android:parentActivityName=".android.activity.TideFragment">
             <meta-data
                 android:name="android.support.PARENT_ACTIVITY"
-                android:value=".android.activity.DrawerMainActivity" />
+                android:value=".android.activity.TideFragment" />
         </activity>
 
         <activity
             android:name=".android.activity.BuoyActivity"
             android:label="@string/title_activity_main"
-            android:parentActivityName=".android.activity.DrawerMainActivity">
+            android:parentActivityName=".android.activity.BuoyFragment">
             <meta-data
                 android:name="android.support.PARENT_ACTIVITY"
-                android:value=".android.activity.DrawerMainActivity" />
+                android:value=".android.activity.BuoyFragment" />
         </activity>
 
         <activity
@@ -101,12 +101,32 @@
         </activity>
 
         <activity
-            android:name=".android.activity.DrawerMainActivity"
+            android:name=".android.activity.BuoyFragment"
             android:label="@string/title_activity_main" >
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".android.activity.TideFragment"
+            android:label="@string/title_activity_main" >
+        </activity>
+
+        <activity
+            android:name=".android.activity.AlertFragment"
+            android:label="@string/title_activity_main" >
+        </activity>
+
+        <activity
+            android:name=".android.activity.LogFragment"
+            android:label="@string/title_activity_main" >
+        </activity>
+
+        <activity
+            android:name=".android.activity.SettingsFragment"
+            android:label="@string/title_activity_main" >
         </activity>
 
         <receiver android:name=".tide.task.TideNotificationPublisher" />

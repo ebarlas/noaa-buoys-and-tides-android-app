@@ -1,7 +1,6 @@
 package barlas.noaa.android.activity;
 
 import android.app.Activity;
-import android.support.v4.app.Fragment;
 import android.content.Intent;
 import android.widget.Toast;
 
@@ -49,15 +48,15 @@ public class StationSelector<T> {
         }
     }
 
-    public void launchActivity(Fragment fragment, List<T> stations, boolean add) {
+    public void launchActivity(Activity activity, List<T> stations, boolean add) {
         if (stations.isEmpty()) {
-            Toast.makeText(fragment.getActivity(), add ? MESSAGE_STATIONS_ENABLED : MESSAGE_STATIONS_DISABLED, Toast.LENGTH_SHORT).show();
+            Toast.makeText(activity, add ? MESSAGE_STATIONS_ENABLED : MESSAGE_STATIONS_DISABLED, Toast.LENGTH_SHORT).show();
             return;
         }
 
-        Intent intent = new Intent(fragment.getActivity(), StationSelectionActivity.class);
+        Intent intent = new Intent(activity, StationSelectionActivity.class);
         intent.putExtra(EXTRA_STATIONS, (Serializable) stations);
-        fragment.startActivityForResult(intent, add ? REQUEST_ADD : REQUEST_REMOVE);
+        activity.startActivityForResult(intent, add ? REQUEST_ADD : REQUEST_REMOVE);
     }
 
 }

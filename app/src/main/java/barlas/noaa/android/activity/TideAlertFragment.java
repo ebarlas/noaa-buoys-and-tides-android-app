@@ -210,14 +210,14 @@ public class TideAlertFragment extends Fragment {
 
     protected void startAlertEditorActivity() {
         Intent intent = new Intent(activity, TideAlertActivity.class);;
-        activity.startActivityForResult(intent, REQUEST_ADD_ALERT);
+        startActivityForResult(intent, REQUEST_ADD_ALERT);
     }
 
     protected void startAlertEditorActivity(int position) {
         RuleTuple tuple = rules.get(position);
         Intent intent = new Intent(activity, TideAlertActivity.class);
         intent.putExtra(EXTRA_RULE_ID, tuple.id);
-        activity.startActivityForResult(intent, REQUEST_EDIT_ALERT);
+        startActivityForResult(intent, REQUEST_EDIT_ALERT);
     }
 
     class AlertRulesListAdapter extends ArrayAdapter<RuleTuple> {

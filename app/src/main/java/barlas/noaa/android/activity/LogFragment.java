@@ -1,6 +1,5 @@
 package barlas.noaa.android.activity;
 
-import android.support.v4.app.Fragment;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.Menu;
@@ -13,44 +12,34 @@ import android.widget.TextView;
 import java.util.List;
 
 import barlas.noaa.R;
-import barlas.noaa.logger.Logger;
-import barlas.noaa.logger.LoggerLocator;
 
-public class LogFragment extends Fragment {
+public class LogFragment extends DrawerMainActivity {
 
     @Override
-    public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
-        super.onCreateView(inflater, container, savedInstanceState);
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.fragment_log);
+        init(Type.LOG);
 
-        Logger logger = ((LoggerLocator)getActivity().getApplication()).logger();
-
-        View layout = inflater.inflate(R.layout.fragment_log, null);
-        ListView listView = (ListView) layout.findViewById(R.id.list_log);
+        ListView listView = (ListView) findViewById(R.id.list_log);
         List<String> logs = logger.logs();
         listView.setAdapter(new LogsAdapter(logs));
         listView.setSelection(logs.size() - 1);
-
-        return layout;
     }
 
     @Override
-    public void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        setHasOptionsMenu(true);
-    }
-
-    @Override
-    public void onPrepareOptionsMenu(Menu menu) {
+    public boolean onPrepareOptionsMenu(Menu menu) {
         super.onPrepareOptionsMenu(menu);
         menu.findItem(R.id.sort).setVisible(false);
         menu.findItem(R.id.remove).setVisible(false);
+        return true;
     }
 
-    class LogsAdapter extends ArrayAdapter<String> {
+    private class LogsAdapter extends ArrayAdapter<String> {
         final List<String> logs;
 
         LogsAdapter(List<String> logs) {
-            super(getActivity(), R.layout.listitem_log, logs);
+            super(LogFragment.this, R.layout.listitem_log, logs);
             this.logs = logs;
         }
 

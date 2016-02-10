@@ -34,9 +34,6 @@ public class BuoyActivity extends AppCompatActivity {
     private static final int BUOY_METRIC_LOOKBACK = 24;
 
     private static final String EXTRA_BUOY = "buoy";
-    private static final String EXTRA_TYPE = "type";
-
-    private String type;
 
     private AsyncBuoyDb buoyDb;
     private BuoyTask buoyTask;
@@ -54,7 +51,6 @@ public class BuoyActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
 
         buoy = (Buoy) getIntent().getSerializableExtra(EXTRA_BUOY);
-        type = getIntent().getStringExtra(EXTRA_TYPE);
 
         LocationService locationService = ((LocationServiceLocator) getApplication()).locationService();
         Location loc = locationService.getLastBestLocation();
@@ -95,9 +91,6 @@ public class BuoyActivity extends AppCompatActivity {
     public boolean onOptionsItemSelected(MenuItem item) {
         if (item.getItemId() == android.R.id.home) {
             Intent upIntent = NavUtils.getParentActivityIntent(this);
-            if (type != null) {
-                upIntent.putExtra(EXTRA_TYPE, type);
-            }
             if (NavUtils.shouldUpRecreateTask(this, upIntent)) {
                 // This activity is NOT part of this app's task, so create a new task
                 // when navigating up, with a synthesized back stack.

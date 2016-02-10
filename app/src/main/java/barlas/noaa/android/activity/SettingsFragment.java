@@ -2,12 +2,9 @@ package barlas.noaa.android.activity;
 
 import android.app.TimePickerDialog;
 import android.os.Bundle;
-import android.support.v4.app.Fragment;
 import android.text.format.DateFormat;
-import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.View;
-import android.view.ViewGroup;
 import android.widget.CheckBox;
 import android.widget.CompoundButton;
 import android.widget.LinearLayout;
@@ -18,21 +15,21 @@ import barlas.noaa.R;
 import barlas.noaa.settings.SettingsManager;
 import barlas.noaa.settings.SettingsManagerLocator;
 
-public class SettingsFragment extends Fragment {
+public class SettingsFragment extends DrawerMainActivity {
 
     @Override
-    public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
+    protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        setContentView(R.layout.fragment_settings);
+        init(Type.SETTINGS);
 
-        View view = inflater.inflate(R.layout.fragment_settings, null);
+        final SettingsManager settingsManager = ((SettingsManagerLocator) getApplication()).settingsManager();
 
-        final SettingsManager settingsManager = ((SettingsManagerLocator) getActivity().getApplication()).settingsManager();
-
-        CheckBox silentCheckbox = (CheckBox) view.findViewById(R.id.chk_silent);
-        final TextView silentBeforeTextView = (TextView) view.findViewById(R.id.txt_silent_before);
-        final TextView silentAfterTextView = (TextView) view.findViewById(R.id.txt_silent_after);
-        LinearLayout silentBeforeLayout = (LinearLayout) view.findViewById(R.id.layout_silent_before);
-        LinearLayout silentAfterLayout = (LinearLayout) view.findViewById(R.id.layout_silent_after);
+        CheckBox silentCheckbox = (CheckBox) findViewById(R.id.chk_silent);
+        final TextView silentBeforeTextView = (TextView) findViewById(R.id.txt_silent_before);
+        final TextView silentAfterTextView = (TextView) findViewById(R.id.txt_silent_after);
+        LinearLayout silentBeforeLayout = (LinearLayout) findViewById(R.id.layout_silent_before);
+        LinearLayout silentAfterLayout = (LinearLayout) findViewById(R.id.layout_silent_after);
 
         silentCheckbox.setChecked(settingsManager.isSilentAfterHours());
         silentAfterTextView.setText(format(settingsManager.getSilentAfterHour(), settingsManager.getSilentAfterMinute()));
@@ -50,11 +47,11 @@ public class SettingsFragment extends Fragment {
                 };
 
                 new TimePickerDialog(
-                        getActivity(),
+                        SettingsFragment.this,
                         listener,
                         settingsManager.getSilentBeforeHour(),
                         settingsManager.getSilentBeforeMinute(),
-                        DateFormat.is24HourFormat(getActivity())).show();
+                        DateFormat.is24HourFormat(SettingsFragment.this)).show();
             }
         });
 
@@ -70,11 +67,11 @@ public class SettingsFragment extends Fragment {
                 };
 
                 new TimePickerDialog(
-                        getActivity(),
+                        SettingsFragment.this,
                         listener,
                         settingsManager.getSilentAfterHour(),
                         settingsManager.getSilentAfterMinute(),
-                        DateFormat.is24HourFormat(getActivity())).show();
+                        DateFormat.is24HourFormat(SettingsFragment.this)).show();
             }
         });
 
@@ -84,8 +81,6 @@ public class SettingsFragment extends Fragment {
                 settingsManager.setSilentAfterHours(isChecked);
             }
         });
-
-        return view;
     }
 
     private static String format(int hour, int minute) {
@@ -94,16 +89,11 @@ public class SettingsFragment extends Fragment {
     }
 
     @Override
-    public void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        setHasOptionsMenu(true);
-    }
-
-    @Override
-    public void onPrepareOptionsMenu(Menu menu) {
+    public boolean onPrepareOptionsMenu(Menu menu) {
         super.onPrepareOptionsMenu(menu);
         menu.findItem(R.id.sort).setVisible(false);
         menu.findItem(R.id.remove).setVisible(false);
+        return true;
     }
 
 }

@@ -1,8 +1,5 @@
 package barlas.noaa.android.activity;
 
-import android.app.Activity;
-import android.app.Application;
-import android.support.v4.app.Fragment;
 import android.content.Intent;
 import android.os.Bundle;
 import android.support.annotation.NonNull;
@@ -31,7 +28,6 @@ import barlas.noaa.function.CountDownCallback;
 import barlas.noaa.geolocation.GeoLocation;
 import barlas.noaa.gps.LocationService;
 import barlas.noaa.gps.LocationServiceLocator;
-import barlas.noaa.logger.Logger;
 import barlas.noaa.logger.LoggerLocator;
 import barlas.noaa.task.TaskListener;
 import barlas.noaa.tide.Tide;
@@ -44,7 +40,7 @@ import barlas.noaa.tide.task.TideTask;
 import barlas.noaa.tide.task.TideTaskLocator;
 import barlas.noaa.units.ConversionUtil;
 
-public class TideFragment extends Fragment {
+public class TideFragment extends DrawerMainActivity {
 
     private static final String EXTRA_TIDE = "tide";
 
@@ -55,11 +51,9 @@ public class TideFragment extends Fragment {
     private final Map<String, List<Tide>> tides = new HashMap<>();
     private final TideTaskListener tideTaskListener = new TideTaskListener();
 
-    private Logger logger;
     private AsyncTideDb tideDb;
     private TideTask tideTask;
 
-    private Activity activity;
     private TideListAdapter listAdapter;
 
     private SortController<TideStation> sortController;
@@ -67,52 +61,42 @@ public class TideFragment extends Fragment {
     private GeoLocation location;
 
     @Override
-    public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
-        super.onCreateView(inflater, container, savedInstanceState);
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.fragment_tide);
+        init(Type.TIDE);
 
-        activity = getActivity();
-        Application application = activity.getApplication();
-
-        tideDb = ((TideDbLocator) application).asyncTideDb();
-        tideTask = ((TideTaskLocator) application).tideTask();
-        logger = ((LoggerLocator) application).logger();
+        tideDb = ((TideDbLocator) getApplication()).asyncTideDb();
+        tideTask = ((TideTaskLocator) getApplication()).tideTask();
+        logger = ((LoggerLocator) getApplication()).logger();
 
         listAdapter = new TideListAdapter();
 
         tideTask.register(tideTaskListener);
 
-        View layout = inflater.inflate(R.layout.fragment_tide, null);
-        ListView listView = (ListView) layout.findViewById(R.id.list);
+        ListView listView = (ListView) findViewById(R.id.list);
         listView.setAdapter(listAdapter);
         listView.setOnItemClickListener(new StationClickListener());
-        FloatingActionButton fab = (FloatingActionButton) layout.findViewById(R.id.fab);
+        FloatingActionButton fab = (FloatingActionButton) findViewById(R.id.fab);
         fab.setOnClickListener(new AddClickListener());
 
-        LocationService locationService = ((LocationServiceLocator) application).locationService();
+        LocationService locationService = ((LocationServiceLocator) getApplication()).locationService();
         location = locationService.getLastBestGeoLocation();
 
-        sortController = new SortController<>(activity, "tide", location);
+        sortController = new SortController<>(this, "tide", location);
         stationSelector = new StationSelector<>(new OnAddRemoveStation(true), new OnAddRemoveStation(false));
+    }
 
-        return layout;
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        tideTask.unregister(tideTaskListener);
     }
 
     @Override
     public void onResume() {
         super.onResume();
         startReload();
-    }
-
-    @Override
-    public void onDestroyView() {
-        super.onDestroyView();
-        tideTask.unregister(tideTaskListener);
-    }
-
-    @Override
-    public void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        setHasOptionsMenu(true);
     }
 
     @Override
@@ -151,7 +135,7 @@ public class TideFragment extends Fragment {
     }
 
     private void startTideActivity(TideStation station) {
-        Intent intent = new Intent(getActivity(), TideActivity.class);
+        Intent intent = new Intent(this, TideActivity.class);
         intent.putExtra(EXTRA_TIDE, station);
         startActivity(intent);
     }
@@ -205,7 +189,7 @@ public class TideFragment extends Fragment {
     class TideConfigurationCallback implements Callback<List<TideConfiguration>> {
         @Override
         public void onSuccess(final List<TideConfiguration> configurations) {
-            activity.runOnUiThread(new Runnable() {
+            runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
                     tideStations.clear();
@@ -239,7 +223,7 @@ public class TideFragment extends Fragment {
 
         @Override
         public void onSuccess(final List<Tide> list, boolean done) {
-            activity.runOnUiThread(new Runnable() {
+            runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
                     List<Tide> prev = tides.put(stationId, list);
@@ -269,7 +253,7 @@ public class TideFragment extends Fragment {
 
         @Override
         public void onSuccess(final List<Tide> list) {
-            activity.runOnUiThread(new Runnable() {
+            runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
                     List<Tide> prev = tides.put(stationId, list);
@@ -320,9 +304,9 @@ public class TideFragment extends Fragment {
         }
     }
 
-    class TideListAdapter extends ArrayAdapter<TideStation> {
+    private class TideListAdapter extends ArrayAdapter<TideStation> {
         TideListAdapter() {
-            super(activity, R.layout.listitem_tide, tideStations);
+            super(TideFragment.this, R.layout.listitem_tide, tideStations);
         }
 
         @Override

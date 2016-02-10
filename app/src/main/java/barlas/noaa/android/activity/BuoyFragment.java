@@ -1,12 +1,9 @@
 package barlas.noaa.android.activity;
 
-import android.app.Activity;
-import android.app.Application;
 import android.content.Intent;
 import android.os.Bundle;
 import android.support.annotation.NonNull;
 import android.support.design.widget.FloatingActionButton;
-import android.support.v4.app.Fragment;
 import android.util.TypedValue;
 import android.view.LayoutInflater;
 import android.view.MenuItem;
@@ -40,12 +37,10 @@ import barlas.noaa.function.CountDownCallback;
 import barlas.noaa.geolocation.GeoLocation;
 import barlas.noaa.gps.LocationService;
 import barlas.noaa.gps.LocationServiceLocator;
-import barlas.noaa.logger.Logger;
-import barlas.noaa.logger.LoggerLocator;
 import barlas.noaa.task.TaskListener;
 import barlas.noaa.units.ConversionUtil;
 
-public class BuoyFragment extends Fragment {
+public class BuoyFragment extends DrawerMainActivity {
 
     /**
      * Examine last 5 observations
@@ -74,11 +69,9 @@ public class BuoyFragment extends Fragment {
     private final Map<String, List<BuoyObservation>> observations = new HashMap<>();
     private final BuoyTaskListener taskListener = new BuoyTaskListener();
 
-    private Logger logger;
     private AsyncBuoyDb buoyDb;
     private BuoyTask buoyTask;
 
-    private Activity activity;
     private BuoyListAdapter listAdapter;
 
     private SortController<Buoy> sortController;
@@ -86,52 +79,41 @@ public class BuoyFragment extends Fragment {
     private GeoLocation location;
 
     @Override
-    public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
-        super.onCreateView(inflater, container, savedInstanceState);
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.fragment_buoy);
+        init(Type.BUOY);
 
-        activity = getActivity();
-        Application application = activity.getApplication();
-
-        buoyDb = ((BuoyDbLocator) application).asyncBuoyDb();
-        buoyTask = ((BuoyTaskLocator) application).buoyTask();
-        logger = ((LoggerLocator) application).logger();
+        buoyDb = ((BuoyDbLocator) getApplication()).asyncBuoyDb();
+        buoyTask = ((BuoyTaskLocator) getApplication()).buoyTask();
 
         listAdapter = new BuoyListAdapter();
 
-        View layout = inflater.inflate(R.layout.fragment_buoy, null);
-        ListView listView = (ListView) layout.findViewById(R.id.list);
+        ListView listView = (ListView) findViewById(R.id.list);
         listView.setAdapter(listAdapter);
         listView.setOnItemClickListener(new BuoyClickListener());
-        FloatingActionButton fab = (FloatingActionButton) layout.findViewById(R.id.fab);
+        FloatingActionButton fab = (FloatingActionButton) findViewById(R.id.fab);
         fab.setOnClickListener(new AddClickListener());
 
-        LocationService locationService = ((LocationServiceLocator) application).locationService();
+        LocationService locationService = ((LocationServiceLocator) getApplication()).locationService();
         location = locationService.getLastBestGeoLocation();
 
-        sortController = new SortController<>(activity, "buoy", location);
+        sortController = new SortController<>(this, "buoy", location);
         stationSelector = new StationSelector<>(new OnAddRemoveBuoy(true), new OnAddRemoveBuoy(false));
 
         buoyTask.register(taskListener);
+    }
 
-        return layout;
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        buoyTask.unregister(taskListener);
     }
 
     @Override
     public void onResume() {
         super.onResume();
         startReload();
-    }
-
-    @Override
-    public void onDestroyView() {
-        super.onDestroyView();
-        buoyTask.unregister(taskListener);
-    }
-
-    @Override
-    public void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        setHasOptionsMenu(true);
     }
 
     @Override
@@ -204,7 +186,7 @@ public class BuoyFragment extends Fragment {
     class BuoyConfigurationCallback implements Callback<List<BuoyConfiguration>> {
         @Override
         public void onSuccess(final List<BuoyConfiguration> configurations) {
-            activity.runOnUiThread(new Runnable() {
+            runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
                     buoys.clear();
@@ -237,7 +219,7 @@ public class BuoyFragment extends Fragment {
 
         @Override
         public void onSuccess(final List<BuoyObservation> obs, boolean done) {
-            activity.runOnUiThread(new Runnable() {
+            runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
                     List<BuoyObservation> prev = observations.put(buoyId, obs);
@@ -267,7 +249,7 @@ public class BuoyFragment extends Fragment {
 
         @Override
         public void onSuccess(final List<BuoyObservation> obs) {
-            activity.runOnUiThread(new Runnable() {
+            runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
                     List<BuoyObservation> prev = observations.put(buoyId, obs);
@@ -296,7 +278,7 @@ public class BuoyFragment extends Fragment {
     }
 
     private void startBuoyObservationActivity(Buoy buoy) {
-        Intent intent = new Intent(getActivity(), BuoyActivity.class);
+        Intent intent = new Intent(this, BuoyActivity.class);
         intent.putExtra(EXTRA_BUOY, buoy);
         startActivity(intent);
     }
@@ -362,7 +344,7 @@ public class BuoyFragment extends Fragment {
 
     class BuoyListAdapter extends ArrayAdapter<Buoy> {
         BuoyListAdapter() {
-            super(activity, R.layout.listitem_buoy, buoys);
+            super(BuoyFragment.this, R.layout.listitem_buoy, buoys);
         }
 
         @Override

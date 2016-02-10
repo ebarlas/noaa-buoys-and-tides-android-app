@@ -1,82 +1,49 @@
 package barlas.noaa.android.activity;
 
-import android.content.Intent;
 import android.os.Bundle;
 import android.support.design.widget.TabLayout;
 import android.support.v4.app.Fragment;
 import android.support.v4.app.FragmentManager;
 import android.support.v4.app.FragmentPagerAdapter;
 import android.support.v4.view.ViewPager;
-import android.view.LayoutInflater;
-import android.view.View;
-import android.view.ViewGroup;
 
 import barlas.noaa.R;
-import barlas.noaa.logger.Logger;
-import barlas.noaa.logger.LoggerLocator;
 
-public class AlertFragment extends Fragment {
+public class AlertFragment extends DrawerMainActivity {
 
     private static final String TITLES[] = new String[] { "Buoys", "Tides" };
 
-    private static final String EXTRA_BUOY_TAB = "buoytab";
+    private static final String EXTRA_TAB = "tab";
 
     private ViewPager viewPager;
-    private Logger logger;
-
-    public static AlertFragment newInstance(boolean showBuoyTab) {
-        AlertFragment f = new AlertFragment();
-        Bundle bdl = new Bundle();
-        bdl.putBoolean(EXTRA_BUOY_TAB, showBuoyTab);
-        f.setArguments(bdl);
-        return f;
-    }
-
-    public boolean showingBuoyTab() {
-        return viewPager.getCurrentItem() == 0;
-    }
 
     @Override
-    public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
-        View view = inflater.inflate(R.layout.fragment_alert, null);
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.fragment_alert);
+        init(Type.ALERT);
 
-        logger = ((LoggerLocator) getActivity().getApplication()).logger();
+        int tab = 0;
+        if (savedInstanceState != null && savedInstanceState.containsKey(EXTRA_TAB)) {
+            tab = savedInstanceState.getInt(EXTRA_TAB);
+        }
 
-        boolean buoy = getArguments().getBoolean(EXTRA_BUOY_TAB, true);
+        AlertFragmentPagerAdapter pagerAdapter = new AlertFragmentPagerAdapter(getSupportFragmentManager());
 
-        AlertFragmentPagerAdapter pagerAdapter = new AlertFragmentPagerAdapter(getChildFragmentManager());
-
-        viewPager = (ViewPager) view.findViewById(R.id.viewpager);
+        viewPager = (ViewPager) findViewById(R.id.viewpager);
         viewPager.setAdapter(pagerAdapter);
-        viewPager.setCurrentItem(buoy ? 0 : 1);
+        viewPager.setCurrentItem(tab);
 
-        TabLayout tabLayout = (TabLayout) view.findViewById(R.id.sliding_tabs);
+        TabLayout tabLayout = (TabLayout) findViewById(R.id.sliding_tabs);
         tabLayout.setTabMode(TabLayout.MODE_FIXED);
         tabLayout.setTabGravity(TabLayout.GRAVITY_FILL);
         tabLayout.setupWithViewPager(viewPager);
-
-        return view;
     }
 
     @Override
     public void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
-        outState.putSerializable(EXTRA_BUOY_TAB, viewPager.getCurrentItem() == 0);
-    }
-
-    @Override
-    public void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        setHasOptionsMenu(true);
-    }
-
-    @Override
-    public void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        int selected = viewPager.getCurrentItem();
-        logger.info("[alert fragment] dispatching onActivityResult to child fragment at position [" + selected + "]");
-        Fragment fragment = getChildFragmentManager().getFragments().get(selected);
-        fragment.onActivityResult(requestCode, resultCode, data);
+        outState.putInt(EXTRA_TAB, viewPager.getCurrentItem());
     }
 
     class AlertFragmentPagerAdapter extends FragmentPagerAdapter {

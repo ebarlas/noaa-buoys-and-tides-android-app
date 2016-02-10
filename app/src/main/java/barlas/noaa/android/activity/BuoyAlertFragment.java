@@ -51,7 +51,6 @@ public class BuoyAlertFragment extends Fragment {
 
     private static final String EXTRA_RULE_ID = "ruleid";
     private static final String EXTRA_BUOY = "buoy";
-    private static final String EXTRA_TYPE = "type";
 
     private final List<RuleTuple> rules = new ArrayList<>();
     private final Map<String, List<BuoyObservation>> observations = new HashMap<>();
@@ -154,8 +153,6 @@ public class BuoyAlertFragment extends Fragment {
     @Override
     public void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-
-        logger.info("[BuoyAlertFragment] onActivityResult");
 
         if (resultCode == Activity.RESULT_OK) {
             if (requestCode == REQUEST_ADD_ALERT || requestCode == REQUEST_EDIT_ALERT) {
@@ -272,14 +269,14 @@ public class BuoyAlertFragment extends Fragment {
 
     protected void startAlertEditorActivity() {
         Intent intent = new Intent(activity, BuoyAlertActivity.class);;
-        activity.startActivityForResult(intent, REQUEST_ADD_ALERT);
+        startActivityForResult(intent, REQUEST_ADD_ALERT);
     }
 
     protected void startAlertEditorActivity(int position) {
         RuleTuple tuple = rules.get(position);
         Intent intent = new Intent(activity, BuoyAlertActivity.class);
         intent.putExtra(EXTRA_RULE_ID, tuple.id);
-        activity.startActivityForResult(intent, REQUEST_EDIT_ALERT);
+        startActivityForResult(intent, REQUEST_EDIT_ALERT);
     }
 
     class AlertRulesListAdapter extends ArrayAdapter<RuleTuple> {
@@ -361,7 +358,6 @@ public class BuoyAlertFragment extends Fragment {
     private void startBuoyObservationActivity(Buoy buoy) {
         Intent intent = new Intent(activity, BuoyActivity.class);
         intent.putExtra(EXTRA_BUOY, buoy);
-        intent.putExtra(EXTRA_TYPE, "ALERT");
         startActivity(intent);
     }
 
