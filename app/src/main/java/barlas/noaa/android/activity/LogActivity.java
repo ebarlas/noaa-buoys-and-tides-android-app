@@ -13,12 +13,12 @@ import java.util.List;
 
 import barlas.noaa.R;
 
-public class LogFragment extends DrawerMainActivity {
+public class LogActivity extends DrawerMainActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.fragment_log);
+        setContentView(R.layout.activity_log);
         init(Type.LOG);
 
         ListView listView = (ListView) findViewById(R.id.list_log);
@@ -39,7 +39,7 @@ public class LogFragment extends DrawerMainActivity {
         final List<String> logs;
 
         LogsAdapter(List<String> logs) {
-            super(LogFragment.this, R.layout.listitem_log, logs);
+            super(LogActivity.this, R.layout.listitem_log, logs);
             this.logs = logs;
         }
 

@@ -40,7 +40,7 @@ import barlas.noaa.tide.task.TideTask;
 import barlas.noaa.tide.task.TideTaskLocator;
 import barlas.noaa.units.ConversionUtil;
 
-public class TideFragment extends DrawerMainActivity {
+public class TideListActivity extends DrawerMainActivity {
 
     private static final String EXTRA_TIDE = "tide";
 
@@ -63,7 +63,7 @@ public class TideFragment extends DrawerMainActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.fragment_tide);
+        setContentView(R.layout.activity_tide_list);
         init(Type.TIDE);
 
         tideDb = ((TideDbLocator) getApplication()).asyncTideDb();
@@ -123,7 +123,7 @@ public class TideFragment extends DrawerMainActivity {
     class AddClickListener implements View.OnClickListener {
         @Override
         public void onClick(View v) {
-            stationSelector.launchActivity(TideFragment.this, TideStations.getDifference(tideStations), true);
+            stationSelector.launchActivity(TideListActivity.this, TideStations.getDifference(tideStations), true);
         }
     }
 
@@ -306,7 +306,7 @@ public class TideFragment extends DrawerMainActivity {
 
     private class TideListAdapter extends ArrayAdapter<TideStation> {
         TideListAdapter() {
-            super(TideFragment.this, R.layout.listitem_tide, tideStations);
+            super(TideListActivity.this, R.layout.listitem_tide, tideStations);
         }
 
         @Override

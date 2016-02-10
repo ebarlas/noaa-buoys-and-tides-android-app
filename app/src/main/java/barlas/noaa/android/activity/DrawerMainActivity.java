@@ -105,15 +105,15 @@ public class DrawerMainActivity extends AppCompatActivity {
     private static Class<? extends Activity> getActivityClass(Type type) {
         switch (type) {
             case BUOY:
-                return BuoyFragment.class;
+                return BuoyListActivity.class;
             case TIDE:
-                return TideFragment.class;
+                return TideListActivity.class;
             case ALERT:
-                return AlertFragment.class;
+                return AlertActivity.class;
             case LOG:
-                return LogFragment.class;
+                return LogActivity.class;
             default:
-                return SettingsFragment.class;
+                return SettingsActivity.class;
         }
     }
 

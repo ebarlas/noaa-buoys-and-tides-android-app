@@ -49,19 +49,19 @@
         <activity
             android:name=".android.activity.TideActivity"
             android:label="@string/title_activity_main"
-            android:parentActivityName=".android.activity.TideFragment">
+            android:parentActivityName=".android.activity.TideListActivity">
             <meta-data
                 android:name="android.support.PARENT_ACTIVITY"
-                android:value=".android.activity.TideFragment" />
+                android:value=".android.activity.TideListActivity" />
         </activity>
 
         <activity
             android:name=".android.activity.BuoyActivity"
             android:label="@string/title_activity_main"
-            android:parentActivityName=".android.activity.BuoyFragment">
+            android:parentActivityName=".android.activity.BuoyListActivity">
             <meta-data
                 android:name="android.support.PARENT_ACTIVITY"
-                android:value=".android.activity.BuoyFragment" />
+                android:value=".android.activity.BuoyListActivity" />
         </activity>
 
         <activity
@@ -101,7 +101,7 @@
         </activity>
 
         <activity
-            android:name=".android.activity.BuoyFragment"
+            android:name=".android.activity.BuoyListActivity"
             android:label="@string/title_activity_main" >
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -110,22 +110,22 @@
         </activity>
 
         <activity
-            android:name=".android.activity.TideFragment"
+            android:name=".android.activity.TideListActivity"
             android:label="@string/title_activity_main" >
         </activity>
 
         <activity
-            android:name=".android.activity.AlertFragment"
+            android:name=".android.activity.AlertActivity"
             android:label="@string/title_activity_main" >
         </activity>
 
         <activity
-            android:name=".android.activity.LogFragment"
+            android:name=".android.activity.LogActivity"
             android:label="@string/title_activity_main" >
         </activity>
 
         <activity
-            android:name=".android.activity.SettingsFragment"
+            android:name=".android.activity.SettingsActivity"
             android:label="@string/title_activity_main" >
         </activity>
 

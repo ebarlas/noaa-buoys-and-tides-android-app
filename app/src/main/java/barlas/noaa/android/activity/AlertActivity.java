@@ -9,7 +9,7 @@ import android.support.v4.view.ViewPager;
 
 import barlas.noaa.R;
 
-public class AlertFragment extends DrawerMainActivity {
+public class AlertActivity extends DrawerMainActivity {
 
     private static final String TITLES[] = new String[] { "Buoys", "Tides" };
 
@@ -20,7 +20,7 @@ public class AlertFragment extends DrawerMainActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.fragment_alert);
+        setContentView(R.layout.activity_alert);
         init(Type.ALERT);
 
         int tab = 0;

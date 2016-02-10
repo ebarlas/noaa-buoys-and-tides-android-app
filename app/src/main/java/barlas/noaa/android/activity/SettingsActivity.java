@@ -15,12 +15,12 @@ import barlas.noaa.R;
 import barlas.noaa.settings.SettingsManager;
 import barlas.noaa.settings.SettingsManagerLocator;
 
-public class SettingsFragment extends DrawerMainActivity {
+public class SettingsActivity extends DrawerMainActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.fragment_settings);
+        setContentView(R.layout.activity_settings);
         init(Type.SETTINGS);
 
         final SettingsManager settingsManager = ((SettingsManagerLocator) getApplication()).settingsManager();
@@ -47,11 +47,11 @@ public class SettingsFragment extends DrawerMainActivity {
                 };
 
                 new TimePickerDialog(
-                        SettingsFragment.this,
+                        SettingsActivity.this,
                         listener,
                         settingsManager.getSilentBeforeHour(),
                         settingsManager.getSilentBeforeMinute(),
-                        DateFormat.is24HourFormat(SettingsFragment.this)).show();
+                        DateFormat.is24HourFormat(SettingsActivity.this)).show();
             }
         });
 
@@ -67,11 +67,11 @@ public class SettingsFragment extends DrawerMainActivity {
                 };
 
                 new TimePickerDialog(
-                        SettingsFragment.this,
+                        SettingsActivity.this,
                         listener,
                         settingsManager.getSilentAfterHour(),
                         settingsManager.getSilentAfterMinute(),
-                        DateFormat.is24HourFormat(SettingsFragment.this)).show();
+                        DateFormat.is24HourFormat(SettingsActivity.this)).show();
             }
         });
 

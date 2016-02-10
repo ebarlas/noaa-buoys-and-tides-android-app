@@ -40,7 +40,7 @@ import barlas.noaa.gps.LocationServiceLocator;
 import barlas.noaa.task.TaskListener;
 import barlas.noaa.units.ConversionUtil;
 
-public class BuoyFragment extends DrawerMainActivity {
+public class BuoyListActivity extends DrawerMainActivity {
 
     /**
      * Examine last 5 observations
@@ -81,7 +81,7 @@ public class BuoyFragment extends DrawerMainActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.fragment_buoy);
+        setContentView(R.layout.activity_buoy_list);
         init(Type.BUOY);
 
         buoyDb = ((BuoyDbLocator) getApplication()).asyncBuoyDb();
@@ -286,7 +286,7 @@ public class BuoyFragment extends DrawerMainActivity {
     class AddClickListener implements View.OnClickListener {
         @Override
         public void onClick(View v) {
-            stationSelector.launchActivity(BuoyFragment.this, Buoys.getDifference(buoys), true);
+            stationSelector.launchActivity(BuoyListActivity.this, Buoys.getDifference(buoys), true);
         }
     }
 
@@ -344,7 +344,7 @@ public class BuoyFragment extends DrawerMainActivity {
 
     class BuoyListAdapter extends ArrayAdapter<Buoy> {
         BuoyListAdapter() {
-            super(BuoyFragment.this, R.layout.listitem_buoy, buoys);
+            super(BuoyListActivity.this, R.layout.listitem_buoy, buoys);
         }
 
         @Override
