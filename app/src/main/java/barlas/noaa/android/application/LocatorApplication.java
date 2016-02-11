@@ -9,7 +9,8 @@ import android.support.annotation.NonNull;
 
 import java.util.concurrent.TimeUnit;
 
-import barlas.noaa.android.activity.DrawerMainActivity;
+import barlas.noaa.android.activity.BuoyActivity;
+import barlas.noaa.android.activity.BuoyListActivity;
 import barlas.noaa.android.sync.SyncAdapter;
 import barlas.noaa.android.sync.SyncAdapterLocator;
 import barlas.noaa.buoy.client.BuoyClient;
@@ -19,6 +20,9 @@ import barlas.noaa.buoy.db.BuoyDb;
 import barlas.noaa.buoy.db.BuoyDbLocator;
 import barlas.noaa.buoy.db.sql.SqlAsyncBuoyDb;
 import barlas.noaa.buoy.db.sql.SqlBuoyDbHelper;
+import barlas.noaa.buoy.notification.BuoyNotificationManager;
+import barlas.noaa.buoy.notification.BuoyNotificationManagerLocator;
+import barlas.noaa.buoy.notification.impl.BuoyNotificationManagerImpl;
 import barlas.noaa.buoy.task.BuoyTask;
 import barlas.noaa.buoy.task.BuoyTaskLocator;
 import barlas.noaa.gps.LocationService;
@@ -40,7 +44,7 @@ import barlas.noaa.tide.db.sql.SqlTideDbHelper;
 import barlas.noaa.tide.task.TideTask;
 import barlas.noaa.tide.task.TideTaskLocator;
 
-public class LocatorApplication extends Application implements SyncAdapterLocator, BuoyDbLocator, BuoyTaskLocator, LoggerLocator, TideDbLocator, TideTaskLocator, LocationServiceLocator, SettingsManagerLocator {
+public class LocatorApplication extends Application implements SyncAdapterLocator, BuoyDbLocator, BuoyTaskLocator, LoggerLocator, TideDbLocator, TideTaskLocator, LocationServiceLocator, SettingsManagerLocator, BuoyNotificationManagerLocator {
 
     // Content provider authority
     public static final String AUTHORITY = "barlas.noaa.provider";
@@ -63,6 +67,7 @@ public class LocatorApplication extends Application implements SyncAdapterLocato
     private AsyncTideDb asyncTideDb;
     private LocationService locationService;
     private SettingsManager settingsManager;
+    private BuoyNotificationManager buoyNotificationManager;
 
     @Override
     public void onCreate() {
@@ -74,7 +79,8 @@ public class LocatorApplication extends Application implements SyncAdapterLocato
         this.buoyDb = buoyDb;
         this.asyncBuoyDb = buoyDb;
         settingsManager = new SettingsManagerImpl(this);
-        buoyTask = new BuoyTask(this, logger, buoyDb, buoyClient, settingsManager, DrawerMainActivity.class);
+        buoyNotificationManager = new BuoyNotificationManagerImpl(this, logger, settingsManager, BuoyListActivity.class);
+        buoyTask = new BuoyTask(this, logger, buoyDb, buoyClient, buoyNotificationManager);
         tideClient = new HttpTideClient();
         SqlAsyncTideDb tideDb = new SqlAsyncTideDb(new SqlTideDbHelper(this));
         this.tideDb = tideDb;
@@ -152,5 +158,11 @@ public class LocatorApplication extends Application implements SyncAdapterLocato
     @Override
     public SettingsManager settingsManager() {
         return settingsManager;
+    }
+
+    @NonNull
+    @Override
+    public BuoyNotificationManager buoyNotificationManager() {
+        return buoyNotificationManager;
     }
 }
