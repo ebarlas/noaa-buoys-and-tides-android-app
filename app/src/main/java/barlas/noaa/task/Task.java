@@ -20,7 +20,7 @@ public interface Task {
      * Start data-collection task.
      */
     @NonNull
-    Future<?> start(@Nullable String client);
+    Future<?> start(@NonNull String client);
 
     /**
      * Register task observer.

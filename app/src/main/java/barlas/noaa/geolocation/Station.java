@@ -2,7 +2,6 @@ package barlas.noaa.geolocation;
 
 import android.support.annotation.NonNull;
 
-import java.util.Collection;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;

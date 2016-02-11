@@ -102,6 +102,8 @@ public class BuoyListActivity extends DrawerMainActivity {
         stationSelector = new StationSelector<>(new OnAddRemoveBuoy(true), new OnAddRemoveBuoy(false));
 
         buoyTask.register(taskListener);
+
+        startReload();
     }
 
     @Override
@@ -113,7 +115,9 @@ public class BuoyListActivity extends DrawerMainActivity {
     @Override
     public void onResume() {
         super.onResume();
-        startReload();
+
+        // update ui to reflect new time
+        listAdapter.notifyDataSetChanged();
     }
 
     @Override
@@ -286,7 +290,9 @@ public class BuoyListActivity extends DrawerMainActivity {
     class AddClickListener implements View.OnClickListener {
         @Override
         public void onClick(View v) {
-            stationSelector.launchActivity(BuoyListActivity.this, Buoys.getDifference(buoys), true);
+            List<Buoy> difference = Buoys.getDifference(buoys);
+            sortController.sort(difference);
+            stationSelector.launchActivity(BuoyListActivity.this, difference, true);
         }
     }
 

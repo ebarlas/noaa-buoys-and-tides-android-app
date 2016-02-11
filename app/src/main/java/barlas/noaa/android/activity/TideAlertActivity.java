@@ -36,6 +36,8 @@ import barlas.noaa.tide.db.DuplicateRuleNameException;
 import barlas.noaa.tide.db.TideConfiguration;
 import barlas.noaa.tide.db.TideDbLocator;
 import barlas.noaa.tide.db.TideRule;
+import barlas.noaa.tide.task.TideTask;
+import barlas.noaa.tide.task.TideTaskLocator;
 
 public class TideAlertActivity extends AppCompatActivity {
 
@@ -64,6 +66,7 @@ public class TideAlertActivity extends AppCompatActivity {
     private TextView soundTextView;
 
     private AsyncTideDb tideDb;
+    private TideTask tideTask;
     private Logger logger;
 
     @Override
@@ -72,6 +75,7 @@ public class TideAlertActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
 
         tideDb = ((TideDbLocator) getApplication()).asyncTideDb();
+        tideTask = ((TideTaskLocator) getApplication()).tideTask();
         logger = ((LoggerLocator) getApplication()).logger();
 
         Intent intent = getIntent();
@@ -354,6 +358,8 @@ public class TideAlertActivity extends AppCompatActivity {
     class CreateRuleCallback implements Callback<Long> {
         @Override
         public void onSuccess(Long ruleId) {
+            tideTask.start("TideAlertActivity");
+
             runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
@@ -382,6 +388,8 @@ public class TideAlertActivity extends AppCompatActivity {
     class UpdateRuleCallback implements Callback<Void> {
         @Override
         public void onSuccess(Void v) {
+            tideTask.start("TideAlertActivity");
+
             runOnUiThread(new Runnable() {
                 @Override
                 public void run() {

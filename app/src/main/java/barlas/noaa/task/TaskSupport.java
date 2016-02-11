@@ -69,12 +69,12 @@ public abstract class TaskSupport implements Task {
     @NonNull
     @Override
     public Future<?> start() {
-        return start(null);
+        return start("self");
     }
 
     @NonNull
     @Override
-    public Future<?> start(@Nullable final String client) {
+    public Future<?> start(@NonNull final String client) {
         return executor.submit(new Runnable() {
             @Override
             public void run() {
@@ -95,7 +95,7 @@ public abstract class TaskSupport implements Task {
 
     public void runTask(String client) {
         try {
-            logger.info("starting [" + type + "] task" + (client != null ? " for client [" + client + "]" : ""));
+            logger.info("starting [" + type + "] task for client [" + client + "]");
             notifyStarted();
             execute();
             logger.info("completed [" + type + "] task");

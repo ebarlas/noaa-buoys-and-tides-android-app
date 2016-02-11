@@ -46,6 +46,9 @@
                 android:resource="@xml/syncadapter" />
         </service>
 
+        <service android:name=".tide.notification.impl.TideNotificationService">
+        </service>
+
         <activity
             android:name=".android.activity.TideActivity"
             android:label="@string/title_activity_main"
@@ -129,7 +132,7 @@
             android:label="@string/title_activity_main" >
         </activity>
 
-        <receiver android:name=".tide.task.TideNotificationPublisher" />
+        <receiver android:name=".tide.notification.impl.TideNotificationBroadcastReceiver" />
     </application>
 
 </manifest>

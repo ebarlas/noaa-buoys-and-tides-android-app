@@ -85,6 +85,8 @@ public class TideListActivity extends DrawerMainActivity {
 
         sortController = new SortController<>(this, "tide", location);
         stationSelector = new StationSelector<>(new OnAddRemoveStation(true), new OnAddRemoveStation(false));
+
+        startReload();
     }
 
     @Override
@@ -96,7 +98,9 @@ public class TideListActivity extends DrawerMainActivity {
     @Override
     public void onResume() {
         super.onResume();
-        startReload();
+
+        // update ui to reflect new time
+        listAdapter.notifyDataSetChanged();
     }
 
     @Override
@@ -123,7 +127,9 @@ public class TideListActivity extends DrawerMainActivity {
     class AddClickListener implements View.OnClickListener {
         @Override
         public void onClick(View v) {
-            stationSelector.launchActivity(TideListActivity.this, TideStations.getDifference(tideStations), true);
+            List<TideStation> difference = TideStations.getDifference(tideStations);
+            sortController.sort(difference);
+            stationSelector.launchActivity(TideListActivity.this, difference, true);
         }
     }
 
@@ -173,6 +179,7 @@ public class TideListActivity extends DrawerMainActivity {
         protected void onSuccess(Void v, boolean done) {
             if(done) {
                 startReload();
+                tideTask.start("TideListActivity");
             }
         }
 
@@ -234,7 +241,7 @@ public class TideListActivity extends DrawerMainActivity {
             });
 
             if (done) {
-                tideTask.start();
+                tideTask.start("TideListActivity");
             }
         }
 

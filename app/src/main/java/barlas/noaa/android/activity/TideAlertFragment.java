@@ -33,6 +33,8 @@ import barlas.noaa.logger.LoggerLocator;
 import barlas.noaa.tide.db.AsyncTideDb;
 import barlas.noaa.tide.db.TideDbLocator;
 import barlas.noaa.tide.db.TideRule;
+import barlas.noaa.tide.task.TideTask;
+import barlas.noaa.tide.task.TideTaskLocator;
 
 public class TideAlertFragment extends Fragment {
 
@@ -45,10 +47,9 @@ public class TideAlertFragment extends Fragment {
 
     private AsyncTideDb tideDb;
     private Logger logger;
+    private TideTask tideTask;
 
-    private FloatingActionButton fab;
     private ListView listView;
-
     private Activity activity;
     private AlertRulesListAdapter listAdapter;
 
@@ -59,9 +60,10 @@ public class TideAlertFragment extends Fragment {
         activity = getActivity();
 
         logger = ((LoggerLocator) activity.getApplication()).logger();
+        tideTask = ((TideTaskLocator) activity.getApplication()).tideTask();
 
         View layout = inflater.inflate(R.layout.fragment_tide_alerts, null);
-        fab = (FloatingActionButton) layout.findViewById(R.id.fab);
+        FloatingActionButton fab = (FloatingActionButton) layout.findViewById(R.id.fab);
         fab.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -177,6 +179,7 @@ public class TideAlertFragment extends Fragment {
         @Override
         public void onSuccess(Void v, boolean done) {
             if (done) {
+                tideTask.start("TideAlertFragment");
                 tideDb.getRules(new TideRuleCallback());
             }
         }
@@ -260,6 +263,7 @@ public class TideAlertFragment extends Fragment {
     class EnabledCallback implements Callback<Void> {
         @Override
         public void onSuccess(Void v) {
+            tideTask.start("TideAlertFragment");
             tideDb.getRules(new TideRuleCallback());
         }
 
