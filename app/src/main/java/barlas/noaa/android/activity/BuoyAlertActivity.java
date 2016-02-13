@@ -40,7 +40,7 @@ import barlas.noaa.logger.LoggerLocator;
 
 public class BuoyAlertActivity extends AppCompatActivity {
 
-    private static final Pattern PATTERN_NAME = Pattern.compile("[a-zA-Z0-9 ]+");
+    private static final Pattern PATTERN_NAME = Pattern.compile("[a-zA-Z0-9\\-\\+\\. ]+");
 
     static final int REQUEST_EDIT_CONDITIONS = 42;
 

@@ -98,7 +98,6 @@ public class BuoyListActivity extends DrawerMainActivity {
         fab.setOnClickListener(new AddClickListener());
 
         progressBar = (ProgressBar) findViewById(R.id.progress_loading);
-        progressBar.setVisibility(View.VISIBLE);
 
         LocationService locationService = ((LocationServiceLocator) getApplication()).locationService();
         location = locationService.getLastBestGeoLocation();
@@ -142,13 +141,17 @@ public class BuoyListActivity extends DrawerMainActivity {
         stationSelector.onActivityResult(requestCode, resultCode, data);
     }
 
-    private void setVisibilityInUiThread(final boolean visible) {
+    private void setProgressVisibilityInUiThread(final boolean visible) {
         runOnUiThread(new Runnable() {
             @Override
             public void run() {
-                progressBar.setVisibility(visible ? View.VISIBLE : View.INVISIBLE);
+                setProgressVisibility(visible);
             }
         });
+    }
+
+    private void setProgressVisibility(boolean visible) {
+        progressBar.setVisibility(visible ? View.VISIBLE : View.INVISIBLE);
     }
 
     private class OnSortChange implements Runnable {
@@ -194,6 +197,10 @@ public class BuoyListActivity extends DrawerMainActivity {
     }
 
     private void startReload() {
+        // start all reloads with progress spinner
+        setProgressVisibilityInUiThread(true);
+
+        // load latest buoy configurations from db
         buoyDb.getConfigurations(true, new BuoyConfigurationCallback());
     }
 
@@ -207,6 +214,11 @@ public class BuoyListActivity extends DrawerMainActivity {
                     buoys.addAll(getBuoys(configurations));
                     sortController.sort(buoys);
                     listAdapter.notifyDataSetChanged();
+
+                    // loading process has ended, stop progress spinner
+                    if (configurations.isEmpty()) {
+                        setProgressVisibility(false);
+                    }
                 }
             });
 
@@ -309,7 +321,7 @@ public class BuoyListActivity extends DrawerMainActivity {
     class BuoyTaskListener implements TaskListener {
         @Override
         public void onStart() {
-            setVisibilityInUiThread(true);
+            setProgressVisibilityInUiThread(true);
         }
 
         @Override
@@ -319,12 +331,12 @@ public class BuoyListActivity extends DrawerMainActivity {
 
         @Override
         public void onComplete() {
-            setVisibilityInUiThread(false);
+            setProgressVisibilityInUiThread(false);
         }
 
         @Override
         public void onError() {
-            setVisibilityInUiThread(false);
+            setProgressVisibilityInUiThread(false);
         }
     }
 

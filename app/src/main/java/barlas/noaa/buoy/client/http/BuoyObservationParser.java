@@ -54,16 +54,21 @@ public class BuoyObservationParser {
         // buffered reader for line buffering
         BufferedReader in = new BufferedReader(new InputStreamReader(inputStream));
 
-        // consume and verify key line
-        String key = in.readLine();
-        assertThat(key != null && key.startsWith(HEADER_LINE), "invalid column key line: " + key);
+        // read first line, classify based on # character
+        String keyLine = in.readLine();
 
-        // consume and verify column units line
-        String units = in.readLine();
-        assertThat(units != null && units.startsWith(HEADER_LINE), "invalid column units line: " + units);
+        // if contains #, read unit line and strip away leading char
+        if (keyLine.startsWith(HEADER_LINE)) {
+            // verify units line follows key line
+            String units = in.readLine();
+            assertThat(units != null && units.startsWith(HEADER_LINE), "invalid column units line: " + units);
+
+            // strip away # from key line
+            keyLine = keyLine.substring(1);
+        }
 
         // header positions
-        String[] headers = SPLIT_PATTERN.split(key.substring(1));
+        String[] headers = SPLIT_PATTERN.split(keyLine);
         int posYear = findRequired(headers, YEAR, YEAR2);
         int posMonth = findRequired(headers, MONTH);
         int posDay = findRequired(headers, DAY);

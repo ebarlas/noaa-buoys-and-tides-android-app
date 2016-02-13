@@ -83,7 +83,6 @@ public class TideListActivity extends DrawerMainActivity {
         fab.setOnClickListener(new AddClickListener());
 
         progressBar = (ProgressBar) findViewById(R.id.progress_loading);
-        progressBar.setVisibility(View.VISIBLE);
 
         LocationService locationService = ((LocationServiceLocator) getApplication()).locationService();
         location = locationService.getLastBestGeoLocation();
@@ -125,13 +124,17 @@ public class TideListActivity extends DrawerMainActivity {
         stationSelector.onActivityResult(requestCode, resultCode, data);
     }
 
-    private void setVisibilityInUiThread(final boolean visible) {
+    private void setProgressVisibilityInUiThread(final boolean visible) {
         runOnUiThread(new Runnable() {
             @Override
             public void run() {
-                progressBar.setVisibility(visible ? View.VISIBLE : View.INVISIBLE);
+                setProgressVisibility(visible);
             }
         });
+    }
+
+    private void setProgressVisibility(boolean visible) {
+        progressBar.setVisibility(visible ? View.VISIBLE : View.INVISIBLE);
     }
 
     private class AddClickListener implements View.OnClickListener {
@@ -189,7 +192,6 @@ public class TideListActivity extends DrawerMainActivity {
         protected void onSuccess(Void v, boolean done) {
             if(done) {
                 startReload();
-                tideTask.start("TideListActivity");
             }
         }
 
@@ -200,6 +202,10 @@ public class TideListActivity extends DrawerMainActivity {
     }
 
     private void startReload() {
+        // start all reloads with progress spinner
+        setProgressVisibilityInUiThread(true);
+
+        // load latest configurations from db
         tideDb.getConfigurations(true, new TideConfigurationCallback());
     }
 
@@ -213,6 +219,11 @@ public class TideListActivity extends DrawerMainActivity {
                     tideStations.addAll(getStations(configurations));
                     sortController.sort(tideStations);
                     listAdapter.notifyDataSetChanged();
+
+                    // loading process has ended, stop progress spinner
+                    if (configurations.isEmpty()) {
+                        setProgressVisibility(false);
+                    }
                 }
             });
 
@@ -302,7 +313,7 @@ public class TideListActivity extends DrawerMainActivity {
     class TideTaskListener implements TaskListener {
         @Override
         public void onStart() {
-            setVisibilityInUiThread(true);
+            setProgressVisibilityInUiThread(true);
         }
 
         @Override
@@ -312,12 +323,12 @@ public class TideListActivity extends DrawerMainActivity {
 
         @Override
         public void onComplete() {
-            setVisibilityInUiThread(false);
+            setProgressVisibilityInUiThread(false);
         }
 
         @Override
         public void onError() {
-            setVisibilityInUiThread(false);
+            setProgressVisibilityInUiThread(false);
         }
     }
 

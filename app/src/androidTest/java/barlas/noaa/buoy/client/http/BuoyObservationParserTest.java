@@ -63,6 +63,17 @@ public class BuoyObservationParserTest extends TestCase {
         Assert.assertNull(obs.getWaterTemperature());
     }
 
+    public void testVariation() throws IOException {
+        String input = "YYYY MM DD hh mm  WD WSPD  GST  WVHT   DPD   APD MWD  BARO   ATMP  WTMP  DEWP  VIS PTDY  TIDE\n" +
+                "2016 02 13 05 50 320 10.0 12.0   3.9    17    MM  MM 1023.3  11.9  12.9    MM   MM +0.7    MM";
+
+        List<BuoyObservation> bos = parse(input);
+        Assert.assertEquals(1, bos.size());
+
+        BuoyObservation obs = bos.get(0);
+        Assert.assertEquals(ConversionUtil.utcCalendarToEpochMillis(2016, 2, 13, 5, 50), obs.getTime());
+    }
+
     private static List<BuoyObservation> parse(String input) throws IOException {
         return BuoyObservationParser.parse(new ByteArrayInputStream(input.getBytes()));
     }
