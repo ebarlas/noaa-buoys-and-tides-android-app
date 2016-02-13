@@ -49,7 +49,6 @@ public class DrawerMainActivity extends AppCompatActivity {
             }
         });
 
-
         getSupportActionBar().setDisplayShowTitleEnabled(true);
         getSupportActionBar().setHomeButtonEnabled(true);
         getSupportActionBar().setDisplayHomeAsUpEnabled(true);

@@ -12,6 +12,7 @@ import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.ImageView;
 import android.widget.ListView;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import java.util.ArrayList;
@@ -55,6 +56,7 @@ public class TideListActivity extends DrawerMainActivity {
     private TideTask tideTask;
 
     private TideListAdapter listAdapter;
+    private ProgressBar progressBar;
 
     private SortController<TideStation> sortController;
     private StationSelector<TideStation> stationSelector;
@@ -80,13 +82,14 @@ public class TideListActivity extends DrawerMainActivity {
         FloatingActionButton fab = (FloatingActionButton) findViewById(R.id.fab);
         fab.setOnClickListener(new AddClickListener());
 
+        progressBar = (ProgressBar) findViewById(R.id.progress_loading);
+        progressBar.setVisibility(View.VISIBLE);
+
         LocationService locationService = ((LocationServiceLocator) getApplication()).locationService();
         location = locationService.getLastBestGeoLocation();
 
         sortController = new SortController<>(this, "tide", location);
         stationSelector = new StationSelector<>(new OnAddRemoveStation(true), new OnAddRemoveStation(false));
-
-        startReload();
     }
 
     @Override
@@ -98,9 +101,7 @@ public class TideListActivity extends DrawerMainActivity {
     @Override
     public void onResume() {
         super.onResume();
-
-        // update ui to reflect new time
-        listAdapter.notifyDataSetChanged();
+        startReload();
     }
 
     @Override
@@ -124,7 +125,16 @@ public class TideListActivity extends DrawerMainActivity {
         stationSelector.onActivityResult(requestCode, resultCode, data);
     }
 
-    class AddClickListener implements View.OnClickListener {
+    private void setVisibilityInUiThread(final boolean visible) {
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                progressBar.setVisibility(visible ? View.VISIBLE : View.INVISIBLE);
+            }
+        });
+    }
+
+    private class AddClickListener implements View.OnClickListener {
         @Override
         public void onClick(View v) {
             List<TideStation> difference = TideStations.getDifference(tideStations);
@@ -292,7 +302,7 @@ public class TideListActivity extends DrawerMainActivity {
     class TideTaskListener implements TaskListener {
         @Override
         public void onStart() {
-
+            setVisibilityInUiThread(true);
         }
 
         @Override
@@ -302,12 +312,12 @@ public class TideListActivity extends DrawerMainActivity {
 
         @Override
         public void onComplete() {
-
+            setVisibilityInUiThread(false);
         }
 
         @Override
         public void onError() {
-
+            setVisibilityInUiThread(false);
         }
     }
 

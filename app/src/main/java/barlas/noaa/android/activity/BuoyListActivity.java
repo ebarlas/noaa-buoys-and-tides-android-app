@@ -13,6 +13,7 @@ import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.ImageView;
 import android.widget.ListView;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import java.util.ArrayList;
@@ -73,6 +74,7 @@ public class BuoyListActivity extends DrawerMainActivity {
     private BuoyTask buoyTask;
 
     private BuoyListAdapter listAdapter;
+    private ProgressBar progressBar;
 
     private SortController<Buoy> sortController;
     private StationSelector<Buoy> stationSelector;
@@ -95,6 +97,9 @@ public class BuoyListActivity extends DrawerMainActivity {
         FloatingActionButton fab = (FloatingActionButton) findViewById(R.id.fab);
         fab.setOnClickListener(new AddClickListener());
 
+        progressBar = (ProgressBar) findViewById(R.id.progress_loading);
+        progressBar.setVisibility(View.VISIBLE);
+
         LocationService locationService = ((LocationServiceLocator) getApplication()).locationService();
         location = locationService.getLastBestGeoLocation();
 
@@ -102,8 +107,6 @@ public class BuoyListActivity extends DrawerMainActivity {
         stationSelector = new StationSelector<>(new OnAddRemoveBuoy(true), new OnAddRemoveBuoy(false));
 
         buoyTask.register(taskListener);
-
-        startReload();
     }
 
     @Override
@@ -115,9 +118,7 @@ public class BuoyListActivity extends DrawerMainActivity {
     @Override
     public void onResume() {
         super.onResume();
-
-        // update ui to reflect new time
-        listAdapter.notifyDataSetChanged();
+        startReload();
     }
 
     @Override
@@ -141,7 +142,16 @@ public class BuoyListActivity extends DrawerMainActivity {
         stationSelector.onActivityResult(requestCode, resultCode, data);
     }
 
-    class OnSortChange implements Runnable {
+    private void setVisibilityInUiThread(final boolean visible) {
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                progressBar.setVisibility(visible ? View.VISIBLE : View.INVISIBLE);
+            }
+        });
+    }
+
+    private class OnSortChange implements Runnable {
         @Override
         public void run() {
             sortController.sort(buoys);
@@ -149,7 +159,7 @@ public class BuoyListActivity extends DrawerMainActivity {
         }
     }
 
-    class OnAddRemoveBuoy implements Consumer<List<Buoy>> {
+    private class OnAddRemoveBuoy implements Consumer<List<Buoy>> {
         final boolean add;
 
         OnAddRemoveBuoy(boolean add) {
@@ -299,7 +309,7 @@ public class BuoyListActivity extends DrawerMainActivity {
     class BuoyTaskListener implements TaskListener {
         @Override
         public void onStart() {
-
+            setVisibilityInUiThread(true);
         }
 
         @Override
@@ -309,12 +319,12 @@ public class BuoyListActivity extends DrawerMainActivity {
 
         @Override
         public void onComplete() {
-
+            setVisibilityInUiThread(false);
         }
 
         @Override
         public void onError() {
-
+            setVisibilityInUiThread(false);
         }
     }
 
