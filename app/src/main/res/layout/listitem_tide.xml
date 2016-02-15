@@ -2,7 +2,7 @@
 <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:padding="10dp">
+    android:padding="8dp">
 
     <TextView
         android:id="@+id/txt_station_distance"
@@ -34,7 +34,7 @@
         android:layout_below="@id/txt_station_name"
         android:layout_marginRight="2dp"
         android:layout_marginEnd="2dp"
-        android:text="5.72 ft @ 12:47 AM"
+        android:text="4.13 ft"
         android:textSize="14sp" />
 
     <ImageView
@@ -47,13 +47,30 @@
         android:src="@drawable/ic_arrowup" />
 
     <TextView
-        android:id="@+id/txt_time"
+        android:id="@+id/txt_tide_change"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_alignParentEnd="true"
         android:layout_alignParentRight="true"
         android:layout_alignTop="@id/txt_tide_level"
-        android:text="42 minutes"
+        android:text="5.72 ft @ 12:47 AM"
         android:textSize="14sp" />
+
+    <ImageView
+        android:layout_width="match_parent"
+        android:layout_height="10dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginBottom="2dp"
+        android:layout_below="@id/txt_tide_level"
+        android:background="@drawable/rect_lightblue" />
+
+    <ImageView
+        android:id="@+id/img_tide_meter"
+        android:layout_width="240dp"
+        android:layout_height="10dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginBottom="2dp"
+        android:layout_below="@id/txt_tide_level"
+        android:background="@drawable/rect_blue" />
 
 </RelativeLayout>

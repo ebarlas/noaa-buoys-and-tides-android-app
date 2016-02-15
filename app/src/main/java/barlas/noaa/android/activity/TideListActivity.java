@@ -4,6 +4,7 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.support.annotation.NonNull;
 import android.support.design.widget.FloatingActionButton;
+import android.util.TypedValue;
 import android.view.LayoutInflater;
 import android.view.MenuItem;
 import android.view.View;
@@ -32,6 +33,7 @@ import barlas.noaa.gps.LocationServiceLocator;
 import barlas.noaa.logger.LoggerLocator;
 import barlas.noaa.task.TaskListener;
 import barlas.noaa.tide.Tide;
+import barlas.noaa.tide.TideInterpolation;
 import barlas.noaa.tide.TideStation;
 import barlas.noaa.tide.TideStations;
 import barlas.noaa.tide.db.AsyncTideDb;
@@ -46,6 +48,7 @@ public class TideListActivity extends DrawerMainActivity {
     private static final String EXTRA_TIDE = "tide";
 
     private static final String FORMAT_TIDE = "%1$.2f ft @ %2$tl:%2$tM %2$Tp";
+    private static final String FORMAT_LEVEL = "%.2f ft";
     private static final String FORMAT_DISTANCE = "%d miles";
 
     private final List<TideStation> tideStations = new ArrayList<>();
@@ -351,26 +354,37 @@ public class TideListActivity extends DrawerMainActivity {
 
             TextView nameView = (TextView) container.findViewById(R.id.txt_station_name);
             TextView levelView = (TextView) container.findViewById(R.id.txt_tide_level);
+            TextView changeView = (TextView) container.findViewById(R.id.txt_tide_change);
             TextView distanceView = (TextView) container.findViewById(R.id.txt_station_distance);
-            TextView timeView = (TextView) container.findViewById(R.id.txt_time);
-            ImageView changeView = (ImageView) container.findViewById(R.id.img_tide_change);
+            ImageView tideChangeImageView = (ImageView) container.findViewById(R.id.img_tide_change);
+            ImageView tideMeterView = (ImageView) container.findViewById(R.id.img_tide_meter);
 
             nameView.setText(station.getName());
             distanceView.setText(location == null ? "" : String.format(FORMAT_DISTANCE, (int) Math.round(location.distanceTo(station))));
 
             if (list == null || list.isEmpty()) {
                 levelView.setText("");
-                changeView.setImageResource(0);
-                timeView.setText("");
+                tideChangeImageView.setImageResource(0);
+                changeView.setText("");
                 return container;
             }
 
             Tide previous = list.get(0);
             Tide next = list.get(1);
 
-            changeView.setImageResource(next.getLevel() > previous.getLevel() ? R.drawable.ic_arrowup : R.drawable.ic_arrowdown);
-            levelView.setText(String.format(FORMAT_TIDE, next.getLevel(), new Date(next.getTime())));
-            timeView.setText(ConversionUtil.formatTimeAsHoursAndMinutes(next.getTime() - System.currentTimeMillis()));
+            double range = next.getLevel() - previous.getLevel();
+            double levelPercent = TideInterpolation.level(previous.getTime(), next.getTime(), System.currentTimeMillis());
+            double level = previous.getLevel() + range * levelPercent;
+
+            // 4dp (x2) list padding + 8dp (x2) list item padding
+            int margin = (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 24, getResources().getDisplayMetrics());
+            int maxWidth = parent.getWidth() - margin;
+            ViewGroup.LayoutParams tideMeterViewLayoutParams = tideMeterView.getLayoutParams();
+
+            tideChangeImageView.setImageResource(next.getLevel() > previous.getLevel() ? R.drawable.ic_arrowup : R.drawable.ic_arrowdown);
+            changeView.setText(String.format(FORMAT_TIDE, next.getLevel(), new Date(next.getTime())));
+            levelView.setText(String.format(FORMAT_LEVEL, level));
+            tideMeterViewLayoutParams.width = (int) Math.round((next.isHigh() ? levelPercent : 1 - levelPercent) * maxWidth);
 
             return container;
         }
