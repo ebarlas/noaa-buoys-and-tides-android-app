@@ -20,7 +20,7 @@ public class SqlTideDbHelper extends SQLiteOpenHelper {
     private static final String SQL_DELETE_MEMBERS = "delete from tiderulemembers where stationid not in (%s)";
 
     public SqlTideDbHelper(Context context) {
-        super(context, "tides", null, 14);
+        super(context, "tides", null, 16);
     }
 
     @Override

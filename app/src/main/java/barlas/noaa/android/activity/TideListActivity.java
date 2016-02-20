@@ -362,8 +362,13 @@ public class TideListActivity extends DrawerMainActivity {
         public View getView(int position, View convertView, ViewGroup parent) {
             TideStation station = tideStations.get(position);
             List<Tide> list = tides.get(station.getId());
-            Tide previous = list == null ? null : list.get(0);
-            Tide next = list == null ? null : list.get(1);
+
+            Tide previous = null;
+            Tide next = null;
+            if (list != null && !list.isEmpty()) {
+                previous = list.get(0);
+                next = list.get(1);
+            }
 
             ViewGroup container;
             if (convertView == null) {
@@ -386,6 +391,7 @@ public class TideListActivity extends DrawerMainActivity {
                 levelView.setText("");
                 tideChangeImageView.setImageResource(0);
                 changeView.setText("");
+                tideMeterView.getLayoutParams().width = 0;
                 return container;
             }
 

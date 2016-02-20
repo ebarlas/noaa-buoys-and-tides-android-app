@@ -32,7 +32,6 @@ public class Buoys {
             new Buoy(34.458, -120.782, "46218", "Harvest", "Station 46218 is a Scripps waverider buoy 10 miles offshore, 18 miles west of Point Conception, and 31 miles west of Gaviota."),
             new Buoy(34.439, -120.766, "46257", "Harvest Southeast", "Station 46257 is a Scripps waverider buoy 11 miles offshore, 17 miles west of Point Conception, and 30 miles west of Gaviota."),
             new Buoy(34.265, -120.477, "46054", "West Santa Barbara", "Station 46054 is an NDBC 3-meter discus buoy 12 miles south of Point Conception, 15 miles north of San Miguel Island, 20 miles southwest of Gaviota."),
-            new Buoy(34.252, -119.853, "46053", "East Santa Barbara", "Station 46053 is an NDBC 2.3-meter foam discus buoy 10 miles south of Goleta, 12 miles southwest of Santa Barbara, 12 miles north of Santa Cruz Island."),
             new Buoy(34.333, -119.803, "46216", "Goleta Point", "Station 46216 is a Scripps waverider buoy 5 miles southeast of Campus Point, 6 miles southwest of Santa Barbara, 18 miles north of Santa Cruz Island."),
             new Buoy(34.167, -119.435, "46217", "Anacapa Passage", "Station 46217 is a Scripps waverider buoy 10 miles southwest of Ventura and 10 miles northeast of Santa Cruz Island."),
             new Buoy(33.674, -120.212, "46069", "South Santa Rosa", "Station 46069 is an NDBC 3-meter discus buoy 16 miles south of Santa Rosa Island and 55 miles southwest of Santa Barbara."),

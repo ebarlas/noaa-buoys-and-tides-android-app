@@ -20,7 +20,7 @@ public class SqlBuoyDbHelper extends SQLiteOpenHelper {
     private static final String SQL_DELETE_MEMBERS = "delete from buoyrulemembers where buoyid not in (%s)";
 
     public SqlBuoyDbHelper(Context context) {
-        super(context, "buoys", null, 28);
+        super(context, "buoys", null, 29);
     }
 
     @Override
