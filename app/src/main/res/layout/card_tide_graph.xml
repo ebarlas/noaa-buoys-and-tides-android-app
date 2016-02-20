@@ -15,43 +15,20 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content">
 
-        <ImageView
-            android:id="@+id/img_prev_tide"
-            android:layout_width="16dp"
-            android:layout_height="16dp"
-            android:layout_alignParentEnd="true"
-            android:layout_alignParentRight="true"
-            android:layout_marginEnd="16dp"
-            android:layout_marginRight="16dp"
-            android:layout_marginTop="16dp"
-            android:layout_marginBottom="6dp"
-            android:src="@drawable/ic_arrowup" />
-
         <TextView
             android:id="@+id/txt_prev_tide_time"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginLeft="16dp"
-            android:layout_marginRight="2dp"
+            android:layout_marginEnd="16dp"
+            android:layout_marginRight="16dp"
             android:layout_marginStart="16dp"
             android:layout_marginTop="16dp"
             android:layout_marginBottom="6dp"
-            android:layout_toLeftOf="@id/img_prev_tide"
-            android:layout_toStartOf="@id/img_prev_tide"
+            android:layout_alignParentRight="true"
+            android:layout_alignParentEnd="true"
             android:text="5.72 ft @ 12:47 AM"
             android:textSize="14sp" />
-
-        <ImageView
-            android:id="@+id/img_next_tide"
-            android:layout_width="16dp"
-            android:layout_height="16dp"
-            android:layout_alignParentEnd="true"
-            android:layout_alignParentRight="true"
-            android:layout_below="@id/img_prev_tide"
-            android:layout_marginBottom="16dp"
-            android:layout_marginEnd="16dp"
-            android:layout_marginRight="16dp"
-            android:src="@drawable/ic_arrowdown" />
 
         <TextView
             android:id="@+id/txt_next_tide_time"
@@ -59,24 +36,36 @@
             android:layout_height="wrap_content"
             android:layout_marginBottom="16dp"
             android:layout_marginLeft="16dp"
-            android:layout_marginRight="2dp"
+            android:layout_marginEnd="16dp"
+            android:layout_marginRight="16dp"
             android:layout_marginStart="16dp"
-            android:layout_toLeftOf="@id/img_next_tide"
-            android:layout_toStartOf="@id/img_next_tide"
-            android:layout_alignTop="@id/img_next_tide"
+            android:layout_below="@id/txt_prev_tide_time"
+            android:layout_alignParentRight="true"
+            android:layout_alignParentEnd="true"
             android:text="1.15 ft @ 6:21 AM"
             android:textSize="14sp" />
 
         <TextView
+            android:id="@+id/txt_current_tide"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_alignParentLeft="true"
-            android:layout_alignParentStart="true"
-            android:layout_margin="16dp"
-            android:layout_toLeftOf="@id/txt_next_tide_time"
-            android:layout_toStartOf="@id/txt_next_tide_time"
-            android:text="Tide"
-            android:textSize="24sp" />
+            android:layout_marginLeft="16dp"
+            android:layout_marginRight="2dp"
+            android:layout_marginStart="16dp"
+            android:layout_marginTop="16dp"
+            android:layout_marginBottom="6dp"
+            android:text="5.72 ft"
+            android:textSize="14sp" />
+
+        <ImageView
+            android:id="@+id/img_current_tide"
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:layout_toRightOf="@id/txt_current_tide"
+            android:layout_marginRight="2dp"
+            android:layout_marginTop="16dp"
+            android:layout_marginBottom="6dp"
+            android:src="@drawable/ic_arrowdown" />
 
         <com.github.mikephil.charting.charts.LineChart
             android:id="@+id/chart"

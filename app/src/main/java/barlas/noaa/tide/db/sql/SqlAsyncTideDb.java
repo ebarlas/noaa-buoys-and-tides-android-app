@@ -163,6 +163,17 @@ public class SqlAsyncTideDb extends SqlTideDb implements TideDb, AsyncTideDb {
 
     @Nullable
     @Override
+    public Future<?> getTides(@NonNull final String stationId, final long time, final int count, @NonNull Callback<List<Tide>> callback) {
+        return executorService.submit(new CallbackSupplier<>(new Supplier<List<Tide>>() {
+            @Override
+            public List<Tide> get() {
+                return getTides(stationId, time, count);
+            }
+        }, callback));
+    }
+
+    @Nullable
+    @Override
     public Future<?> getPreviousTide(@NonNull final String stationId, final long time, @NonNull Callback<Tide> callback) {
         return executorService.submit(new CallbackSupplier<>(new Supplier<Tide>() {
             @Override

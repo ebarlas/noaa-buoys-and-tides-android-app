@@ -94,8 +94,15 @@ public interface TideDb {
      * Get previous and next tides given time.  Returned {@link Tide} list in
      * ascending order, with previous tide occurring first.
      */
-    @Nullable
+    @NonNull
     List<Tide> getTides(@NonNull String stationId, long time);
+
+    /**
+     * Get previous and next tides given time.  Returned {@link Tide} list in
+     * ascending order, with previous tide occurring first.
+     */
+    @NonNull
+    List<Tide> getTides(@NonNull String stationId, long time, int count);
 
     /**
      * Get latest {@link Tide} given a station ID.
@@ -110,9 +117,20 @@ public interface TideDb {
     Tide getNextTide(@NonNull String stationId, long time);
 
     /**
+     * Get next {@link Tide} given a station ID and a reference time.
+     */
+    @NonNull
+    List<Tide> getNextTides(@NonNull String stationId, long time, int count);
+
+    /**
      * Get previous {@link Tide} given a station ID and a reference time.
      */
     @Nullable
     Tide getPreviousTide(@NonNull String stationId, long time);
 
+    /**
+     * Get previous {@link Tide} given a station ID and a reference time.
+     */
+    @NonNull
+    List<Tide> getPreviousTides(@NonNull String stationId, long time, int count);
 }

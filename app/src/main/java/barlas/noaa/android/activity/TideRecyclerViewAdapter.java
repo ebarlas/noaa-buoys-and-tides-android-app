@@ -27,11 +27,13 @@ import java.util.Locale;
 import barlas.noaa.R;
 import barlas.noaa.geolocation.GeoLocation;
 import barlas.noaa.tide.Tide;
+import barlas.noaa.tide.TideInterpolation;
 import barlas.noaa.tide.TideStation;
 
 public class TideRecyclerViewAdapter extends RecyclerView.Adapter<TideRecyclerViewAdapter.ViewHolder> {
 
-    private static final String FORMAT_TIDE = "%1$.2f ft @ %2$tl:%2$tM %2$Tp";
+    private static final String FORMAT_TIDE = "%1$.2f ft @ %2$ta %2$tl:%2$tM %2$Tp";
+    private static final String FORMAT_LEVEL = "%.2f ft";
 
     private static final String DATE_FORMAT = "EEE, h:mm a";
 
@@ -47,8 +49,9 @@ public class TideRecyclerViewAdapter extends RecyclerView.Adapter<TideRecyclerVi
     private final GeoLocation location;
     private final TideStation tideStation;
     private final List<Tide> tides;
-    private final Tide previous;
-    private final Tide next;
+    private final List<TideLevel> tideLevels;
+    private final Tide previousTide;
+    private final Tide nextTide;
 
     public static class ViewHolder extends RecyclerView.ViewHolder {
         private final View view;
@@ -59,12 +62,13 @@ public class TideRecyclerViewAdapter extends RecyclerView.Adapter<TideRecyclerVi
         }
     }
 
-    public TideRecyclerViewAdapter(GeoLocation location, TideStation station, List<Tide> tides) {
+    public TideRecyclerViewAdapter(GeoLocation location, TideStation station, List<Tide> tides, List<TideLevel> tideLevels) {
         this.location = location;
         this.tideStation = station;
         this.tides = tides;
-        this.next = getNext(tides);
-        this.previous = getPrevious(tides, next);
+        this.tideLevels = tideLevels;
+        this.nextTide = getNext(tides);
+        this.previousTide = getPrevious(tides, nextTide);
     }
 
     @Override
@@ -112,24 +116,24 @@ public class TideRecyclerViewAdapter extends RecyclerView.Adapter<TideRecyclerVi
 
     private void onBindTideScrollViewHolder(ViewHolder holder) {
         TextView prevTideTimeView = (TextView) holder.view.findViewById(R.id.txt_prev_tide_time);
-        prevTideTimeView.setText(String.format(FORMAT_TIDE, previous.getLevel(), new Date(previous.getTime())));
-
-        ImageView prevTideImageView = (ImageView) holder.view.findViewById(R.id.img_prev_tide);
-        prevTideImageView.setImageResource(previous.isHigh() ? R.drawable.ic_arrowup : R.drawable.ic_arrowdown);
+        prevTideTimeView.setText(String.format(FORMAT_TIDE, previousTide.getLevel(), new Date(previousTide.getTime())));
 
         TextView nextTideTimeView = (TextView) holder.view.findViewById(R.id.txt_next_tide_time);
-        nextTideTimeView.setText(String.format(FORMAT_TIDE, next.getLevel(), new Date(next.getTime())));
+        nextTideTimeView.setText(String.format(FORMAT_TIDE, nextTide.getLevel(), new Date(nextTide.getTime())));
 
-        ImageView nextTideImageView = (ImageView) holder.view.findViewById(R.id.img_next_tide);
-        nextTideImageView.setImageResource(next.isHigh() ? R.drawable.ic_arrowup : R.drawable.ic_arrowdown);
+        double range = nextTide.getLevel() - previousTide.getLevel();
+        double levelPercent = TideInterpolation.level(previousTide.getTime(), nextTide.getTime(), System.currentTimeMillis());
+        double level = previousTide.getLevel() + range * levelPercent;
+        TextView currentTideTimeView = (TextView) holder.view.findViewById(R.id.txt_current_tide);
+        currentTideTimeView.setText(String.format(FORMAT_LEVEL, level));
 
-        LimitLine lower = new LimitLine(tides.indexOf(previous));
-        lower.setLineWidth(1f);
-        lower.enableDashedLine(10f, 10f, 0f);
+        ImageView currentTideImageView = (ImageView) holder.view.findViewById(R.id.img_current_tide);
+        currentTideImageView.setImageResource(nextTide.isHigh() ? R.drawable.ic_arrowup : R.drawable.ic_arrowdown);
 
-        LimitLine upper = new LimitLine(tides.indexOf(next));
-        upper.setLineWidth(1f);
-        upper.enableDashedLine(10f, 10f, 0f);
+        LimitLine current = new LimitLine(find(tideLevels, System.currentTimeMillis()));
+        current.setLineWidth(2f);
+        current.enableDashedLine(10f, 10f, 0f);
+        current.setLineColor(Color.rgb(233, 30, 99));
 
         LineChart chart = (LineChart) holder.view.findViewById(R.id.chart);
         chart.setDescription("");
@@ -143,36 +147,48 @@ public class TideRecyclerViewAdapter extends RecyclerView.Adapter<TideRecyclerVi
         chart.getXAxis().setPosition(XAxis.XAxisPosition.BOTTOM);
         chart.getLegend().setEnabled(false);
         chart.setHighlightPerTapEnabled(true);
-        chart.getXAxis().addLimitLine(lower);
-        chart.getXAxis().addLimitLine(upper);
+        chart.getXAxis().addLimitLine(current);
 
         SimpleDateFormat format = new SimpleDateFormat(DATE_FORMAT, Locale.ENGLISH);
 
         ArrayList<String> xVals = new ArrayList<>();
         ArrayList<Entry> yVals = new ArrayList<>();
-        for (int i = 0; i < tides.size(); i++) {
-            Tide tide = tides.get(i);
+        for (int i = 0; i < tideLevels.size(); i++) {
+            TideLevel tide = tideLevels.get(i);
             xVals.add(format.format(new Date(tide.getTime())));
             yVals.add(new Entry((float)tide.getLevel(), i));
         }
 
         LineDataSet dataSet = new LineDataSet(yVals, LEGEND);
-        dataSet.setDrawCubic(true);
-        dataSet.setCubicIntensity(0.2f);
         dataSet.enableDashedLine(10f, 5f, 0f);
         dataSet.setColor(Color.BLACK);
         dataSet.setCircleColor(Color.BLACK);
         dataSet.setLineWidth(1f);
-        dataSet.setCircleSize(3f);
+        dataSet.setCircleSize(0f);
         dataSet.setDrawCircleHole(false);
         dataSet.setValueTextSize(9f);
         dataSet.setFillAlpha(65);
         dataSet.setFillColor(Color.BLACK);
+        dataSet.setDrawValues(false);
 
         LineData data = new LineData(xVals, dataSet);
 
         chart.setData(data);
         chart.animateX(1000, Easing.EasingOption.EaseInOutQuart);
+    }
+
+    private static int find(List<TideLevel> tideLevels, long time) {
+        for (int i=0; i<tideLevels.size() - 1; i++) {
+            TideLevel previous = tideLevels.get(i);
+            TideLevel next = tideLevels.get(i + 1);
+            if (time >= previous.getTime() && time <= next.getTime()) {
+                long prevDiff = time - previous.getTime();
+                long nextDiff = next.getTime() - time;
+                return prevDiff < nextDiff ? i : i + 1;
+            }
+        }
+
+        return -1;
     }
 
     private static Tide getPrevious(List<Tide> tides, Tide next) {

@@ -8,6 +8,7 @@ import android.support.annotation.NonNull;
 import android.support.annotation.Nullable;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -394,6 +395,24 @@ public class SqlTideDb extends SqlDbSupport implements TideDb {
         return tides;
     }
 
+    @NonNull
+    @Override
+    public List<Tide> getTides(@NonNull String stationId, long time, int count) {
+        List<Tide> previous = getPreviousTides(stationId, time, count);
+        List<Tide> next = getNextTides(stationId, time, count);
+        if (previous.size() < count || next.size() < count) {
+            return new ArrayList<>();
+        }
+
+        // change from desc to asc
+        Collections.reverse(previous);
+
+        List<Tide> tides = new ArrayList<>();
+        tides.addAll(previous);
+        tides.addAll(next);
+        return tides;
+    }
+
     @Nullable
     @Override
     public Tide getLastTide(@NonNull String stationId) {
@@ -421,6 +440,13 @@ public class SqlTideDb extends SqlDbSupport implements TideDb {
     @Nullable
     @Override
     public Tide getNextTide(@NonNull String stationId, long time) {
+        List<Tide> tides = getNextTides(stationId, time, 1);
+        return tides.isEmpty() ? null : tides.get(0);
+    }
+
+    @NonNull
+    @Override
+    public List<Tide> getNextTides(@NonNull String stationId, long time, int count) {
         SQLiteDatabase db = dbHelper.getReadableDatabase();
 
         String[] projection = {
@@ -437,14 +463,26 @@ public class SqlTideDb extends SqlDbSupport implements TideDb {
                 null,
                 null,
                 TIDE_TIME + " asc",
-                "1");
+                "" + count);
 
-        return cursor.moveToFirst() ? assemble(cursor) : null;
+        List<Tide> list = new ArrayList<>();
+        while(cursor.moveToNext()) {
+            list.add(assemble(cursor));
+        }
+
+        return list;
     }
 
     @Nullable
     @Override
     public Tide getPreviousTide(@NonNull String stationId, long time) {
+        List<Tide> tides = getPreviousTides(stationId, time, 1);
+        return tides.isEmpty() ? null : tides.get(0);
+    }
+
+    @NonNull
+    @Override
+    public List<Tide> getPreviousTides(@NonNull String stationId, long time, int count) {
         SQLiteDatabase db = dbHelper.getReadableDatabase();
 
         String[] projection = {
@@ -461,9 +499,14 @@ public class SqlTideDb extends SqlDbSupport implements TideDb {
                 null,
                 null,
                 TIDE_TIME + " desc",
-                "1");
+                "" + count);
 
-        return cursor.moveToFirst() ? assemble(cursor) : null;
+        List<Tide> list = new ArrayList<>();
+        while(cursor.moveToNext()) {
+            list.add(assemble(cursor));
+        }
+
+        return list;
     }
 
     private static Set<String> getTideRuleMembers(SQLiteDatabase db, long ruleId) {

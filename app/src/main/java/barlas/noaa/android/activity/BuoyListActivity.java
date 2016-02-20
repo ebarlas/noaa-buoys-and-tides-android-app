@@ -9,6 +9,8 @@ import android.view.LayoutInflater;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.animation.Animation;
+import android.view.animation.ScaleAnimation;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.ImageView;
@@ -73,6 +75,7 @@ public class BuoyListActivity extends DrawerMainActivity {
     private AsyncBuoyDb buoyDb;
     private BuoyTask buoyTask;
 
+    private ListView listView;
     private BuoyListAdapter listAdapter;
     private ProgressBar progressBar;
 
@@ -91,7 +94,7 @@ public class BuoyListActivity extends DrawerMainActivity {
 
         listAdapter = new BuoyListAdapter();
 
-        ListView listView = (ListView) findViewById(R.id.list);
+        listView = (ListView) findViewById(R.id.list);
         listView.setAdapter(listAdapter);
         listView.setOnItemClickListener(new BuoyClickListener());
         FloatingActionButton fab = (FloatingActionButton) findViewById(R.id.fab);
@@ -244,16 +247,8 @@ public class BuoyListActivity extends DrawerMainActivity {
         }
 
         @Override
-        public void onSuccess(final List<BuoyObservation> obs, boolean done) {
-            runOnUiThread(new Runnable() {
-                @Override
-                public void run() {
-                    List<BuoyObservation> prev = observations.put(buoyId, obs);
-                    if (requiresRefresh(prev, obs)) {
-                        listAdapter.notifyDataSetChanged();
-                    }
-                }
-            });
+        public void onSuccess(List<BuoyObservation> obs, boolean done) {
+            updateObservationsInUiThread(buoyId, obs);
 
             if (done) {
                 buoyTask.start("BuoyFragment");
@@ -266,6 +261,26 @@ public class BuoyListActivity extends DrawerMainActivity {
         }
     }
 
+    private void updateItemAtPosition(String buoyId) {
+        Buoy buoy = Buoys.getBuoy(buoyId);
+
+        int index = buoys.indexOf(buoy);
+        if (index < 0) {
+            return;
+        }
+
+        updateItemAtPosition(index);
+    }
+
+    /**
+     * http://stackoverflow.com/questions/2123083/android-listview-refresh-single-row
+     */
+    private void updateItemAtPosition(int position) {
+        int visiblePosition = listView.getFirstVisiblePosition();
+        View view = listView.getChildAt(position - visiblePosition);
+        listAdapter.getView(position, view, listView);
+    }
+
     class BuoyObservationCallback implements Callback<List<BuoyObservation>> {
         final String buoyId;
 
@@ -275,21 +290,25 @@ public class BuoyListActivity extends DrawerMainActivity {
 
         @Override
         public void onSuccess(final List<BuoyObservation> obs) {
-            runOnUiThread(new Runnable() {
-                @Override
-                public void run() {
-                    List<BuoyObservation> prev = observations.put(buoyId, obs);
-                    if (requiresRefresh(prev, obs)) {
-                        listAdapter.notifyDataSetChanged();
-                    }
-                }
-            });
+            updateObservationsInUiThread(buoyId, obs);
         }
 
         @Override
         public void onError(Throwable t) {
             logger.error("error occurred querying buoy observations", t);
         }
+    }
+
+    private void updateObservationsInUiThread(final String buoyId, final List<BuoyObservation> obs) {
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                List<BuoyObservation> prev = observations.put(buoyId, obs);
+                if (requiresRefresh(prev, obs)) {
+                    updateItemAtPosition(buoyId);
+                }
+            }
+        });
     }
 
     static boolean requiresRefresh(List<BuoyObservation> prev, List<BuoyObservation> next) {
@@ -379,6 +398,7 @@ public class BuoyListActivity extends DrawerMainActivity {
         public View getView(int position, View convertView, ViewGroup parent) {
             Buoy buoy = buoys.get(position);
             List<BuoyObservation> obs = observations.get(buoy.getId());
+            BuoyObservation latest = obs != null && !obs.isEmpty() ? obs.get(0) : null;
 
             ViewGroup container;
             if (convertView == null) {
@@ -397,8 +417,6 @@ public class BuoyListActivity extends DrawerMainActivity {
             nameView.setText(buoy.getName());
             distanceView.setText(location == null ? "" : String.format(FORMAT_DISTANCE, (int) Math.round(location.distanceTo(buoy))));
 
-            BuoyObservation latest = obs != null && !obs.isEmpty() ? obs.get(0) : null;
-
             // 4dp (x2) list padding + 8dp (x2) list item padding
             int margin = (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 24, getResources().getDisplayMetrics());
             int maxWidth = parent.getWidth() - margin;
@@ -412,7 +430,12 @@ public class BuoyListActivity extends DrawerMainActivity {
                 waveMeterView.setBackgroundResource(colorMapping.rect);
                 waveHeightView.setText(String.format(FORMAT_WAVE, latest.getWaveHeight(), latest.getDominantPeriod()));
                 waveChangeView.setImageResource(consecWave == 0 ? 0 : (consecWave > 0 ? R.drawable.ic_arrowup : R.drawable.ic_arrowdown));
-                timeView.setText(ConversionUtil.formatTimeAsHoursAndMinutes(System.currentTimeMillis() - latest.getTime()));
+                String timeText = ConversionUtil.formatTimeAsHoursAndMinutes(System.currentTimeMillis() - latest.getTime());
+                timeView.setText(timeText);
+
+                ScaleAnimation animation = new ScaleAnimation(0, 1, 1, 1, Animation.RELATIVE_TO_SELF, 0, Animation.RELATIVE_TO_SELF, 0);
+                animation.setDuration(1000);
+                waveMeterView.startAnimation(animation);
             } else {
                 waveHeightView.setText("");
                 waveChangeView.setImageResource(0);

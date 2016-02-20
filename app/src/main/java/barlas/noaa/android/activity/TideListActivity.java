@@ -9,6 +9,8 @@ import android.view.LayoutInflater;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.animation.Animation;
+import android.view.animation.ScaleAnimation;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.ImageView;
@@ -41,7 +43,6 @@ import barlas.noaa.tide.db.TideConfiguration;
 import barlas.noaa.tide.db.TideDbLocator;
 import barlas.noaa.tide.task.TideTask;
 import barlas.noaa.tide.task.TideTaskLocator;
-import barlas.noaa.units.ConversionUtil;
 
 public class TideListActivity extends DrawerMainActivity {
 
@@ -58,6 +59,7 @@ public class TideListActivity extends DrawerMainActivity {
     private AsyncTideDb tideDb;
     private TideTask tideTask;
 
+    private ListView listView;
     private TideListAdapter listAdapter;
     private ProgressBar progressBar;
 
@@ -79,7 +81,7 @@ public class TideListActivity extends DrawerMainActivity {
 
         tideTask.register(tideTaskListener);
 
-        ListView listView = (ListView) findViewById(R.id.list);
+        listView = (ListView) findViewById(R.id.list);
         listView.setAdapter(listAdapter);
         listView.setOnItemClickListener(new StationClickListener());
         FloatingActionButton fab = (FloatingActionButton) findViewById(R.id.fab);
@@ -253,16 +255,8 @@ public class TideListActivity extends DrawerMainActivity {
         }
 
         @Override
-        public void onSuccess(final List<Tide> list, boolean done) {
-            runOnUiThread(new Runnable() {
-                @Override
-                public void run() {
-                    List<Tide> prev = tides.put(stationId, list);
-                    if (requiresRefresh(prev, list)) {
-                        listAdapter.notifyDataSetChanged();
-                    }
-                }
-            });
+        public void onSuccess(List<Tide> list, boolean done) {
+            updateTidesInUiThread(stationId, list);
 
             if (done) {
                 tideTask.start("TideListActivity");
@@ -283,22 +277,46 @@ public class TideListActivity extends DrawerMainActivity {
         }
 
         @Override
-        public void onSuccess(final List<Tide> list) {
-            runOnUiThread(new Runnable() {
-                @Override
-                public void run() {
-                    List<Tide> prev = tides.put(stationId, list);
-                    if (requiresRefresh(prev, list)) {
-                        listAdapter.notifyDataSetChanged();
-                    }
-                }
-            });
+        public void onSuccess(List<Tide> list) {
+            updateTidesInUiThread(stationId, list);
         }
 
         @Override
         public void onError(Throwable t) {
             logger.error("error occurred querying tide levels", t);
         }
+    }
+
+    private void updateTidesInUiThread(final String stationId, final List<Tide> list) {
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                List<Tide> prev = tides.put(stationId, list);
+                if (requiresRefresh(prev, list)) {
+                    updateItemAtPosition(stationId);
+                }
+            }
+        });
+    }
+
+    private void updateItemAtPosition(String stationId) {
+        TideStation station = TideStations.getTideStation(stationId);
+
+        int index = tideStations.indexOf(station);
+        if (index < 0) {
+            return;
+        }
+
+        updateItemAtPosition(index);
+    }
+
+    /**
+     * http://stackoverflow.com/questions/2123083/android-listview-refresh-single-row
+     */
+    private void updateItemAtPosition(int position) {
+        int visiblePosition = listView.getFirstVisiblePosition();
+        View view = listView.getChildAt(position - visiblePosition);
+        listAdapter.getView(position, view, listView);
     }
 
     boolean requiresRefresh(List<Tide> prev, List<Tide> next) {
@@ -344,6 +362,8 @@ public class TideListActivity extends DrawerMainActivity {
         public View getView(int position, View convertView, ViewGroup parent) {
             TideStation station = tideStations.get(position);
             List<Tide> list = tides.get(station.getId());
+            Tide previous = list == null ? null : list.get(0);
+            Tide next = list == null ? null : list.get(1);
 
             ViewGroup container;
             if (convertView == null) {
@@ -362,15 +382,12 @@ public class TideListActivity extends DrawerMainActivity {
             nameView.setText(station.getName());
             distanceView.setText(location == null ? "" : String.format(FORMAT_DISTANCE, (int) Math.round(location.distanceTo(station))));
 
-            if (list == null || list.isEmpty()) {
+            if (previous == null || next == null) {
                 levelView.setText("");
                 tideChangeImageView.setImageResource(0);
                 changeView.setText("");
                 return container;
             }
-
-            Tide previous = list.get(0);
-            Tide next = list.get(1);
 
             double range = next.getLevel() - previous.getLevel();
             double levelPercent = TideInterpolation.level(previous.getTime(), next.getTime(), System.currentTimeMillis());
@@ -385,6 +402,10 @@ public class TideListActivity extends DrawerMainActivity {
             changeView.setText(String.format(FORMAT_TIDE, next.getLevel(), new Date(next.getTime())));
             levelView.setText(String.format(FORMAT_LEVEL, level));
             tideMeterViewLayoutParams.width = (int) Math.round((next.isHigh() ? levelPercent : 1 - levelPercent) * maxWidth);
+
+            ScaleAnimation animation = new ScaleAnimation(0, 1, 1, 1, Animation.RELATIVE_TO_SELF, 0, Animation.RELATIVE_TO_SELF, 0);
+            animation.setDuration(1000);
+            tideMeterView.startAnimation(animation);
 
             return container;
         }

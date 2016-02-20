@@ -11,7 +11,6 @@ import android.support.v7.widget.RecyclerView;
 import android.view.MenuItem;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
@@ -23,11 +22,15 @@ import barlas.noaa.gps.LocationServiceLocator;
 import barlas.noaa.logger.Logger;
 import barlas.noaa.logger.LoggerLocator;
 import barlas.noaa.tide.Tide;
+import barlas.noaa.tide.TideInterpolation;
 import barlas.noaa.tide.TideStation;
 import barlas.noaa.tide.db.AsyncTideDb;
 import barlas.noaa.tide.db.TideDbLocator;
 
 public class TideActivity extends AppCompatActivity {
+
+    private static final int TIDE_RANGE = 2;
+    private static final long GRAPH_TIME_INTERVAL = TimeUnit.MINUTES.toMillis(15);
 
     private static final String EXTRA_TIDE = "tide";
     private static final String EXTRA_TYPE = "type";
@@ -54,7 +57,7 @@ public class TideActivity extends AppCompatActivity {
         recyclerView = (RecyclerView) findViewById(R.id.recycler_view);
         recyclerView.setHasFixedSize(true);
         recyclerView.setLayoutManager(new LinearLayoutManager(this));
-        recyclerView.setAdapter(new TideRecyclerViewAdapter(location, tideStation, new ArrayList<Tide>()));
+        recyclerView.setAdapter(new TideRecyclerViewAdapter(location, tideStation, new ArrayList<Tide>(), new ArrayList<TideLevel>()));
 
         tideDb = ((TideDbLocator) getApplication()).asyncTideDb();
 
@@ -66,12 +69,15 @@ public class TideActivity extends AppCompatActivity {
         getSupportActionBar().setTitle("Tide Station");
 
         long now = System.currentTimeMillis();
-        tideDb.getTides(tideStation.getId(), now - TimeUnit.DAYS.toMillis(1), now + TimeUnit.DAYS.toMillis(5), new Callback<List<Tide>>() {
+
+        // get previous 2, next 2 tides
+        tideDb.getTides(tideStation.getId(), now, TIDE_RANGE, new Callback<List<Tide>>() {
             @Override
             public void onSuccess(List<Tide> tides) {
-                // descending -> ascending
-                Collections.reverse(tides);
-                setState(tides);
+                if (tides.size() == TIDE_RANGE * 2) {
+                    List<TideLevel> tideLevels = convert(tides, GRAPH_TIME_INTERVAL);
+                    setState(tides, tideLevels);
+                }
             }
 
             @Override
@@ -81,11 +87,28 @@ public class TideActivity extends AppCompatActivity {
         });
     }
 
-    private void setState(final List<Tide> tides) {
+    private static List<TideLevel> convert(List<Tide> tides, long interval) {
+        List<TideLevel> list = new ArrayList<>();
+        for (int i=0; i<tides.size() - 1; i++) {
+            Tide prevTide = tides.get(i);
+            Tide nextTide = tides.get(i + 1);
+            long prevTime = prevTide.getTime();
+            long nextTime = nextTide.getTime();
+            double prevLevel = prevTide.getLevel();
+            double nextLevel = nextTide.getLevel();
+            for (long j=prevTime; j<nextTime; j+=interval) {
+                double level = TideInterpolation.level(prevTime, nextTime, j, prevLevel, nextLevel);
+                list.add(new TideLevel(j, level));
+            }
+        }
+        return list;
+    }
+
+    private void setState(final List<Tide> tides, final List<TideLevel> tideLevels) {
         runOnUiThread(new Runnable() {
             @Override
             public void run() {
-                recyclerView.setAdapter(new TideRecyclerViewAdapter(location, tideStation, tides));
+                recyclerView.setAdapter(new TideRecyclerViewAdapter(location, tideStation, tides, tideLevels));
             }
         });
     }

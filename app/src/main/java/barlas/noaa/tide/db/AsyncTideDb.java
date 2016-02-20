@@ -90,6 +90,13 @@ public interface AsyncTideDb {
     Future<?> getTides(@NonNull String stationId, long time, @NonNull Callback<List<Tide>> callback);
 
     /**
+     * Get previous and next tides given time.  Returned {@link Tide} list in
+     * ascending order, with previous tide occurring first.
+     */
+    @Nullable
+    Future<?> getTides(@NonNull String stationId, long time, int count, @NonNull Callback<List<Tide>> callback);
+
+    /**
      * Get previous {@link Tide} given a station ID and a reference time.
      */
     @Nullable
