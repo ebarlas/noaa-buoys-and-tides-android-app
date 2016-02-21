@@ -173,12 +173,14 @@ public class BuoyGraphActivity extends Activity {
 
         LineDataSet dataSet = new LineDataSet(entries, getDescription());
 
-        dataSet.setLineWidth(1.0f);
-        dataSet.setCircleSize(3.0f);
-        dataSet.setHighLightColor(Color.rgb(233, 30, 99));
-        dataSet.setColor(Color.rgb(33, 150, 243));
-        dataSet.setCircleColor(Color.rgb(33, 150, 243));
+        dataSet.setColor(Color.BLACK);
+        dataSet.setCircleColor(Color.BLACK);
+        dataSet.setLineWidth(1f);
+        dataSet.setCircleSize(2f);
+        dataSet.setDrawCircleHole(true);
         dataSet.setValueTextSize(9f);
+        dataSet.setFillAlpha(65);
+        dataSet.setFillColor(Color.BLACK);
         dataSet.setDrawValues(false);
 
         chart.highlightValues(null);

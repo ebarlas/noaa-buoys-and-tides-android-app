@@ -104,6 +104,15 @@
         </activity>
 
         <activity
+            android:name=".android.activity.TideGraphActivity"
+            android:label="@string/title_activity_main"
+            android:parentActivityName=".android.activity.TideActivity">
+            <meta-data
+                android:name="android.support.PARENT_ACTIVITY"
+                android:value=".android.activity.TideActivity" />
+        </activity>
+
+        <activity
             android:name=".android.activity.BuoyListActivity"
             android:label="@string/title_activity_main" >
             <intent-filter>

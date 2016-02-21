@@ -1,5 +1,7 @@
 package barlas.noaa.android.activity;
 
+import android.content.Context;
+import android.content.Intent;
 import android.graphics.Color;
 import android.support.v7.widget.RecyclerView;
 import android.text.Html;
@@ -32,6 +34,8 @@ import barlas.noaa.tide.TideStation;
 
 public class TideRecyclerViewAdapter extends RecyclerView.Adapter<TideRecyclerViewAdapter.ViewHolder> {
 
+    private static final String EXTRA_STATION = "station";
+
     private static final String FORMAT_TIDE = "%1$.2f ft @ %2$ta %2$tl:%2$tM %2$Tp";
     private static final String FORMAT_LEVEL = "%.2f ft";
 
@@ -46,6 +50,7 @@ public class TideRecyclerViewAdapter extends RecyclerView.Adapter<TideRecyclerVi
 
     private static final String FORMAT_DISTANCE = "%d miles";
 
+    private final Context context;
     private final GeoLocation location;
     private final TideStation tideStation;
     private final List<Tide> tides;
@@ -62,7 +67,8 @@ public class TideRecyclerViewAdapter extends RecyclerView.Adapter<TideRecyclerVi
         }
     }
 
-    public TideRecyclerViewAdapter(GeoLocation location, TideStation station, List<Tide> tides, List<TideLevel> tideLevels) {
+    public TideRecyclerViewAdapter(Context context, GeoLocation location, TideStation station, List<Tide> tides, List<TideLevel> tideLevels) {
+        this.context = context;
         this.location = location;
         this.tideStation = station;
         this.tides = tides;
@@ -115,6 +121,15 @@ public class TideRecyclerViewAdapter extends RecyclerView.Adapter<TideRecyclerVi
     }
 
     private void onBindTideScrollViewHolder(ViewHolder holder) {
+        holder.view.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                Intent intent = new Intent(context, TideGraphActivity.class);
+                intent.putExtra(EXTRA_STATION, tideStation);
+                context.startActivity(intent);
+            }
+        });
+
         TextView prevTideTimeView = (TextView) holder.view.findViewById(R.id.txt_prev_tide_time);
         prevTideTimeView.setText(String.format(FORMAT_TIDE, previousTide.getLevel(), new Date(previousTide.getTime())));
 
@@ -130,7 +145,7 @@ public class TideRecyclerViewAdapter extends RecyclerView.Adapter<TideRecyclerVi
         ImageView currentTideImageView = (ImageView) holder.view.findViewById(R.id.img_current_tide);
         currentTideImageView.setImageResource(nextTide.isHigh() ? R.drawable.ic_arrowup : R.drawable.ic_arrowdown);
 
-        LimitLine current = new LimitLine(find(tideLevels, System.currentTimeMillis()));
+        LimitLine current = new LimitLine(TideLevel.find(tideLevels, System.currentTimeMillis()));
         current.setLineWidth(2f);
         current.enableDashedLine(10f, 10f, 0f);
         current.setLineColor(Color.rgb(233, 30, 99));
@@ -175,20 +190,6 @@ public class TideRecyclerViewAdapter extends RecyclerView.Adapter<TideRecyclerVi
 
         chart.setData(data);
         chart.animateX(1000, Easing.EasingOption.EaseInOutQuart);
-    }
-
-    private static int find(List<TideLevel> tideLevels, long time) {
-        for (int i=0; i<tideLevels.size() - 1; i++) {
-            TideLevel previous = tideLevels.get(i);
-            TideLevel next = tideLevels.get(i + 1);
-            if (time >= previous.getTime() && time <= next.getTime()) {
-                long prevDiff = time - previous.getTime();
-                long nextDiff = next.getTime() - time;
-                return prevDiff < nextDiff ? i : i + 1;
-            }
-        }
-
-        return -1;
     }
 
     private static Tide getPrevious(List<Tide> tides, Tide next) {
