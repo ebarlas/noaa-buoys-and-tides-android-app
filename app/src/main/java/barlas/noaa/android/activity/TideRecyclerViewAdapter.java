@@ -9,39 +9,28 @@ import android.text.method.LinkMovementMethod;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageView;
 import android.widget.TextView;
 
 import com.github.mikephil.charting.animation.Easing;
 import com.github.mikephil.charting.charts.LineChart;
 import com.github.mikephil.charting.components.LimitLine;
-import com.github.mikephil.charting.components.XAxis;
 import com.github.mikephil.charting.data.Entry;
 import com.github.mikephil.charting.data.LineData;
 import com.github.mikephil.charting.data.LineDataSet;
 
-import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
-import java.util.Locale;
 
 import barlas.noaa.R;
 import barlas.noaa.geolocation.GeoLocation;
-import barlas.noaa.tide.Tide;
-import barlas.noaa.tide.TideInterpolation;
 import barlas.noaa.tide.TideStation;
 
 public class TideRecyclerViewAdapter extends RecyclerView.Adapter<TideRecyclerViewAdapter.ViewHolder> {
 
     private static final String EXTRA_STATION = "station";
 
-    private static final String FORMAT_TIDE = "%1$.2f ft @ %2$ta %2$tl:%2$tM %2$Tp";
-    private static final String FORMAT_LEVEL = "%.2f ft";
-
-    private static final String DATE_FORMAT = "EEE, h:mm a";
-
-    private static final String LEGEND = "Water Surface Height (ft)";
+    private static final String FORMAT_TIME = "%1$ta %1$tl:%1$tM %1$Tp";
 
     private static final int TYPE_HEADER = 1;
     private static final int TYPE_TIDEGRAPH = 2;
@@ -53,10 +42,8 @@ public class TideRecyclerViewAdapter extends RecyclerView.Adapter<TideRecyclerVi
     private final Context context;
     private final GeoLocation location;
     private final TideStation tideStation;
-    private final List<Tide> tides;
     private final List<TideLevel> tideLevels;
-    private final Tide previousTide;
-    private final Tide nextTide;
+    private final TidePosition tidePosition;
 
     public static class ViewHolder extends RecyclerView.ViewHolder {
         private final View view;
@@ -67,14 +54,12 @@ public class TideRecyclerViewAdapter extends RecyclerView.Adapter<TideRecyclerVi
         }
     }
 
-    public TideRecyclerViewAdapter(Context context, GeoLocation location, TideStation station, List<Tide> tides, List<TideLevel> tideLevels) {
+    public TideRecyclerViewAdapter(Context context, GeoLocation location, TideStation station, TidePosition tidePosition, List<TideLevel> tideLevels) {
         this.context = context;
         this.location = location;
         this.tideStation = station;
-        this.tides = tides;
         this.tideLevels = tideLevels;
-        this.nextTide = getNext(tides);
-        this.previousTide = getPrevious(tides, nextTide);
+        this.tidePosition = tidePosition;
     }
 
     @Override
@@ -130,61 +115,50 @@ public class TideRecyclerViewAdapter extends RecyclerView.Adapter<TideRecyclerVi
             }
         });
 
-        TextView prevTideTimeView = (TextView) holder.view.findViewById(R.id.txt_prev_tide_time);
-        prevTideTimeView.setText(String.format(FORMAT_TIDE, previousTide.getLevel(), new Date(previousTide.getTime())));
+        long now = System.currentTimeMillis();
 
-        TextView nextTideTimeView = (TextView) holder.view.findViewById(R.id.txt_next_tide_time);
-        nextTideTimeView.setText(String.format(FORMAT_TIDE, nextTide.getLevel(), new Date(nextTide.getTime())));
+        int currentPosition = TideLevel.find(tideLevels, now);
 
-        double range = nextTide.getLevel() - previousTide.getLevel();
-        double levelPercent = TideInterpolation.level(previousTide.getTime(), nextTide.getTime(), System.currentTimeMillis());
-        double level = previousTide.getLevel() + range * levelPercent;
-        TextView currentTideTimeView = (TextView) holder.view.findViewById(R.id.txt_current_tide);
-        currentTideTimeView.setText(String.format(FORMAT_LEVEL, level));
-
-        ImageView currentTideImageView = (ImageView) holder.view.findViewById(R.id.img_current_tide);
-        currentTideImageView.setImageResource(nextTide.isHigh() ? R.drawable.ic_arrowup : R.drawable.ic_arrowdown);
-
-        LimitLine current = new LimitLine(TideLevel.find(tideLevels, System.currentTimeMillis()));
-        current.setLineWidth(2f);
-        current.enableDashedLine(10f, 10f, 0f);
-        current.setLineColor(Color.rgb(233, 30, 99));
+        LimitLine current = newNowLine(currentPosition);
+        LimitLine prev = newTimeLine(TideLevel.find(tideLevels, tidePosition.getPrevious().getTime()), tidePosition.getPrevious().getTime());
+        LimitLine next = newTimeLine(TideLevel.find(tideLevels, tidePosition.getNext().getTime()), tidePosition.getNext().getTime());
 
         LineChart chart = (LineChart) holder.view.findViewById(R.id.chart);
         chart.setDescription("");
-        chart.setTouchEnabled(true);
-        chart.setDragEnabled(true);
-        chart.setScaleEnabled(true);
-        chart.setDoubleTapToZoomEnabled(false);
-        chart.getAxisLeft().setStartAtZero(false);
-        chart.getAxisRight().setStartAtZero(false);
         chart.setDrawGridBackground(false);
-        chart.getXAxis().setPosition(XAxis.XAxisPosition.BOTTOM);
+        chart.setTouchEnabled(false);
         chart.getLegend().setEnabled(false);
-        chart.setHighlightPerTapEnabled(true);
+        chart.getXAxis().setDrawAxisLine(false);
+        chart.getXAxis().setDrawGridLines(false);
+        chart.getXAxis().setDrawLabels(false);
         chart.getXAxis().addLimitLine(current);
-
-        SimpleDateFormat format = new SimpleDateFormat(DATE_FORMAT, Locale.ENGLISH);
+        chart.getXAxis().addLimitLine(prev);
+        chart.getXAxis().addLimitLine(next);
+        chart.getAxisLeft().setStartAtZero(false);
+        chart.getAxisLeft().setDrawZeroLine(false);
+        chart.getAxisRight().setStartAtZero(false);
+        chart.getAxisRight().setDrawZeroLine(false);
 
         ArrayList<String> xVals = new ArrayList<>();
         ArrayList<Entry> yVals = new ArrayList<>();
         for (int i = 0; i < tideLevels.size(); i++) {
             TideLevel tide = tideLevels.get(i);
-            xVals.add(format.format(new Date(tide.getTime())));
+            xVals.add("");
             yVals.add(new Entry((float)tide.getLevel(), i));
         }
 
-        LineDataSet dataSet = new LineDataSet(yVals, LEGEND);
+        LineDataSet dataSet = new LineDataSet(yVals, "");
         dataSet.enableDashedLine(10f, 5f, 0f);
         dataSet.setColor(Color.BLACK);
         dataSet.setCircleColor(Color.BLACK);
         dataSet.setLineWidth(1f);
-        dataSet.setCircleSize(0f);
+        dataSet.setCircleRadius(0f);
         dataSet.setDrawCircleHole(false);
-        dataSet.setValueTextSize(9f);
+        dataSet.setValueTextSize(11f);
         dataSet.setFillAlpha(65);
         dataSet.setFillColor(Color.BLACK);
-        dataSet.setDrawValues(false);
+        dataSet.setDrawValues(true);
+        dataSet.setValueFormatter(new TideFormatter(currentPosition, tidePosition.getLevel(), tideLevels));
 
         LineData data = new LineData(xVals, dataSet);
 
@@ -192,26 +166,32 @@ public class TideRecyclerViewAdapter extends RecyclerView.Adapter<TideRecyclerVi
         chart.animateX(1000, Easing.EasingOption.EaseInOutQuart);
     }
 
-    private static Tide getPrevious(List<Tide> tides, Tide next) {
-        int index = next == null ? 0 : tides.indexOf(next);
-        return index == 0 ? null : tides.get(index - 1);
-    }
-
-    private static Tide getNext(List<Tide> tides) {
-        long now = System.currentTimeMillis();
-        for (int i=0; i<tides.size(); i++) {
-            Tide tide = tides.get(i);
-            if (now < tide.getTime()) {
-                return tide;
-            }
-        }
-
-        return null;
-    }
-
     @Override
     public int getItemCount() {
-        return 1 + (tides.isEmpty() ? 0 : 1);
+        return 1 + (tideLevels == null ? 0 : 1);
+    }
+
+    private static LimitLine newNowLine(int position) {
+        LimitLine line = new LimitLine(position);
+        line.setLineWidth(2f);
+        line.enableDashedLine(10f, 10f, 0f);
+        line.setLineColor(Color.rgb(233, 30, 99));
+        line.setTextSize(11f);
+        line.setTextColor(Color.BLACK);
+        line.setLabel(String.format(FORMAT_TIME, new Date()));
+        line.setLabelPosition(LimitLine.LimitLabelPosition.RIGHT_TOP);
+        return line;
+    }
+
+    private static LimitLine newTimeLine(int position, long time) {
+        LimitLine line = new LimitLine(position);
+        line.setLineWidth(1f);
+        line.setLineColor(Color.LTGRAY);
+        line.setTextSize(11f);
+        line.setTextColor(Color.BLACK);
+        line.setLabel(String.format(FORMAT_TIME, new Date(time)));
+        line.setLabelPosition(LimitLine.LimitLabelPosition.RIGHT_BOTTOM);
+        return line;
     }
 
 }

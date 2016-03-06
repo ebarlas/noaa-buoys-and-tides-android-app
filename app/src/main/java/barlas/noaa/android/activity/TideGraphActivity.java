@@ -7,22 +7,19 @@ import android.view.WindowManager;
 
 import com.github.mikephil.charting.animation.Easing;
 import com.github.mikephil.charting.charts.LineChart;
-import com.github.mikephil.charting.components.Legend;
 import com.github.mikephil.charting.components.LimitLine;
 import com.github.mikephil.charting.data.Entry;
 import com.github.mikephil.charting.data.LineData;
 import com.github.mikephil.charting.data.LineDataSet;
 
-import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Date;
 import java.util.List;
-import java.util.Locale;
 import java.util.concurrent.TimeUnit;
 
 import barlas.noaa.R;
-import barlas.noaa.function.Callback;
+import barlas.noaa.function.AbstractCallback;
 import barlas.noaa.logger.Logger;
 import barlas.noaa.logger.LoggerLocator;
 import barlas.noaa.tide.Tide;
@@ -32,11 +29,12 @@ import barlas.noaa.tide.db.TideDbLocator;
 
 public class TideGraphActivity extends Activity {
 
-    private static final long WINDOW_BACK = TimeUnit.HOURS.toMillis(12);
-    private static final long WINDOW_FORWARD = TimeUnit.DAYS.toMillis(4);
+    private static final long WINDOW_BACK = TimeUnit.HOURS.toMillis(18);
+    private static final long WINDOW_FORWARD = TimeUnit.DAYS.toMillis(7);
     private static final long GRAPH_TIME_INTERVAL = TimeUnit.MINUTES.toMillis(20);
+    private static final long VISIBLE_RANGE = TimeUnit.DAYS.toMillis(1);
 
-    private static final SimpleDateFormat DATE_FORMAT = new SimpleDateFormat("EEE d, h:mm a", Locale.ENGLISH);
+    private static final String FORMAT_TIME = "%1$ta %1$tl:%1$tM %1$Tp";
 
     private static final String EXTRA_STATION = "station";
 
@@ -61,74 +59,109 @@ public class TideGraphActivity extends Activity {
 
         chart = (LineChart) findViewById(R.id.chart);
         chart.setDrawGridBackground(false);
-        chart.setMarkerView(markView);
-        chart.setDescription(tideStation.getName());
+        chart.setDescription("");
         chart.setTouchEnabled(true);
+        chart.setHighlightPerTapEnabled(true);
+        chart.setMarkerView(markView);
         chart.setDragEnabled(true);
         chart.setScaleEnabled(true);
         chart.setDoubleTapToZoomEnabled(false);
+        chart.getLegend().setEnabled(false);
+        chart.getXAxis().setDrawAxisLine(false);
+        chart.getXAxis().setDrawGridLines(false);
+        chart.getXAxis().setDrawLabels(false);
+        chart.getAxisLeft().setStartAtZero(false);
+        chart.getAxisLeft().setDrawZeroLine(false);
+        chart.getAxisRight().setStartAtZero(false);
+        chart.getAxisRight().setDrawZeroLine(false);
 
         long now = System.currentTimeMillis();
-        tideDb.getTides(tideStation.getId(), now - WINDOW_BACK, now + WINDOW_FORWARD, new Callback<List<Tide>>() {
-            @Override
-            public void onSuccess(List<Tide> tides) {
-                if (tides.isEmpty()) return;
 
+        tideDb.getTides(tideStation.getId(), now - WINDOW_BACK, now + WINDOW_FORWARD, new AbstractCallback<List<Tide>>(logger) {
+            @Override
+            public void onSuccess(final List<Tide> tides) {
+                // descending -> ascending
                 Collections.reverse(tides);
 
+                // must contain previous and next tides
+                final TidePosition tidePosition = TidePosition.now(tides);
+                if (tidePosition == null) {
+                    return;
+                }
+
+                // interpolate
                 final List<TideLevel> tideLevels = TideLevel.convert(tides, GRAPH_TIME_INTERVAL);
+
+                // display graph!
                 runOnUiThread(new Runnable() {
                     @Override
                     public void run() {
-                        setState(tideLevels);
+                        setState(tidePosition, tides, tideLevels);
                     }
                 });
-            }
-
-            @Override
-            public void onError(Throwable t) {
-                logger.error("error occurred querying tide", t);
             }
         });
     }
 
-    private void setState(List<TideLevel> tideLevels) {
-        LimitLine current = new LimitLine(TideLevel.find(tideLevels, System.currentTimeMillis()));
-        current.setLineWidth(2f);
-        current.enableDashedLine(10f, 10f, 0f);
-        current.setLineColor(Color.rgb(233, 30, 99));
+    private void setState(TidePosition tidePosition, List<Tide> tides, List<TideLevel> tideLevels) {
+        int currentTide = TideLevel.find(tideLevels, System.currentTimeMillis());
 
-        chart.getAxisLeft().setStartAtZero(false);
-        chart.getAxisRight().setStartAtZero(false);
-        chart.setDrawGridBackground(false);
-        chart.getXAxis().addLimitLine(current);
-        chart.getLegend().setForm(Legend.LegendForm.LINE);
-        chart.setHighlightPerTapEnabled(true);
+        // draw vertical now line
+        chart.getXAxis().addLimitLine(newNowLine(currentTide));
 
         ArrayList<String> xVals = new ArrayList<>();
         ArrayList<Entry> yVals = new ArrayList<>();
         for (int i = 0; i < tideLevels.size(); i++) {
             TideLevel tide = tideLevels.get(i);
-            xVals.add(DATE_FORMAT.format(new Date(tide.getTime())));
+            xVals.add("");
             yVals.add(new Entry((float)tide.getLevel(), i));
         }
 
-        LineDataSet dataSet = new LineDataSet(yVals, "Water Height (feet)");
+        LineDataSet dataSet = new LineDataSet(yVals, "");
         dataSet.enableDashedLine(10f, 5f, 0f);
         dataSet.setColor(Color.BLACK);
         dataSet.setCircleColor(Color.BLACK);
         dataSet.setLineWidth(1f);
-        dataSet.setCircleSize(0f);
+        dataSet.setCircleRadius(0f);
         dataSet.setDrawCircleHole(false);
-        dataSet.setValueTextSize(9f);
+        dataSet.setValueTextSize(11f);
         dataSet.setFillAlpha(65);
         dataSet.setFillColor(Color.BLACK);
-        dataSet.setDrawValues(false);
+        dataSet.setDrawValues(true);
+        dataSet.setValueFormatter(new TideFormatter(currentTide, tidePosition.getLevel(), tideLevels));
 
-        LineData data = new LineData(xVals, dataSet);
+        // draw vertical time lines
+        for (int i=0; i<tides.size()-1; i++) {
+            Tide tide = tides.get(i);
+            chart.getXAxis().addLimitLine(newTimeLine(TideLevel.find(tideLevels, tide.getTime()), tide.getTime()));
+        }
 
-        chart.setData(data);
-        chart.animateX(2000, Easing.EasingOption.EaseInOutQuart);
+        chart.setData(new LineData(xVals, dataSet));
+        chart.setVisibleXRangeMaximum(VISIBLE_RANGE / GRAPH_TIME_INTERVAL);
+        chart.animateX(1500, Easing.EasingOption.EaseInOutQuart);
+    }
+
+    private static LimitLine newNowLine(int position) {
+        LimitLine line = new LimitLine(position);
+        line.setLineWidth(2f);
+        line.enableDashedLine(10f, 10f, 0f);
+        line.setLineColor(Color.rgb(233, 30, 99));
+        line.setTextSize(11f);
+        line.setTextColor(Color.BLACK);
+        line.setLabel(String.format(FORMAT_TIME, new Date()));
+        line.setLabelPosition(LimitLine.LimitLabelPosition.RIGHT_TOP);
+        return line;
+    }
+
+    private static LimitLine newTimeLine(int position, long time) {
+        LimitLine line = new LimitLine(position);
+        line.setLineWidth(1f);
+        line.setLineColor(Color.LTGRAY);
+        line.setTextSize(11f);
+        line.setTextColor(Color.BLACK);
+        line.setLabel(String.format(FORMAT_TIME, new Date(time)));
+        line.setLabelPosition(LimitLine.LimitLabelPosition.RIGHT_BOTTOM);
+        return line;
     }
 
 }

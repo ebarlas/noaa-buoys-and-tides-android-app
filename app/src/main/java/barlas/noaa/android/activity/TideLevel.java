@@ -10,10 +10,12 @@ public class TideLevel {
 
     private final long time;
     private final double level;
+    private final Boolean high;
 
-    public TideLevel(long time, double level) {
+    public TideLevel(long time, double level, Boolean high) {
         this.time = time;
         this.level = level;
+        this.high = high;
     }
 
     public long getTime() {
@@ -22,6 +24,10 @@ public class TideLevel {
 
     public double getLevel() {
         return level;
+    }
+
+    public Boolean getHigh() {
+        return high;
     }
 
     public static List<TideLevel> convert(List<Tide> tides, long interval) {
@@ -35,7 +41,7 @@ public class TideLevel {
             double nextLevel = nextTide.getLevel();
             for (long j=prevTime; j<nextTime; j+=interval) {
                 double level = TideInterpolation.level(prevTime, nextTime, j, prevLevel, nextLevel);
-                list.add(new TideLevel(j, level));
+                list.add(new TideLevel(j, level, j==prevTime ? prevTide.isHigh() : null));
             }
         }
         return list;

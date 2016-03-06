@@ -10,12 +10,11 @@ import android.support.v7.widget.LinearLayoutManager;
 import android.support.v7.widget.RecyclerView;
 import android.view.MenuItem;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 import barlas.noaa.R;
-import barlas.noaa.function.Callback;
+import barlas.noaa.function.AbstractCallback;
 import barlas.noaa.geolocation.GeoLocation;
 import barlas.noaa.gps.LocationService;
 import barlas.noaa.gps.LocationServiceLocator;
@@ -33,8 +32,6 @@ public class TideActivity extends AppCompatActivity {
 
     private static final String EXTRA_TIDE = "tide";
     private static final String EXTRA_TYPE = "type";
-
-    private AsyncTideDb tideDb;
 
     private GeoLocation location;
     private TideStation tideStation;
@@ -56,9 +53,9 @@ public class TideActivity extends AppCompatActivity {
         recyclerView = (RecyclerView) findViewById(R.id.recycler_view);
         recyclerView.setHasFixedSize(true);
         recyclerView.setLayoutManager(new LinearLayoutManager(this));
-        recyclerView.setAdapter(new TideRecyclerViewAdapter(this, location, tideStation, new ArrayList<Tide>(), new ArrayList<TideLevel>()));
+        recyclerView.setAdapter(new TideRecyclerViewAdapter(this, location, tideStation, null, null));
 
-        tideDb = ((TideDbLocator) getApplication()).asyncTideDb();
+        AsyncTideDb tideDb = ((TideDbLocator) getApplication()).asyncTideDb();
 
         final Logger logger = ((LoggerLocator) getApplication()).logger();
 
@@ -70,27 +67,21 @@ public class TideActivity extends AppCompatActivity {
         long now = System.currentTimeMillis();
 
         // get previous 2, next 2 tides
-        tideDb.getTides(tideStation.getId(), now, TIDE_RANGE, new Callback<List<Tide>>() {
+        tideDb.getTides(tideStation.getId(), now, TIDE_RANGE, new AbstractCallback<List<Tide>>(logger) {
             @Override
             public void onSuccess(List<Tide> tides) {
                 if (tides.size() == TIDE_RANGE * 2) {
-                    List<TideLevel> tideLevels = TideLevel.convert(tides, GRAPH_TIME_INTERVAL);
-                    setState(tides, tideLevels);
+                    setState(TidePosition.now(tides), TideLevel.convert(tides, GRAPH_TIME_INTERVAL));
                 }
-            }
-
-            @Override
-            public void onError(Throwable t) {
-                logger.error("error occurred querying tide", t);
             }
         });
     }
 
-    private void setState(final List<Tide> tides, final List<TideLevel> tideLevels) {
+    private void setState(final TidePosition tidePosition, final List<TideLevel> tideLevels) {
         runOnUiThread(new Runnable() {
             @Override
             public void run() {
-                recyclerView.setAdapter(new TideRecyclerViewAdapter(TideActivity.this, location, tideStation, tides, tideLevels));
+                recyclerView.setAdapter(new TideRecyclerViewAdapter(TideActivity.this, location, tideStation, tidePosition, tideLevels));
             }
         });
     }
