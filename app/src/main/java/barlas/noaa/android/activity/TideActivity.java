@@ -28,10 +28,13 @@ import barlas.noaa.tide.db.TideDbLocator;
 public class TideActivity extends AppCompatActivity {
 
     private static final int TIDE_RANGE = 2;
-    private static final long GRAPH_TIME_INTERVAL = TimeUnit.MINUTES.toMillis(15);
+    private static final long INTERPOLATION_INTERVAL = TimeUnit.MINUTES.toMillis(15);
 
     private static final String EXTRA_TIDE = "tide";
     private static final String EXTRA_TYPE = "type";
+
+    private static final String TYPE_TIDE = "TIDE";
+    private static final String TITLE = "Tide Station";
 
     private GeoLocation location;
     private TideStation tideStation;
@@ -62,7 +65,7 @@ public class TideActivity extends AppCompatActivity {
         getSupportActionBar().setDisplayShowTitleEnabled(true);
         getSupportActionBar().setDisplayShowHomeEnabled(true);
         getSupportActionBar().setDisplayHomeAsUpEnabled(true);
-        getSupportActionBar().setTitle("Tide Station");
+        getSupportActionBar().setTitle(TITLE);
 
         long now = System.currentTimeMillis();
 
@@ -70,18 +73,23 @@ public class TideActivity extends AppCompatActivity {
         tideDb.getTides(tideStation.getId(), now, TIDE_RANGE, new AbstractCallback<List<Tide>>(logger) {
             @Override
             public void onSuccess(List<Tide> tides) {
-                if (tides.size() == TIDE_RANGE * 2) {
-                    setState(TidePosition.now(tides), TideLevel.convert(tides, GRAPH_TIME_INTERVAL));
-                }
+                onTides(tides);
             }
         });
     }
 
-    private void setState(final TidePosition tidePosition, final List<TideLevel> tideLevels) {
+    private void onTides(List<Tide> tides) {
+        // only proceed if all tides were returned
+        if (tides.size() == TIDE_RANGE * 2) {
+            updateRecyclerView(TideNow.newInstance(tides), Tide.interpolate(tides, INTERPOLATION_INTERVAL));
+        }
+    }
+
+    private void updateRecyclerView(final TideNow tideNow, final List<Tide> interpolation) {
         runOnUiThread(new Runnable() {
             @Override
             public void run() {
-                recyclerView.setAdapter(new TideRecyclerViewAdapter(TideActivity.this, location, tideStation, tidePosition, tideLevels));
+                recyclerView.setAdapter(new TideRecyclerViewAdapter(TideActivity.this, location, tideStation, tideNow, interpolation));
             }
         });
     }
@@ -90,7 +98,7 @@ public class TideActivity extends AppCompatActivity {
     public boolean onOptionsItemSelected(MenuItem item) {
         if (item.getItemId() == android.R.id.home) {
             Intent upIntent = NavUtils.getParentActivityIntent(this);
-            upIntent.putExtra(EXTRA_TYPE, "TIDE");
+            upIntent.putExtra(EXTRA_TYPE, TYPE_TIDE);
             if (NavUtils.shouldUpRecreateTask(this, upIntent)) {
                 // This activity is NOT part of this app's task, so create a new task
                 // when navigating up, with a synthesized back stack.

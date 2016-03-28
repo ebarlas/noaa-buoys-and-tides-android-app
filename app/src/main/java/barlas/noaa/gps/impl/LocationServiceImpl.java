@@ -26,8 +26,8 @@ public class LocationServiceImpl implements LocationService {
     public Location getLastBestLocation() {
         LocationManager locationManager = (LocationManager) context.getSystemService(Context.LOCATION_SERVICE);
 
-        Location locationGPS = null;
-        Location locationNet = null;
+        Location locationGPS;
+        Location locationNet;
         try {
             locationGPS = locationManager.getLastKnownLocation(LocationManager.GPS_PROVIDER);
             locationNet = locationManager.getLastKnownLocation(LocationManager.NETWORK_PROVIDER);

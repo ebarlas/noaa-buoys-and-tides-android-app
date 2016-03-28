@@ -31,8 +31,9 @@ public class TideGraphActivity extends Activity {
 
     private static final long WINDOW_BACK = TimeUnit.HOURS.toMillis(18);
     private static final long WINDOW_FORWARD = TimeUnit.DAYS.toMillis(7);
-    private static final long GRAPH_TIME_INTERVAL = TimeUnit.MINUTES.toMillis(20);
-    private static final long VISIBLE_RANGE = TimeUnit.DAYS.toMillis(1);
+
+    private static final long INTERPOLATION_INTERVAL = TimeUnit.MINUTES.toMillis(20);
+    private static final long MAX_VISIBLE_RANGE = TimeUnit.DAYS.toMillis(1);
 
     private static final String FORMAT_TIME = "%1$ta %1$tl:%1$tM %1$Tp";
 
@@ -47,7 +48,7 @@ public class TideGraphActivity extends Activity {
         TideStation tideStation = (TideStation) getIntent().getSerializableExtra(EXTRA_STATION);
 
         AsyncTideDb tideDb = ((TideDbLocator) getApplication()).asyncTideDb();
-        final Logger logger = ((LoggerLocator) getApplication()).logger();
+        Logger logger = ((LoggerLocator) getApplication()).logger();
 
         getWindow().setFlags(
                 WindowManager.LayoutParams.FLAG_FULLSCREEN,
@@ -77,42 +78,47 @@ public class TideGraphActivity extends Activity {
 
         long now = System.currentTimeMillis();
 
+        // query tides over window from recent past to future
         tideDb.getTides(tideStation.getId(), now - WINDOW_BACK, now + WINDOW_FORWARD, new AbstractCallback<List<Tide>>(logger) {
             @Override
-            public void onSuccess(final List<Tide> tides) {
-                // descending -> ascending
-                Collections.reverse(tides);
-
-                // must contain previous and next tides
-                final TidePosition tidePosition = TidePosition.now(tides);
-                if (tidePosition == null) {
-                    return;
-                }
-
-                // interpolate
-                final List<TideLevel> tideLevels = TideLevel.convert(tides, GRAPH_TIME_INTERVAL);
-
-                // display graph!
-                runOnUiThread(new Runnable() {
-                    @Override
-                    public void run() {
-                        setState(tidePosition, tides, tideLevels);
-                    }
-                });
+            public void onSuccess(List<Tide> tides) {
+                onTides(tides);
             }
         });
     }
 
-    private void setState(TidePosition tidePosition, List<Tide> tides, List<TideLevel> tideLevels) {
-        int currentTide = TideLevel.find(tideLevels, System.currentTimeMillis());
+    private void onTides(final List<Tide> tides) {
+        // descending -> ascending
+        Collections.reverse(tides);
+
+        // estimate current tide position based on surrounding low/high
+        final TideNow now = TideNow.newInstance(tides);
+        if (now == null) {
+            return;
+        }
+
+        // interpolate over entire range from db
+        final List<Tide> interpolation = Tide.interpolate(tides, INTERPOLATION_INTERVAL);
+
+        // display graph!
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                setState(now, tides, interpolation);
+            }
+        });
+    }
+
+    private void setState(TideNow now, List<Tide> tides, List<Tide> interpolations) {
+        int currentPosition = Tide.find(interpolations, System.currentTimeMillis());
 
         // draw vertical now line
-        chart.getXAxis().addLimitLine(newNowLine(currentTide));
+        chart.getXAxis().addLimitLine(newNowLine(currentPosition));
 
         ArrayList<String> xVals = new ArrayList<>();
         ArrayList<Entry> yVals = new ArrayList<>();
-        for (int i = 0; i < tideLevels.size(); i++) {
-            TideLevel tide = tideLevels.get(i);
+        for (int i = 0; i < interpolations.size(); i++) {
+            Tide tide = interpolations.get(i);
             xVals.add("");
             yVals.add(new Entry((float)tide.getLevel(), i));
         }
@@ -128,16 +134,16 @@ public class TideGraphActivity extends Activity {
         dataSet.setFillAlpha(65);
         dataSet.setFillColor(Color.BLACK);
         dataSet.setDrawValues(true);
-        dataSet.setValueFormatter(new TideFormatter(currentTide, tidePosition.getLevel(), tideLevels));
+        dataSet.setValueFormatter(new TideFormatter(currentPosition, now.getNow().getLevel(), interpolations));
 
         // draw vertical time lines
         for (int i=0; i<tides.size()-1; i++) {
             Tide tide = tides.get(i);
-            chart.getXAxis().addLimitLine(newTimeLine(TideLevel.find(tideLevels, tide.getTime()), tide.getTime()));
+            chart.getXAxis().addLimitLine(newTimeLine(Tide.find(interpolations, tide.getTime()), tide.getTime()));
         }
 
         chart.setData(new LineData(xVals, dataSet));
-        chart.setVisibleXRangeMaximum(VISIBLE_RANGE / GRAPH_TIME_INTERVAL);
+        chart.setVisibleXRangeMaximum(MAX_VISIBLE_RANGE / INTERPOLATION_INTERVAL);
         chart.animateX(1500, Easing.EasingOption.EaseInOutQuart);
     }
 

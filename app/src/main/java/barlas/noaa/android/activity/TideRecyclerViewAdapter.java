@@ -24,6 +24,7 @@ import java.util.List;
 
 import barlas.noaa.R;
 import barlas.noaa.geolocation.GeoLocation;
+import barlas.noaa.tide.Tide;
 import barlas.noaa.tide.TideStation;
 
 public class TideRecyclerViewAdapter extends RecyclerView.Adapter<TideRecyclerViewAdapter.ViewHolder> {
@@ -42,8 +43,8 @@ public class TideRecyclerViewAdapter extends RecyclerView.Adapter<TideRecyclerVi
     private final Context context;
     private final GeoLocation location;
     private final TideStation tideStation;
-    private final List<TideLevel> tideLevels;
-    private final TidePosition tidePosition;
+    private final TideNow tideNow;
+    private final List<Tide> interpolation;
 
     public static class ViewHolder extends RecyclerView.ViewHolder {
         private final View view;
@@ -54,12 +55,12 @@ public class TideRecyclerViewAdapter extends RecyclerView.Adapter<TideRecyclerVi
         }
     }
 
-    public TideRecyclerViewAdapter(Context context, GeoLocation location, TideStation station, TidePosition tidePosition, List<TideLevel> tideLevels) {
+    public TideRecyclerViewAdapter(Context context, GeoLocation location, TideStation station, TideNow tideNow, List<Tide> interpolation) {
         this.context = context;
         this.location = location;
         this.tideStation = station;
-        this.tideLevels = tideLevels;
-        this.tidePosition = tidePosition;
+        this.tideNow = tideNow;
+        this.interpolation = interpolation;
     }
 
     @Override
@@ -117,11 +118,11 @@ public class TideRecyclerViewAdapter extends RecyclerView.Adapter<TideRecyclerVi
 
         long now = System.currentTimeMillis();
 
-        int currentPosition = TideLevel.find(tideLevels, now);
+        int currentPosition = Tide.find(interpolation, now);
 
         LimitLine current = newNowLine(currentPosition);
-        LimitLine prev = newTimeLine(TideLevel.find(tideLevels, tidePosition.getPrevious().getTime()), tidePosition.getPrevious().getTime());
-        LimitLine next = newTimeLine(TideLevel.find(tideLevels, tidePosition.getNext().getTime()), tidePosition.getNext().getTime());
+        LimitLine prev = newTimeLine(Tide.find(interpolation, tideNow.getPrevious().getTime()), tideNow.getPrevious().getTime());
+        LimitLine next = newTimeLine(Tide.find(interpolation, tideNow.getNext().getTime()), tideNow.getNext().getTime());
 
         LineChart chart = (LineChart) holder.view.findViewById(R.id.chart);
         chart.setDescription("");
@@ -141,8 +142,8 @@ public class TideRecyclerViewAdapter extends RecyclerView.Adapter<TideRecyclerVi
 
         ArrayList<String> xVals = new ArrayList<>();
         ArrayList<Entry> yVals = new ArrayList<>();
-        for (int i = 0; i < tideLevels.size(); i++) {
-            TideLevel tide = tideLevels.get(i);
+        for (int i = 0; i < interpolation.size(); i++) {
+            Tide tide = interpolation.get(i);
             xVals.add("");
             yVals.add(new Entry((float)tide.getLevel(), i));
         }
@@ -158,7 +159,7 @@ public class TideRecyclerViewAdapter extends RecyclerView.Adapter<TideRecyclerVi
         dataSet.setFillAlpha(65);
         dataSet.setFillColor(Color.BLACK);
         dataSet.setDrawValues(true);
-        dataSet.setValueFormatter(new TideFormatter(currentPosition, tidePosition.getLevel(), tideLevels));
+        dataSet.setValueFormatter(new TideFormatter(currentPosition, tideNow.getNow().getLevel(), interpolation));
 
         LineData data = new LineData(xVals, dataSet);
 
@@ -168,7 +169,7 @@ public class TideRecyclerViewAdapter extends RecyclerView.Adapter<TideRecyclerVi
 
     @Override
     public int getItemCount() {
-        return 1 + (tideLevels == null ? 0 : 1);
+        return 1 + (interpolation == null ? 0 : 1);
     }
 
     private static LimitLine newNowLine(int position) {

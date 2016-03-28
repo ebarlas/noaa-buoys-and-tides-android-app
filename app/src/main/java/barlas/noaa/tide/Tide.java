@@ -1,6 +1,9 @@
 package barlas.noaa.tide;
 
+import android.support.annotation.NonNull;
+
 import java.io.Serializable;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 
@@ -42,21 +45,42 @@ public class Tide implements Serializable {
         return high;
     }
 
-    public static Tide getPrevious(List<Tide> tides, Tide next) {
-        int index = next == null ? 0 : tides.indexOf(next);
-        return index == 0 ? null : tides.get(index - 1);
+    @NonNull
+    public static List<Tide> interpolate(@NonNull List<Tide> tides, long interval) {
+        List<Tide> list = new ArrayList<>();
+        for (int i=0; i<tides.size() - 1; i++) {
+            Tide prevTide = tides.get(i);
+            Tide nextTide = tides.get(i + 1);
+            long prevTime = prevTide.getTime();
+            long nextTime = nextTide.getTime();
+            double prevLevel = prevTide.getLevel();
+            double nextLevel = nextTide.getLevel();
+            boolean prevHigh = prevTide.isHigh();
+            for (long j=prevTime; j<nextTime; j+=interval) {
+                double level = TideInterpolation.level(prevTime, nextTime, j, prevLevel, nextLevel);
+                list.add(new Tide(j, level, prevHigh));
+            }
+        }
+        return list;
     }
 
-    public static Tide getNext(List<Tide> tides) {
-        long now = System.currentTimeMillis();
-        for (int i=0; i<tides.size(); i++) {
-            Tide tide = tides.get(i);
-            if (now < tide.getTime()) {
-                return tide;
+    /**
+     * Find index of closest tide match.
+     * Returns -1 if time does not fall into tide range.
+     * List is sorted in ascending order.
+     */
+    public static int find(@NonNull List<Tide> tides, long time) {
+        for (int i=0; i<tides.size() - 1; i++) {
+            Tide previous = tides.get(i);
+            Tide next = tides.get(i + 1);
+            if (time >= previous.getTime() && time <= next.getTime()) {
+                long prevDiff = time - previous.getTime();
+                long nextDiff = next.getTime() - time;
+                return prevDiff < nextDiff ? i : i + 1;
             }
         }
 
-        return null;
+        return -1;
     }
 
     @Override
