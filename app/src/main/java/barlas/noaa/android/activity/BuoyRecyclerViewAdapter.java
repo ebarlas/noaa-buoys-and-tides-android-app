@@ -176,16 +176,16 @@ public class BuoyRecyclerViewAdapter extends RecyclerView.Adapter<BuoyRecyclerVi
         LineChart chart = (LineChart) holder.view.findViewById(R.id.chart);
 
         chart.setDescription("");
-        chart.setTouchEnabled(true);
-        chart.setDragEnabled(true);
-        chart.setScaleEnabled(true);
+        chart.setTouchEnabled(false);
+        chart.setDragEnabled(false);
+        chart.setScaleEnabled(false);
         chart.setDoubleTapToZoomEnabled(false);
         chart.setDrawGridBackground(false);
         chart.getXAxis().setPosition(XAxis.XAxisPosition.BOTTOM);
         chart.getAxisLeft().setStartAtZero(false);
         chart.getAxisRight().setStartAtZero(false);
         chart.getLegend().setEnabled(false);
-        chart.setHighlightPerTapEnabled(true);
+        chart.setHighlightPerTapEnabled(false);
 
         int streak = metric.countConsecutive(observations);
         imageView.setImageResource(streak == 0 ? 0 : (streak > 0 ? R.drawable.ic_arrowup : R.drawable.ic_arrowdown));

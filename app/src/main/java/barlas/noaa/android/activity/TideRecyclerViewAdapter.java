@@ -38,7 +38,7 @@ public class TideRecyclerViewAdapter extends RecyclerView.Adapter<TideRecyclerVi
 
     private static final String HTML_TIDE = "<a href=\"https://tidesandcurrents.noaa.gov/noaatidepredictions/NOAATidesFacade.jsp?Stationid=%s\">NOAA SITE</a>";
 
-    private static final String FORMAT_DISTANCE = "%d miles";
+    private static final String FORMAT_DISTANCE = "%d miles away";
 
     private final Context context;
     private final GeoLocation location;

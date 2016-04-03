@@ -1,7 +1,6 @@
 package barlas.noaa.tide.db.sql;
 
 import android.support.annotation.NonNull;
-import android.support.annotation.Nullable;
 
 import java.util.List;
 import java.util.Map;
@@ -161,7 +160,7 @@ public class SqlAsyncTideDb extends SqlTideDb implements TideDb, AsyncTideDb {
         }, callback));
     }
 
-    @Nullable
+    @NonNull
     @Override
     public Future<?> getTides(@NonNull final String stationId, final long time, final int count, @NonNull Callback<List<Tide>> callback) {
         return executorService.submit(new CallbackSupplier<>(new Supplier<List<Tide>>() {
@@ -172,7 +171,7 @@ public class SqlAsyncTideDb extends SqlTideDb implements TideDb, AsyncTideDb {
         }, callback));
     }
 
-    @Nullable
+    @NonNull
     @Override
     public Future<?> getPreviousTide(@NonNull final String stationId, final long time, @NonNull Callback<Tide> callback) {
         return executorService.submit(new CallbackSupplier<>(new Supplier<Tide>() {

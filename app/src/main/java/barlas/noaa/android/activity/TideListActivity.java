@@ -12,7 +12,7 @@ import android.view.ViewGroup;
 import android.view.animation.Animation;
 import android.view.animation.ScaleAnimation;
 import android.widget.AdapterView;
-import android.widget.ArrayAdapter;
+import android.widget.BaseAdapter;
 import android.widget.ImageView;
 import android.widget.ListView;
 import android.widget.ProgressBar;
@@ -30,7 +30,6 @@ import barlas.noaa.function.Callback;
 import barlas.noaa.function.Consumer;
 import barlas.noaa.function.CountDownCallback;
 import barlas.noaa.geolocation.GeoLocation;
-import barlas.noaa.gps.LocationService;
 import barlas.noaa.gps.LocationServiceLocator;
 import barlas.noaa.logger.LoggerLocator;
 import barlas.noaa.task.TaskListener;
@@ -46,14 +45,16 @@ import barlas.noaa.tide.task.TideTaskLocator;
 
 public class TideListActivity extends DrawerMainActivity {
 
+    private static final String EMPTY = "";
+
+    private static final String TYPE_SORT = "sort";
+
     private static final String EXTRA_TIDE = "tide";
 
     private static final String FORMAT_TIDE = "%1$.2f ft @ %2$tl:%2$tM %2$Tp";
     private static final String FORMAT_LEVEL = "%.2f ft";
-    private static final String FORMAT_DISTANCE = "%d miles";
+    private static final String FORMAT_DISTANCE = "%d miles away";
 
-    private final List<TideStation> tideStations = new ArrayList<>();
-    private final Map<String, List<Tide>> tides = new HashMap<>();
     private final TideTaskListener tideTaskListener = new TideTaskListener();
 
     private AsyncTideDb tideDb;
@@ -70,29 +71,38 @@ public class TideListActivity extends DrawerMainActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+        // set layout
         setContentView(R.layout.activity_tide_list);
+
+        // configure navigation drawer
         init(Type.TIDE);
 
+        // acquire dependencies
         tideDb = ((TideDbLocator) getApplication()).asyncTideDb();
         tideTask = ((TideTaskLocator) getApplication()).tideTask();
         logger = ((LoggerLocator) getApplication()).logger();
 
+        // init list adapter model
         listAdapter = new TideListAdapter();
 
+        // register listener once, on create
+        // unregister once, on destroy (below)
         tideTask.register(tideTaskListener);
 
+        // init list view
         listView = (ListView) findViewById(R.id.list);
         listView.setAdapter(listAdapter);
         listView.setOnItemClickListener(new StationClickListener());
+
         FloatingActionButton fab = (FloatingActionButton) findViewById(R.id.fab);
         fab.setOnClickListener(new AddClickListener());
 
         progressBar = (ProgressBar) findViewById(R.id.progress_loading);
 
-        LocationService locationService = ((LocationServiceLocator) getApplication()).locationService();
-        location = locationService.getLastBestGeoLocation();
+        location = ((LocationServiceLocator) getApplication()).locationService().getLastBestGeoLocation();
 
-        sortController = new SortController<>(this, "tide", location);
+        sortController = new SortController<>(this, TYPE_SORT, location);
         stationSelector = new StationSelector<>(new OnAddRemoveStation(true), new OnAddRemoveStation(false));
     }
 
@@ -111,7 +121,7 @@ public class TideListActivity extends DrawerMainActivity {
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
         if (item.getItemId() == R.id.remove) {
-            stationSelector.launchActivity(this, tideStations, false);
+            stationSelector.launchActivity(this, listAdapter.stations, false);
             return true;
         }
 
@@ -145,8 +155,13 @@ public class TideListActivity extends DrawerMainActivity {
     private class AddClickListener implements View.OnClickListener {
         @Override
         public void onClick(View v) {
-            List<TideStation> difference = TideStations.getDifference(tideStations);
+            // exclude enabled stations
+            List<TideStation> difference = TideStations.getDifference(listAdapter.stations);
+
+            // sort using preferred method
             sortController.sort(difference);
+
+            // show add dialog!
             stationSelector.launchActivity(TideListActivity.this, difference, true);
         }
     }
@@ -154,7 +169,7 @@ public class TideListActivity extends DrawerMainActivity {
     class StationClickListener implements AdapterView.OnItemClickListener {
         @Override
         public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
-            startTideActivity(tideStations.get(position));
+            startTideActivity(listAdapter.stations.get(position));
         }
     }
 
@@ -167,7 +182,7 @@ public class TideListActivity extends DrawerMainActivity {
     class OnSortChange implements Runnable {
         @Override
         public void run() {
-            sortController.sort(tideStations);
+            sortController.sort(listAdapter.stations);
             listAdapter.notifyDataSetChanged();
         }
     }
@@ -217,26 +232,36 @@ public class TideListActivity extends DrawerMainActivity {
     class TideConfigurationCallback implements Callback<List<TideConfiguration>> {
         @Override
         public void onSuccess(final List<TideConfiguration> configurations) {
+            // get stations for enabled configs
+            final List<TideStation> stations = getStations(configurations);
+
             runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
-                    tideStations.clear();
-                    tideStations.addAll(getStations(configurations));
-                    sortController.sort(tideStations);
+                    // sort stations according to preference
+                    sortController.sort(stations);
+
+                    // update model
+                    listAdapter.stations.clear();
+                    listAdapter.stations.addAll(stations);
                     listAdapter.notifyDataSetChanged();
 
                     // loading process has ended, stop progress spinner
-                    if (configurations.isEmpty()) {
+                    if (stations.isEmpty()) {
                         setProgressVisibility(false);
                     }
                 }
             });
 
+            // reference for previous and next tides
             long now = System.currentTimeMillis();
+
+            // count down
             AtomicInteger countDown = new AtomicInteger(configurations.size());
+
+            // query tides for each station, with countdown callback
             for (TideConfiguration configuration : configurations) {
-                TidesCountDownCallback callback = new TidesCountDownCallback(countDown, configuration.getId());
-                tideDb.getTides(configuration.getId(), now, callback);
+                tideDb.getTides(configuration.getId(), now, new TidesCountDownCallback(countDown, configuration.getId()));
             }
         }
 
@@ -277,8 +302,8 @@ public class TideListActivity extends DrawerMainActivity {
         }
 
         @Override
-        public void onSuccess(List<Tide> list) {
-            updateTidesInUiThread(stationId, list);
+        public void onSuccess(List<Tide> tides) {
+            updateTidesInUiThread(stationId, tides);
         }
 
         @Override
@@ -291,7 +316,7 @@ public class TideListActivity extends DrawerMainActivity {
         runOnUiThread(new Runnable() {
             @Override
             public void run() {
-                List<Tide> prev = tides.put(stationId, list);
+                List<Tide> prev = listAdapter.tides.put(stationId, list);
                 if (requiresRefresh(prev, list)) {
                     updateItemAtPosition(stationId);
                 }
@@ -302,7 +327,7 @@ public class TideListActivity extends DrawerMainActivity {
     private void updateItemAtPosition(String stationId) {
         TideStation station = TideStations.getTideStation(stationId);
 
-        int index = tideStations.indexOf(station);
+        int index = listAdapter.stations.indexOf(station);
         if (index < 0) {
             return;
         }
@@ -353,14 +378,35 @@ public class TideListActivity extends DrawerMainActivity {
         }
     }
 
-    private class TideListAdapter extends ArrayAdapter<TideStation> {
-        TideListAdapter() {
-            super(TideListActivity.this, R.layout.listitem_tide, tideStations);
+    class TideListAdapter extends BaseAdapter {
+        /**
+         * All {@link TideStation} instances that back the activity.
+         */
+        final List<TideStation> stations = new ArrayList<>();
+
+        /**
+         * All {@link Tide} instances that back the activity.
+         */
+        final Map<String, List<Tide>> tides = new HashMap<>();
+
+        @Override
+        public int getCount() {
+            return stations.size();
+        }
+
+        @Override
+        public Object getItem(int position) {
+            return stations.get(position);
+        }
+
+        @Override
+        public long getItemId(int position) {
+            return position;
         }
 
         @Override
         public View getView(int position, View convertView, ViewGroup parent) {
-            TideStation station = tideStations.get(position);
+            TideStation station = stations.get(position);
             List<Tide> list = tides.get(station.getId());
 
             Tide previous = null;
@@ -370,12 +416,9 @@ public class TideListActivity extends DrawerMainActivity {
                 next = list.get(1);
             }
 
-            ViewGroup container;
-            if (convertView == null) {
-                container = (ViewGroup) LayoutInflater.from(getContext()).inflate(R.layout.listitem_tide, null);
-            } else {
-                container = (ViewGroup) convertView;
-            }
+            ViewGroup container = convertView == null
+                    ? (ViewGroup) LayoutInflater.from(TideListActivity.this).inflate(R.layout.listitem_tide, null)
+                    : (ViewGroup) convertView;
 
             TextView nameView = (TextView) container.findViewById(R.id.txt_station_name);
             TextView levelView = (TextView) container.findViewById(R.id.txt_tide_level);
@@ -385,12 +428,12 @@ public class TideListActivity extends DrawerMainActivity {
             ImageView tideMeterView = (ImageView) container.findViewById(R.id.img_tide_meter);
 
             nameView.setText(station.getName());
-            distanceView.setText(location == null ? "" : String.format(FORMAT_DISTANCE, (int) Math.round(location.distanceTo(station))));
+            distanceView.setText(location == null ? EMPTY : String.format(FORMAT_DISTANCE, (int) Math.round(location.distanceTo(station))));
 
             if (previous == null || next == null) {
-                levelView.setText("");
+                levelView.setText(EMPTY);
+                changeView.setText(EMPTY);
                 tideChangeImageView.setImageResource(0);
-                changeView.setText("");
                 tideMeterView.getLayoutParams().width = 0;
                 return container;
             }
@@ -415,7 +458,6 @@ public class TideListActivity extends DrawerMainActivity {
 
             return container;
         }
-
     }
 
 }

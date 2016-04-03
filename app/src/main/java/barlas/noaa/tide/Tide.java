@@ -7,10 +7,12 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 
+import barlas.noaa.time.Timed;
+
 /**
  * Data model for tide shift, either high or low.
  */
-public class Tide implements Serializable {
+public class Tide implements Serializable, Timed {
 
     /**
      * Unix epoch time.

@@ -2,11 +2,13 @@ package barlas.noaa.buoy;
 
 import android.support.annotation.Nullable;
 
+import barlas.noaa.time.Timed;
+
 /**
  * Observation data for a buoy.  Individual observation data points may be null.
  * NOAA online resource: http://www.ndbc.noaa.gov/measdes.shtml#stdmet
  */
-public class BuoyObservation {
+public class BuoyObservation implements Timed {
 
     private long time; // epoch milliseconds
     private @Nullable Integer windDirection; // degrees 0-360

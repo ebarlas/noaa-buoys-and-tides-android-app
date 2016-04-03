@@ -23,7 +23,7 @@
             android:layout_alignParentEnd="true"
             android:layout_alignParentRight="true"
             android:layout_margin="16dp"
-            android:text="35 miles"
+            android:text="35 miles away"
             android:textSize="14sp" />
 
         <TextView

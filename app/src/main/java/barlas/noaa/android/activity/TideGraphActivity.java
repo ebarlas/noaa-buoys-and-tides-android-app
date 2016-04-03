@@ -56,14 +56,13 @@ public class TideGraphActivity extends Activity {
 
         setContentView(R.layout.activity_tide_graph);
 
-        FormatMarkerView markView = new FormatMarkerView(this, R.layout.custom_marker_view);
+
 
         chart = (LineChart) findViewById(R.id.chart);
         chart.setDrawGridBackground(false);
         chart.setDescription("");
         chart.setTouchEnabled(true);
         chart.setHighlightPerTapEnabled(true);
-        chart.setMarkerView(markView);
         chart.setDragEnabled(true);
         chart.setScaleEnabled(true);
         chart.setDoubleTapToZoomEnabled(false);
@@ -142,6 +141,7 @@ public class TideGraphActivity extends Activity {
             chart.getXAxis().addLimitLine(newTimeLine(Tide.find(interpolations, tide.getTime()), tide.getTime()));
         }
 
+        chart.setMarkerView(new FormatMarkerView(this, R.layout.custom_marker_view, interpolations));
         chart.setData(new LineData(xVals, dataSet));
         chart.setVisibleXRangeMaximum(MAX_VISIBLE_RANGE / INTERPOLATION_INTERVAL);
         chart.animateX(1500, Easing.EasingOption.EaseInOutQuart);

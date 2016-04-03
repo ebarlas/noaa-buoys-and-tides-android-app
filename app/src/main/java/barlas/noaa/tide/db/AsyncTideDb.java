@@ -1,7 +1,6 @@
 package barlas.noaa.tide.db;
 
 import android.support.annotation.NonNull;
-import android.support.annotation.Nullable;
 
 import java.util.List;
 import java.util.Map;
@@ -86,20 +85,20 @@ public interface AsyncTideDb {
      * Get previous and next tides given time.  Returned {@link Tide} list in
      * ascending order, with previous tide occurring first.
      */
-    @Nullable
+    @NonNull
     Future<?> getTides(@NonNull String stationId, long time, @NonNull Callback<List<Tide>> callback);
 
     /**
      * Get previous and next tides given time.  Returned {@link Tide} list in
      * ascending order, with previous tide occurring first.
      */
-    @Nullable
+    @NonNull
     Future<?> getTides(@NonNull String stationId, long time, int count, @NonNull Callback<List<Tide>> callback);
 
     /**
      * Get previous {@link Tide} given a station ID and a reference time.
      */
-    @Nullable
+    @NonNull
     Future<?> getPreviousTide(@NonNull String stationId, long time, @NonNull Callback<Tide> callback);
 
 }

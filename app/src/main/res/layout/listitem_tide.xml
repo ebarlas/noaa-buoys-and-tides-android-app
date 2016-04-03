@@ -10,7 +10,9 @@
         android:layout_height="wrap_content"
         android:layout_alignParentEnd="true"
         android:layout_alignParentRight="true"
-        android:text="32 mi"
+        android:layout_marginLeft="6dp"
+        android:layout_marginStart="6dp"
+        android:text="32 miles away"
         android:textSize="14sp" />
 
     <TextView
@@ -23,6 +25,7 @@
         android:layout_toStartOf="@+id/txt_station_distance"
         android:layout_marginBottom="6dp"
         android:text="Petaluma River Bridge"
+        android:singleLine="true"
         android:textSize="20sp" />
 
     <TextView

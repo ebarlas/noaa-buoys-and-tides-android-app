@@ -8,22 +8,29 @@ import com.github.mikephil.charting.components.MarkerView;
 import com.github.mikephil.charting.data.Entry;
 import com.github.mikephil.charting.highlight.Highlight;
 
+import java.util.Date;
+import java.util.List;
+
 import barlas.noaa.R;
+import barlas.noaa.time.Timed;
 
 public class FormatMarkerView extends MarkerView {
 
-    private static final String format = "%.1f";
+    private static final String FORMAT = "%1$.1f' at %2$tl:%2$tM %2$Tp";
 
+    private final List<? extends Timed> times;
     private final TextView tvContent;
 
-    public FormatMarkerView(Context context, int layoutResource) {
+    public FormatMarkerView(Context context, int layoutResource, List<? extends Timed> times) {
         super(context, layoutResource);
+        this.times = times;
         tvContent = (TextView) findViewById(R.id.tvContent);
     }
 
     @Override
     public void refreshContent(Entry e, Highlight highlight) {
-        tvContent.setText(String.format(format, e.getVal()));
+        String formatted = String.format(FORMAT, e.getVal(), new Date(times.get(e.getXIndex()).getTime()));
+        tvContent.setText(formatted);
     }
 
     @Override

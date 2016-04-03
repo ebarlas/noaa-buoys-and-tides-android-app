@@ -83,11 +83,8 @@ public class BuoyGraphActivity extends Activity {
         seekText = (TextView) findViewById(R.id.days);
         seekText.setText("" + days);
 
-        FormatMarkerView markView = new FormatMarkerView(this, R.layout.custom_marker_view);
-
         chart = (LineChart) findViewById(R.id.chart);
         chart.setDrawGridBackground(false);
-        chart.setMarkerView(markView);
         chart.setDescription(buoy.getName());
         chart.setTouchEnabled(true);
         chart.setDragEnabled(true);
@@ -185,6 +182,7 @@ public class BuoyGraphActivity extends Activity {
 
         chart.highlightValues(null);
         chart.setData(new LineData(xVals, dataSet));
+        chart.setMarkerView(new FormatMarkerView(this, R.layout.custom_marker_view, observations));
     }
 
     private String getDescription() {
