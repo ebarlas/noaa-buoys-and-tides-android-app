@@ -64,7 +64,8 @@ public class BuoyListActivity extends DrawerMainActivity {
     private static final String EXTRA_BUOY = "buoy";
 
     private static final String FORMAT_WAVE = "%.1f ft @ %.1f s";
-    private static final String FORMAT_DISTANCE = "%d miles";
+    private static final String FORMAT_DISTANCE = "%d miles away";
+    private static final String FORMAT_TIME = "%s ago";
 
     private static final double MAX_WAVEHT = 20;
 
@@ -430,7 +431,7 @@ public class BuoyListActivity extends DrawerMainActivity {
                 waveMeterView.setBackgroundResource(colorMapping.rect);
                 waveHeightView.setText(String.format(FORMAT_WAVE, latest.getWaveHeight(), latest.getDominantPeriod()));
                 waveChangeView.setImageResource(consecWave == 0 ? 0 : (consecWave > 0 ? R.drawable.ic_arrowup : R.drawable.ic_arrowdown));
-                String timeText = ConversionUtil.formatTimeAsHoursAndMinutes(System.currentTimeMillis() - latest.getTime());
+                String timeText = String.format(FORMAT_TIME, ConversionUtil.formatTimeAsHoursAndMinutes(System.currentTimeMillis() - latest.getTime()));
                 timeView.setText(timeText);
 
                 ScaleAnimation animation = new ScaleAnimation(0, 1, 1, 1, Animation.RELATIVE_TO_SELF, 0, Animation.RELATIVE_TO_SELF, 0);

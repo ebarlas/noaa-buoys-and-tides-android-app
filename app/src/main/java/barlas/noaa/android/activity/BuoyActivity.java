@@ -35,6 +35,8 @@ public class BuoyActivity extends AppCompatActivity {
 
     private static final String EXTRA_BUOY = "buoy";
 
+    private static final String TITLE = "Buoy Station";
+
     private AsyncBuoyDb buoyDb;
     private BuoyTask buoyTask;
 
@@ -76,7 +78,7 @@ public class BuoyActivity extends AppCompatActivity {
         getSupportActionBar().setDisplayShowTitleEnabled(true);
         getSupportActionBar().setDisplayShowHomeEnabled(true);
         getSupportActionBar().setDisplayHomeAsUpEnabled(true);
-        getSupportActionBar().setTitle("Buoy Activity");
+        getSupportActionBar().setTitle(TITLE);
 
         buoyDb.getObservations(buoy.getId(), BUOY_METRIC_LOOKBACK, new BuoyObservationsCallback(true));
     }

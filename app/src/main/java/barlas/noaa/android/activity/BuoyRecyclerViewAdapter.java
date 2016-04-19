@@ -41,17 +41,15 @@ public class BuoyRecyclerViewAdapter extends RecyclerView.Adapter<BuoyRecyclerVi
 
     private static final String HTML_BUOY = "<a href=\"http://www.ndbc.noaa.gov/station_page.php?station=%1$s\">NOAA SITE</a>";
 
-    private static final String FORMAT_DATE = "%1$tb %1$te, %1$tl:%1$tM %1$Tp";
     private static final String FORMAT_WAVE_HEIGHT = "%.1f ft";
     private static final String FORMAT_WAVE_PERIOD = "%.1f sec";
     private static final String FORMAT_WIND_SPEED = "%.1f kts";
     private static final String FORMAT_DIRECTION = "%d° %s";
     private static final String FORMAT_TEMP = "%.1f° F";
-    private static final String FORMAT_DISTANCE = "%d miles";
+    private static final String FORMAT_DISTANCE = "%d miles away";
 
     private static final int TYPE_HEADER = 1;
-    private static final int TYPE_TIME = 2;
-    private static final int TYPE_GRAPH = 3;
+    private static final int TYPE_GRAPH = 2;
 
     private final Context context;
     private final GeoLocation location;
@@ -105,7 +103,7 @@ public class BuoyRecyclerViewAdapter extends RecyclerView.Adapter<BuoyRecyclerVi
     public BuoyRecyclerViewAdapter.ViewHolder onCreateViewHolder(ViewGroup parent, int viewType) {
         int resource = viewType == TYPE_HEADER
                 ? R.layout.card_buoy_header
-                : (viewType == TYPE_TIME ? R.layout.card_buoy_time : R.layout.card_buoy_metric);
+                : R.layout.card_buoy_metric;
 
         View v = LayoutInflater.from(parent.getContext()).inflate(resource, parent, false);
         return new ViewHolder(v);
@@ -116,8 +114,6 @@ public class BuoyRecyclerViewAdapter extends RecyclerView.Adapter<BuoyRecyclerVi
         switch (position) {
             case 0:
                 return TYPE_HEADER;
-            case 1:
-                return TYPE_TIME;
             default:
                 return TYPE_GRAPH;
         }
@@ -127,10 +123,8 @@ public class BuoyRecyclerViewAdapter extends RecyclerView.Adapter<BuoyRecyclerVi
     public void onBindViewHolder(ViewHolder holder, int position) {
         if (position == 0) {
             onBindHeaderViewHolder(holder);
-        } else if (position == 1) {
-            onBindTimeViewHolder(holder);
         } else {
-            onBindGraphViewHolder(holder, metrics.get(position - 2));
+            onBindGraphViewHolder(holder, metrics.get(position - 1));
         }
     }
 
@@ -147,16 +141,6 @@ public class BuoyRecyclerViewAdapter extends RecyclerView.Adapter<BuoyRecyclerVi
 
         TextView descriptionView = (TextView) holder.view.findViewById(R.id.txt_description);
         descriptionView.setText(buoy.getDescription());
-    }
-
-    private void onBindTimeViewHolder(ViewHolder holder) {
-        long now = System.currentTimeMillis();
-
-        TextView dateView = (TextView) holder.view.findViewById(R.id.date);
-        dateView.setText(String.format(FORMAT_DATE, observation.getTime()));
-
-        TextView timeView = (TextView) holder.view.findViewById(R.id.relativetime);
-        timeView.setText(ConversionUtil.formatTimeAsHoursAndMinutes(now - observation.getTime()));
     }
 
     private void onBindGraphViewHolder(ViewHolder holder, final BuoyMetric metric) {
@@ -228,7 +212,7 @@ public class BuoyRecyclerViewAdapter extends RecyclerView.Adapter<BuoyRecyclerVi
         LineDataSet dataSet = new LineDataSet(entries, null);
 
         dataSet.setLineWidth(2.5f);
-        dataSet.setCircleSize(4.5f);
+        dataSet.setCircleRadius(4.5f);
         dataSet.setHighLightColor(Color.rgb(233, 30, 99));
         dataSet.setColor(Color.rgb(33, 150, 243));
         dataSet.setCircleColor(Color.rgb(33, 150, 243));
@@ -240,7 +224,7 @@ public class BuoyRecyclerViewAdapter extends RecyclerView.Adapter<BuoyRecyclerVi
 
     @Override
     public int getItemCount() {
-        return metrics.size() + (observation == null ? 1 : 2);
+        return metrics.size() + (observation == null ? 0 : 1);
     }
 
 }

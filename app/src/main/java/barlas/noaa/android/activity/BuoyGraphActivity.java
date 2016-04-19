@@ -43,6 +43,8 @@ public class BuoyGraphActivity extends Activity {
 
     private static final String SAVE_DAYS = "days";
 
+    private static final String FORMAT_METRIC = "%s (%s)";
+
     private LineChart chart;
     private SeekBar seekBar;
     private TextView seekText;
@@ -173,7 +175,7 @@ public class BuoyGraphActivity extends Activity {
         dataSet.setColor(Color.BLACK);
         dataSet.setCircleColor(Color.BLACK);
         dataSet.setLineWidth(1f);
-        dataSet.setCircleSize(2f);
+        dataSet.setCircleRadius(2f);
         dataSet.setDrawCircleHole(true);
         dataSet.setValueTextSize(9f);
         dataSet.setFillAlpha(65);
@@ -186,6 +188,6 @@ public class BuoyGraphActivity extends Activity {
     }
 
     private String getDescription() {
-        return metric.label() + " (" + metric.unit() + ")";
+        return String.format(FORMAT_METRIC, metric.label(), metric.unit());
     }
 }

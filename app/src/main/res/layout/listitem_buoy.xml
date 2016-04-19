@@ -17,7 +17,7 @@
             android:layout_alignParentEnd="true"
             android:layout_alignParentRight="true"
             android:layout_centerVertical="true"
-            android:text="32 miles"
+            android:text="32 miles away"
             android:textSize="14sp" />
 
         <TextView
@@ -47,7 +47,7 @@
             android:layout_alignParentEnd="true"
             android:layout_alignParentRight="true"
             android:layout_centerVertical="true"
-            android:text="1 hour, 12 minutes"
+            android:text="1 hour, 12 minutes ago"
             android:textSize="14sp" />
 
         <TextView
