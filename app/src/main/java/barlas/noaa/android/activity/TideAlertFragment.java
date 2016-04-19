@@ -13,17 +13,15 @@ import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.AdapterView;
-import android.widget.ArrayAdapter;
+import android.widget.BaseAdapter;
 import android.widget.CheckBox;
 import android.widget.ListView;
 import android.widget.TextView;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 import barlas.noaa.R;
 import barlas.noaa.function.Callback;
@@ -43,7 +41,10 @@ public class TideAlertFragment extends Fragment {
 
     private static final String EXTRA_RULE_ID = "ruleid";
 
-    private final List<RuleTuple> rules = new ArrayList<>();
+    private static final String DIALOG_TITLE_REMOVE = "Remove Alerts";
+    private static final String BUTTON_OK = "OK";
+    private static final String BUTTON_CANCEL = "Cancel";
+    private static final String FORMAT_STATION_COUNT = "%d tide stations enabled";
 
     private AsyncTideDb tideDb;
     private Logger logger;
@@ -51,7 +52,7 @@ public class TideAlertFragment extends Fragment {
 
     private ListView listView;
     private Activity activity;
-    private AlertRulesListAdapter listAdapter;
+    private RulesListAdapter listAdapter;
 
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
@@ -71,7 +72,7 @@ public class TideAlertFragment extends Fragment {
             }
         });
 
-        listAdapter = new AlertRulesListAdapter();
+        listAdapter = new RulesListAdapter();
         listView = (ListView) layout.findViewById(R.id.list);
         listView.setAdapter(listAdapter);
 
@@ -104,19 +105,15 @@ public class TideAlertFragment extends Fragment {
         }
     }
 
-    private void displayRulesInUiThread(final Map<Long, TideRule> map) {
+    private void displayRulesInUiThread(Map<Long, TideRule> map) {
+        final List<RuleTuple> tuples = getTuples(map);
+
         activity.runOnUiThread(new Runnable() {
             @Override
             public void run() {
-                rules.clear();
-                for (Map.Entry<Long, TideRule> entry : map.entrySet()) {
-                    rules.add(new RuleTuple(entry.getValue(), entry.getKey()));
-                }
-
-                Collections.sort(rules);
-
+                listAdapter.rules.clear();
+                listAdapter.rules.addAll(tuples);
                 listAdapter.notifyDataSetChanged();
-
                 listView.setOnItemClickListener(new AdapterView.OnItemClickListener() {
                     @Override
                     public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
@@ -125,6 +122,15 @@ public class TideAlertFragment extends Fragment {
                 });
             }
         });
+    }
+
+    private static List<RuleTuple> getTuples(Map<Long, TideRule> map) {
+        List<RuleTuple> tuples = new ArrayList<>();
+        for (Map.Entry<Long, TideRule> entry : map.entrySet()) {
+            tuples.add(new RuleTuple(entry.getValue(), entry.getKey()));
+        }
+        Collections.sort(tuples);
+        return tuples;
     }
 
     @Override
@@ -142,25 +148,23 @@ public class TideAlertFragment extends Fragment {
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
         if (item.getItemId() == R.id.remove) {
-            final DialogCheckboxListener listener = new DialogCheckboxListener();
+            final SimpleDialogMultiChoiceListener listener = new SimpleDialogMultiChoiceListener();
             String[] names = getRuleNames();
 
             new AlertDialog.Builder(activity)
-                    .setTitle("Remove Alerts")
+                    .setTitle(DIALOG_TITLE_REMOVE)
                     .setMultiChoiceItems(names, null, listener)
-                    .setPositiveButton("OK", new DialogInterface.OnClickListener() {
+                    .setPositiveButton(BUTTON_OK, new DialogInterface.OnClickListener() {
                         @Override
                         public void onClick(DialogInterface dialog, int id) {
-                            DeleteAlertCallback callback = new DeleteAlertCallback(listener.selected.size());
-                            for (int index : listener.selected) {
-                                tideDb.deleteRule(rules.get(index).id, callback);
+                            DeleteAlertCallback callback = new DeleteAlertCallback(listener.selected().size());
+                            for (int index : listener.selected()) {
+                                tideDb.deleteRule(listAdapter.rules.get(index).id, callback);
                             }
                         }
                     })
-                    .setNegativeButton("Cancel", new DialogInterface.OnClickListener() {
-                        @Override
-                        public void onClick(DialogInterface dialog, int id) {
-                        }
+                    .setNegativeButton(BUTTON_CANCEL, new DialogInterface.OnClickListener() {
+                        public void onClick(DialogInterface dialog, int id) {}
                     })
                     .create()
                     .show();
@@ -190,25 +194,12 @@ public class TideAlertFragment extends Fragment {
         }
     }
 
-    String[] getRuleNames() {
-        String[] names = new String[rules.size()];
+    private String[] getRuleNames() {
+        String[] names = new String[listAdapter.rules.size()];
         for (int i=0; i<names.length; i++) {
-            names[i] = rules.get(i).rule.getName();
+            names[i] = listAdapter.rules.get(i).rule.getName();
         }
         return names;
-    }
-
-    class DialogCheckboxListener implements DialogInterface.OnMultiChoiceClickListener {
-        final Set<Integer> selected = new HashSet<>();
-
-        @Override
-        public void onClick(DialogInterface dialog, int which, boolean isChecked) {
-            if (isChecked) {
-                selected.add(which);
-            } else {
-                selected.remove(which);
-            }
-        }
     }
 
     protected void startAlertEditorActivity() {
@@ -216,16 +207,29 @@ public class TideAlertFragment extends Fragment {
         startActivityForResult(intent, REQUEST_ADD_ALERT);
     }
 
-    protected void startAlertEditorActivity(int position) {
-        RuleTuple tuple = rules.get(position);
+    private void startAlertEditorActivity(int position) {
+        RuleTuple tuple = listAdapter.rules.get(position);
         Intent intent = new Intent(activity, TideAlertActivity.class);
         intent.putExtra(EXTRA_RULE_ID, tuple.id);
         startActivityForResult(intent, REQUEST_EDIT_ALERT);
     }
 
-    class AlertRulesListAdapter extends ArrayAdapter<RuleTuple> {
-        private AlertRulesListAdapter() {
-            super(activity, R.layout.listitem_tide_alert, rules);
+    class RulesListAdapter extends BaseAdapter {
+        final List<RuleTuple> rules = new ArrayList<>();
+
+        @Override
+        public int getCount() {
+            return rules.size();
+        }
+
+        @Override
+        public Object getItem(int position) {
+            return rules.get(position);
+        }
+
+        @Override
+        public long getItemId(int position) {
+            return position;
         }
 
         @Override
@@ -246,7 +250,7 @@ public class TideAlertFragment extends Fragment {
 
             enabledCheckbox.setChecked(rule.isEnabled());
             nameView.setText(rule.getName());
-            stationsView.setText(rule.getStationIds().size() + " tide stations enabled");
+            stationsView.setText(String.format(FORMAT_STATION_COUNT, rule.getStationIds().size()));
 
             enabledCheckbox.setOnClickListener(new View.OnClickListener() {
                 @Override
@@ -257,7 +261,6 @@ public class TideAlertFragment extends Fragment {
 
             return container;
         }
-
     }
 
     class EnabledCallback implements Callback<Void> {
