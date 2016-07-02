@@ -73,7 +73,7 @@ public class BuoyListActivity extends DrawerMainActivity {
 
     private static final String TASK_CLIENT = "BuoyFragment";
 
-    private static final String EMPTY_TEXT = "No buoys configured.";
+    private static final String EMPTY_TEXT = "No buoys selected.";
 
     private static final String FORMAT_WAVE = "%.1f ft @ %.1f s";
     private static final String FORMAT_DISTANCE = "%,d miles away";
