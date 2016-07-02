@@ -25,7 +25,7 @@ import barlas.noaa.buoy.BuoyLiteralOperand;
 
 public class BuoyConditionsActivity extends AppCompatActivity {
 
-    String[] OPERATION = {
+    private static final String[] OPERATION = {
             "is less than",
             "is less than or equal to",
             "is greater than",
@@ -33,21 +33,25 @@ public class BuoyConditionsActivity extends AppCompatActivity {
             "equals"
     };
 
-    String[] AGGREGATION = {
+    private static final String[] AGGREGATION = {
             "the minimum of previous",
             "the maximum of previous",
             "the average of previous",
     };
 
-    static final int REQUEST_ADD_CONDITION = 10000;
+    private static final String EMPTY_TEXT = "No conditions configured.";
+
+    private static final String TITLE = "Conditions Editor";
+
+    private static final int REQUEST_ADD_CONDITION = 10000;
 
     private static final String EXTRA_EXPRESSIONS = "expressions";
     private static final String EXTRA_EXPRESSION = "expression";
 
     private List<BuoyExpression> expressions;
 
-    ListView listView;
-    ConditionsListAdapter listAdapter;
+    private TextView emptyView;
+    private ConditionsListAdapter listAdapter;
 
     @Override
     @SuppressWarnings("unchecked")
@@ -56,7 +60,7 @@ public class BuoyConditionsActivity extends AppCompatActivity {
 
         setContentView(R.layout.activity_buoy_conditions);
 
-        listView = (ListView) findViewById(R.id.list_conditions);
+        ListView listView = (ListView) findViewById(R.id.list_conditions);
         FloatingActionButton fab = (FloatingActionButton) findViewById(R.id.fab);
 
         initFromIntent(getIntent());
@@ -80,11 +84,18 @@ public class BuoyConditionsActivity extends AppCompatActivity {
             }
         });
 
+        emptyView = (TextView) findViewById(R.id.txt_empty);
+        showOrHideEmptyText();
+
         getSupportActionBar().setDisplayShowTitleEnabled(true);
         getSupportActionBar().setDisplayShowHomeEnabled(true);
         getSupportActionBar().setDisplayHomeAsUpEnabled(true);
         getSupportActionBar().setHomeAsUpIndicator(R.drawable.ic_clear_white_24dp);
-        getSupportActionBar().setTitle("Conditions Editor");
+        getSupportActionBar().setTitle(TITLE);
+    }
+
+    private void showOrHideEmptyText() {
+        emptyView.setText(expressions.isEmpty() ? EMPTY_TEXT : "");
     }
 
     @Override
@@ -127,10 +138,12 @@ public class BuoyConditionsActivity extends AppCompatActivity {
                 BuoyExpression expression = (BuoyExpression) data.getSerializableExtra(EXTRA_EXPRESSION);
                 expressions.add(expression);
                 listAdapter.notifyDataSetChanged();
+                showOrHideEmptyText();
             } else {
                 BuoyExpression expression = (BuoyExpression) data.getSerializableExtra(EXTRA_EXPRESSION);
                 expressions.set(requestCode, expression);
                 listAdapter.notifyDataSetChanged();
+                showOrHideEmptyText();
             }
         }
     }
@@ -202,6 +215,7 @@ public class BuoyConditionsActivity extends AppCompatActivity {
                 public void onClick(View v) {
                     expressions.remove(expression);
                     listAdapter.notifyDataSetChanged();
+                    showOrHideEmptyText();
                 }
             });
 

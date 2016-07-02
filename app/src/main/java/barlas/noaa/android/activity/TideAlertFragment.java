@@ -17,6 +17,7 @@ import android.widget.BaseAdapter;
 import android.widget.CheckBox;
 import android.widget.ListView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -150,8 +151,13 @@ public class TideAlertFragment extends Fragment {
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
         if (item.getItemId() == R.id.remove) {
-            final SimpleDialogMultiChoiceListener listener = new SimpleDialogMultiChoiceListener();
             String[] names = getRuleNames();
+            if (names.length == 0) {
+                Toast.makeText(activity, EMPTY_TEXT, Toast.LENGTH_SHORT).show();
+                return super.onOptionsItemSelected(item);
+            }
+
+            final SimpleDialogMultiChoiceListener listener = new SimpleDialogMultiChoiceListener();
 
             new AlertDialog.Builder(activity)
                     .setTitle(DIALOG_TITLE_REMOVE)

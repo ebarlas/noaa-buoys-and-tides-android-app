@@ -18,6 +18,7 @@ import android.widget.CheckBox;
 import android.widget.ImageView;
 import android.widget.ListView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -209,8 +210,13 @@ public class BuoyAlertFragment extends Fragment {
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
         if (item.getItemId() == R.id.remove) {
-            final SimpleDialogMultiChoiceListener listener = new SimpleDialogMultiChoiceListener();
             String[] names = listAdapter.getRuleNames();
+            if (names.length == 0) {
+                Toast.makeText(activity, EMPTY_TEXT, Toast.LENGTH_SHORT).show();
+                return super.onOptionsItemSelected(item);
+            }
+
+            final SimpleDialogMultiChoiceListener listener = new SimpleDialogMultiChoiceListener();
 
             new AlertDialog.Builder(activity)
                     .setTitle(TITLE_DIALOG_REMOVE)
