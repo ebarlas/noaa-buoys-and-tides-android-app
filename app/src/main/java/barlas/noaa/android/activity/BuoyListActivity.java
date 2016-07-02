@@ -12,7 +12,7 @@ import android.view.ViewGroup;
 import android.view.animation.Animation;
 import android.view.animation.ScaleAnimation;
 import android.widget.AdapterView;
-import android.widget.ArrayAdapter;
+import android.widget.BaseAdapter;
 import android.widget.ImageView;
 import android.widget.ListView;
 import android.widget.ProgressBar;
@@ -81,8 +81,6 @@ public class BuoyListActivity extends DrawerMainActivity {
 
     private static final double MAX_WAVEHT = 20;
 
-    private final List<Buoy> buoys = new ArrayList<>();
-    private final Map<String, List<BuoyObservation>> observations = new HashMap<>();
     private final BuoyTaskListener taskListener = new BuoyTaskListener();
 
     private AsyncBuoyDb buoyDb;
@@ -142,7 +140,7 @@ public class BuoyListActivity extends DrawerMainActivity {
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
         if (item.getItemId() == R.id.remove) {
-            stationSelector.launchActivity(this, buoys, false);
+            stationSelector.launchActivity(this, listAdapter.buoys, false);
             return true;
         }
 
@@ -176,7 +174,7 @@ public class BuoyListActivity extends DrawerMainActivity {
     private class OnSortChange implements Runnable {
         @Override
         public void run() {
-            sortController.sort(buoys);
+            sortController.sort(listAdapter.buoys);
             listAdapter.notifyDataSetChanged();
         }
     }
@@ -226,12 +224,17 @@ public class BuoyListActivity extends DrawerMainActivity {
     class BuoyConfigurationCallback implements Callback<List<BuoyConfiguration>> {
         @Override
         public void onSuccess(final List<BuoyConfiguration> configurations) {
+            final List<Buoy> buoys = Buoys.getBuoys(configurations);
+
             runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
-                    buoys.clear();
-                    buoys.addAll(Buoys.getBuoys(configurations));
+                    // sort buoys according to preference
                     sortController.sort(buoys);
+
+                    // update model
+                    listAdapter.buoys.clear();
+                    listAdapter.buoys.addAll(buoys);
                     listAdapter.notifyDataSetChanged();
                     emptyView.setText("");
 
@@ -285,7 +288,7 @@ public class BuoyListActivity extends DrawerMainActivity {
     private void updateItemAtPosition(String buoyId) {
         Buoy buoy = Buoys.getBuoy(buoyId);
 
-        int index = buoys.indexOf(buoy);
+        int index = listAdapter.buoys.indexOf(buoy);
         if (index < 0) {
             return;
         }
@@ -324,7 +327,7 @@ public class BuoyListActivity extends DrawerMainActivity {
         runOnUiThread(new Runnable() {
             @Override
             public void run() {
-                List<BuoyObservation> prev = observations.put(buoyId, obs);
+                List<BuoyObservation> prev = listAdapter.observations.put(buoyId, obs);
                 if (requiresRefresh(prev, obs)) {
                     updateItemAtPosition(buoyId);
                 }
@@ -339,7 +342,7 @@ public class BuoyListActivity extends DrawerMainActivity {
     class BuoyClickListener implements AdapterView.OnItemClickListener {
         @Override
         public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
-            startBuoyObservationActivity(buoys.get(position));
+            startBuoyObservationActivity(listAdapter.buoys.get(position));
         }
     }
 
@@ -352,7 +355,7 @@ public class BuoyListActivity extends DrawerMainActivity {
     class AddClickListener implements View.OnClickListener {
         @Override
         public void onClick(View v) {
-            List<Buoy> difference = Buoys.getDifference(buoys);
+            List<Buoy> difference = Buoys.getDifference(listAdapter.buoys);
             sortController.sort(difference);
             stationSelector.launchActivity(BuoyListActivity.this, difference, true);
         }
@@ -403,9 +406,30 @@ public class BuoyListActivity extends DrawerMainActivity {
         }
     }
 
-    class BuoyListAdapter extends ArrayAdapter<Buoy> {
-        BuoyListAdapter() {
-            super(BuoyListActivity.this, R.layout.listitem_buoy, buoys);
+    class BuoyListAdapter extends BaseAdapter {
+        /**
+         * All {@link Buoy} instances that back the activity.
+         */
+        final List<Buoy> buoys = new ArrayList<>();
+
+        /**
+         * All {@link BuoyObservation} instances that back the activity.
+         */
+        final Map<String, List<BuoyObservation>> observations = new HashMap<>();
+
+        @Override
+        public int getCount() {
+            return buoys.size();
+        }
+
+        @Override
+        public Object getItem(int position) {
+            return buoys.get(position);
+        }
+
+        @Override
+        public long getItemId(int position) {
+            return position;
         }
 
         @Override
@@ -416,7 +440,7 @@ public class BuoyListActivity extends DrawerMainActivity {
 
             ViewGroup container;
             if (convertView == null) {
-                container = (ViewGroup) LayoutInflater.from(getContext()).inflate(R.layout.listitem_buoy, null);
+                container = (ViewGroup) LayoutInflater.from(BuoyListActivity.this).inflate(R.layout.listitem_buoy, null);
             } else {
                 container = (ViewGroup) convertView;
             }

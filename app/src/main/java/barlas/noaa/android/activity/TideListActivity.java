@@ -53,13 +53,18 @@ public class TideListActivity extends DrawerMainActivity {
 
     private static final String FORMAT_TIDE = "%1$.2f ft @ %2$tl:%2$tM %2$Tp";
     private static final String FORMAT_LEVEL = "%.2f ft";
-    private static final String FORMAT_DISTANCE = "%d miles away";
+    private static final String FORMAT_DISTANCE = "%,d miles away";
+
+    private static final String EMPTY_TEXT = "No stations selected.";
+
+    private static final String TASK_CLIENT = "TideListActivity";
 
     private final TideTaskListener tideTaskListener = new TideTaskListener();
 
     private AsyncTideDb tideDb;
     private TideTask tideTask;
 
+    private TextView emptyView;
     private ListView listView;
     private TideListAdapter listAdapter;
     private ProgressBar progressBar;
@@ -97,6 +102,8 @@ public class TideListActivity extends DrawerMainActivity {
 
         FloatingActionButton fab = (FloatingActionButton) findViewById(R.id.fab);
         fab.setOnClickListener(new AddClickListener());
+
+        emptyView = (TextView) findViewById(R.id.txt_empty);
 
         progressBar = (ProgressBar) findViewById(R.id.progress_loading);
 
@@ -245,10 +252,12 @@ public class TideListActivity extends DrawerMainActivity {
                     listAdapter.stations.clear();
                     listAdapter.stations.addAll(stations);
                     listAdapter.notifyDataSetChanged();
+                    emptyView.setText("");
 
                     // loading process has ended, stop progress spinner
                     if (stations.isEmpty()) {
                         setProgressVisibility(false);
+                        emptyView.setText(EMPTY_TEXT);
                     }
                 }
             });
@@ -284,7 +293,7 @@ public class TideListActivity extends DrawerMainActivity {
             updateTidesInUiThread(stationId, list);
 
             if (done) {
-                tideTask.start("TideListActivity");
+                tideTask.start(TASK_CLIENT);
             }
         }
 
@@ -438,11 +447,8 @@ public class TideListActivity extends DrawerMainActivity {
                 return container;
             }
 
-            /**
-             * TODO: bug - current time might be outside of previous/next time range
-             */
             double range = next.getLevel() - previous.getLevel();
-            double levelPercent = TideInterpolation.level(previous.getTime(), next.getTime(), System.currentTimeMillis());
+            double levelPercent = TideInterpolation.level(previous.getTime(), next.getTime(), Math.max(next.getTime(), System.currentTimeMillis()));
             double level = previous.getLevel() + range * levelPercent;
 
             // 4dp (x2) list padding + 8dp (x2) list item padding
