@@ -448,7 +448,7 @@ public class TideListActivity extends DrawerMainActivity {
             }
 
             double range = next.getLevel() - previous.getLevel();
-            double levelPercent = TideInterpolation.level(previous.getTime(), next.getTime(), Math.max(next.getTime(), System.currentTimeMillis()));
+            double levelPercent = TideInterpolation.level(previous.getTime(), next.getTime(), Math.min(next.getTime(), System.currentTimeMillis()));
             double level = previous.getLevel() + range * levelPercent;
 
             // 4dp (x2) list padding + 8dp (x2) list item padding
