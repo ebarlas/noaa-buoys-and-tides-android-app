@@ -438,6 +438,9 @@ public class TideListActivity extends DrawerMainActivity {
                 return container;
             }
 
+            /**
+             * TODO: bug - current time might be outside of previous/next time range
+             */
             double range = next.getLevel() - previous.getLevel();
             double levelPercent = TideInterpolation.level(previous.getTime(), next.getTime(), System.currentTimeMillis());
             double level = previous.getLevel() + range * levelPercent;

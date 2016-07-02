@@ -43,6 +43,21 @@ public class TideAlertActivity extends AppCompatActivity {
 
     private static final Pattern PATTERN_NAME = Pattern.compile("[a-zA-Z0-9 ]+");
 
+    private static final String URI_SOUND = "android.resource://%s/%s";
+
+    private static final String NAME_INVALID_MSG = "Alphanumeric name is required";
+    private static final String NAME_DUP_MSG = "Name is already in use";
+
+    private static final String TITLE_ACTIVITY = "Alert Editor";
+    private static final String TITLE_STATION_DIALOG = "Select Tide Stations";
+    private static final String TITLE_SOUND_DIALOG = "Select Sound";
+
+    private static final String BUTTON_OK = "OK";
+    private static final String BUTTON_CANCEL = "Cancel";
+
+    private static final String FORMAT_STATION_COUNT = "%d tide stations enabled";
+    private static final String NO_STATIONS = "None";
+
     private static final String EXTRA_STATION_IDS = "stationids";
     private static final String EXTRA_STATION_OPTIONS = "stationopts";
     private static final String EXTRA_SOUND = "sound";
@@ -99,7 +114,7 @@ public class TideAlertActivity extends AppCompatActivity {
         getSupportActionBar().setDisplayShowHomeEnabled(true);
         getSupportActionBar().setDisplayHomeAsUpEnabled(true);
         getSupportActionBar().setHomeAsUpIndicator(R.drawable.ic_clear_white_24dp);
-        getSupportActionBar().setTitle("Alert Editor");
+        getSupportActionBar().setTitle(TITLE_ACTIVITY);
 
         if (savedInstanceState != null) {
             tideStationIds = (Set) savedInstanceState.getSerializable(EXTRA_STATION_IDS);
@@ -133,7 +148,6 @@ public class TideAlertActivity extends AppCompatActivity {
 
     void renderEmpty() {
         runOnUiThread(new Runnable() {
-            @Override
             public void run() {
                 tideStationIds = new HashSet<>();
                 setSoundLayoutListener();
@@ -147,7 +161,6 @@ public class TideAlertActivity extends AppCompatActivity {
         @Override
         public void onSuccess(final TideRule rule) {
             runOnUiThread(new Runnable() {
-                @Override
                 public void run() {
                     nameEditText.setText(rule.getName());
                     enabledCheckBox.setChecked(rule.isEnabled());
@@ -170,31 +183,22 @@ public class TideAlertActivity extends AppCompatActivity {
 
     private void setSoundLayoutListener() {
         soundLayout.setOnClickListener(new View.OnClickListener() {
-            @Override
             public void onClick(View v) {
                 Integer selected = SoundRepository.findIndex(sound);
 
                 final AudioOptionClickListener listener = new AudioOptionClickListener();
 
                 new AlertDialog.Builder(TideAlertActivity.this)
-                        .setTitle("Select Sound")
+                        .setTitle(TITLE_SOUND_DIALOG)
                         .setSingleChoiceItems(SoundRepository.options(), selected + 1, listener)
-                        .setPositiveButton("OK", new DialogInterface.OnClickListener() {
-                            @Override
+                        .setPositiveButton(BUTTON_OK, new DialogInterface.OnClickListener() {
                             public void onClick(DialogInterface dialog, int id) {
-                                runOnUiThread(new Runnable() {
-                                    @Override
-                                    public void run() {
-                                        sound = listener.selected == 0 ? null : SoundRepository.getName(listener.selected - 1);
-                                        syncCustomFromState();
-                                    }
-                                });
+                                sound = listener.selected == 0 ? null : SoundRepository.getName(listener.selected - 1);
+                                syncCustomFromState();
                             }
                         })
-                        .setNegativeButton("Cancel", new DialogInterface.OnClickListener() {
-                            @Override
-                            public void onClick(DialogInterface dialog, int id) {
-                            }
+                        .setNegativeButton(BUTTON_CANCEL, new DialogInterface.OnClickListener() {
+                            public void onClick(DialogInterface dialog, int id) {}
                         })
                         .create()
                         .show();
@@ -210,7 +214,7 @@ public class TideAlertActivity extends AppCompatActivity {
             selected = which;
 
             if (which > 0) {
-                Uri uri = Uri.parse("android.resource://" + TideAlertActivity.this.getPackageName() + "/" + SoundRepository.getResource(which-1));
+                Uri uri = Uri.parse(String.format(URI_SOUND, TideAlertActivity.this.getPackageName(), SoundRepository.getResource(which-1)));
                 MediaPlayer mp = MediaPlayer.create(TideAlertActivity.this, uri);
                 mp.start();
             }
@@ -223,32 +227,42 @@ public class TideAlertActivity extends AppCompatActivity {
             public void onClick(View v) {
                 String[] names = toTideStationNames();
                 boolean[] checked = toTideStationSelections();
-                final DialogCheckboxListener listener = new DialogCheckboxListener();
+                final SimpleDialogMultiChoiceListener listener = new SimpleDialogMultiChoiceListener(stationIndexes());
 
                 new AlertDialog.Builder(TideAlertActivity.this)
-                        .setTitle("Select Tide Stations")
+                        .setTitle(TITLE_STATION_DIALOG)
                         .setMultiChoiceItems(names, checked, listener)
-                        .setPositiveButton("OK", new DialogInterface.OnClickListener() {
-                            @Override
+                        .setPositiveButton(BUTTON_OK, new DialogInterface.OnClickListener() {
                             public void onClick(DialogInterface dialog, int id) {
-                                runOnUiThread(new Runnable() {
-                                    @Override
-                                    public void run() {
-                                        tideStationIds = listener.selected;
-                                        syncCustomFromState();
-                                    }
-                                });
+                                updateStationIds(listener.selected());
+                                syncCustomFromState();
                             }
                         })
-                        .setNegativeButton("Cancel", new DialogInterface.OnClickListener() {
-                            @Override
-                            public void onClick(DialogInterface dialog, int id) {
-                            }
+                        .setNegativeButton(BUTTON_CANCEL, new DialogInterface.OnClickListener() {
+                            public void onClick(DialogInterface dialog, int id) {}
                         })
                         .create()
                         .show();
             }
         });
+    }
+
+    private Set<Integer> stationIndexes() {
+        Set<Integer> set = new HashSet<>();
+        for (int i=0; i<tideStationOptions.size(); i++) {
+            TideStation tideStation = tideStationOptions.get(i);
+            if (tideStationIds.contains(tideStation.getId())) {
+                set.add(i);
+            }
+        }
+        return set;
+    }
+
+    private void updateStationIds(Set<Integer> indexes) {
+        tideStationIds.clear();
+        for (int index : indexes) {
+            tideStationIds.add(tideStationOptions.get(index).getId());
+        }
     }
 
     private static List<TideStation> toTideStations(List<TideConfiguration> configurations) {
@@ -290,34 +304,8 @@ public class TideAlertActivity extends AppCompatActivity {
     }
 
     private void syncCustomFromState() {
-        tideStationTextView.setText(tideStationIds.size() + " tide stations selected");
-        soundTextView.setText(sound == null ? "None" : sound);
-    }
-
-    class DialogCheckboxListener implements DialogInterface.OnMultiChoiceClickListener {
-        final Set<String> selected;
-
-        public DialogCheckboxListener() {
-            Set<String> filtered = new HashSet<>();
-            for (TideStation tideStation : tideStationOptions) {
-                if (tideStationIds.contains(tideStation.getId())) {
-                    filtered.add(tideStation.getId());
-                }
-            }
-
-            // detach!
-            this.selected = new HashSet<>(filtered);
-        }
-
-        @Override
-        public void onClick(DialogInterface dialog, int which, boolean isChecked) {
-            String id = tideStationOptions.get(which).getId();
-            if (isChecked) {
-                selected.add(id);
-            } else if (selected.contains(id)) {
-                selected.remove(id);
-            }
-        }
+        tideStationTextView.setText(String.format(FORMAT_STATION_COUNT, tideStationIds.size()));
+        soundTextView.setText(sound == null ? NO_STATIONS : sound);
     }
 
     @Override
@@ -331,7 +319,7 @@ public class TideAlertActivity extends AppCompatActivity {
         if(item.getItemId() == R.id.save) {
             String text = nameEditText.getText().toString();
             if (!PATTERN_NAME.matcher(text).matches()) {
-                nameLayout.setError("Alphanumeric name is required");
+                nameLayout.setError(NAME_INVALID_MSG);
                 return true;
             }
 
@@ -361,7 +349,6 @@ public class TideAlertActivity extends AppCompatActivity {
             tideTask.start("TideAlertActivity");
 
             runOnUiThread(new Runnable() {
-                @Override
                 public void run() {
                     Intent returnIntent = new Intent();
                     setResult(Activity.RESULT_OK, returnIntent);
@@ -374,9 +361,8 @@ public class TideAlertActivity extends AppCompatActivity {
         public void onError(Throwable t) {
             if (t instanceof DuplicateRuleNameException) {
                 runOnUiThread(new Runnable() {
-                    @Override
                     public void run() {
-                        nameLayout.setError("Name is already in use");
+                        nameLayout.setError(NAME_DUP_MSG);
                     }
                 });
             } else {
@@ -391,7 +377,6 @@ public class TideAlertActivity extends AppCompatActivity {
             tideTask.start("TideAlertActivity");
 
             runOnUiThread(new Runnable() {
-                @Override
                 public void run() {
                     Intent returnIntent = new Intent();
                     setResult(Activity.RESULT_OK, returnIntent);
@@ -404,9 +389,8 @@ public class TideAlertActivity extends AppCompatActivity {
         public void onError(Throwable t) {
             if (t instanceof DuplicateRuleNameException) {
                 runOnUiThread(new Runnable() {
-                    @Override
                     public void run() {
-                        nameLayout.setError("Name is already in use");
+                        nameLayout.setError(NAME_DUP_MSG);
                     }
                 });
             } else {

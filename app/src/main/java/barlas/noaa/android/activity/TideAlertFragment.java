@@ -45,11 +45,13 @@ public class TideAlertFragment extends Fragment {
     private static final String BUTTON_OK = "OK";
     private static final String BUTTON_CANCEL = "Cancel";
     private static final String FORMAT_STATION_COUNT = "%d tide stations enabled";
+    private static final String EMPTY_TEXT = "No tide alerts configured.";
 
     private AsyncTideDb tideDb;
     private Logger logger;
     private TideTask tideTask;
 
+    private TextView emptyView;
     private ListView listView;
     private Activity activity;
     private RulesListAdapter listAdapter;
@@ -66,11 +68,12 @@ public class TideAlertFragment extends Fragment {
         View layout = inflater.inflate(R.layout.fragment_tide_alerts, null);
         FloatingActionButton fab = (FloatingActionButton) layout.findViewById(R.id.fab);
         fab.setOnClickListener(new View.OnClickListener() {
-            @Override
             public void onClick(View v) {
                 startAlertEditorActivity();
             }
         });
+
+        emptyView = (TextView) layout.findViewById(R.id.txt_empty);
 
         listAdapter = new RulesListAdapter();
         listView = (ListView) layout.findViewById(R.id.list);
@@ -109,13 +112,12 @@ public class TideAlertFragment extends Fragment {
         final List<RuleTuple> tuples = getTuples(map);
 
         activity.runOnUiThread(new Runnable() {
-            @Override
             public void run() {
+                emptyView.setText(tuples.isEmpty() ? EMPTY_TEXT : "");
                 listAdapter.rules.clear();
                 listAdapter.rules.addAll(tuples);
                 listAdapter.notifyDataSetChanged();
                 listView.setOnItemClickListener(new AdapterView.OnItemClickListener() {
-                    @Override
                     public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
                         startAlertEditorActivity(position);
                     }
@@ -155,7 +157,6 @@ public class TideAlertFragment extends Fragment {
                     .setTitle(DIALOG_TITLE_REMOVE)
                     .setMultiChoiceItems(names, null, listener)
                     .setPositiveButton(BUTTON_OK, new DialogInterface.OnClickListener() {
-                        @Override
                         public void onClick(DialogInterface dialog, int id) {
                             DeleteAlertCallback callback = new DeleteAlertCallback(listener.selected().size());
                             for (int index : listener.selected()) {
@@ -164,7 +165,8 @@ public class TideAlertFragment extends Fragment {
                         }
                     })
                     .setNegativeButton(BUTTON_CANCEL, new DialogInterface.OnClickListener() {
-                        public void onClick(DialogInterface dialog, int id) {}
+                        public void onClick(DialogInterface dialog, int id) {
+                        }
                     })
                     .create()
                     .show();
@@ -196,14 +198,15 @@ public class TideAlertFragment extends Fragment {
 
     private String[] getRuleNames() {
         String[] names = new String[listAdapter.rules.size()];
-        for (int i=0; i<names.length; i++) {
+        for (int i = 0; i < names.length; i++) {
             names[i] = listAdapter.rules.get(i).rule.getName();
         }
         return names;
     }
 
     protected void startAlertEditorActivity() {
-        Intent intent = new Intent(activity, TideAlertActivity.class);;
+        Intent intent = new Intent(activity, TideAlertActivity.class);
+        ;
         startActivityForResult(intent, REQUEST_ADD_ALERT);
     }
 
@@ -253,7 +256,6 @@ public class TideAlertFragment extends Fragment {
             stationsView.setText(String.format(FORMAT_STATION_COUNT, rule.getStationIds().size()));
 
             enabledCheckbox.setOnClickListener(new View.OnClickListener() {
-                @Override
                 public void onClick(View v) {
                     tideDb.updateRule(tuple.id, enabledCheckbox.isChecked(), new EnabledCallback());
                 }
