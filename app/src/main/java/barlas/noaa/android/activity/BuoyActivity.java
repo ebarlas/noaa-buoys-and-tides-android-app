@@ -11,8 +11,8 @@ import android.support.v7.widget.LinearLayoutManager;
 import android.support.v7.widget.RecyclerView;
 import android.view.MenuItem;
 
-import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 import barlas.noaa.R;
 import barlas.noaa.buoy.Buoy;
@@ -31,21 +31,29 @@ import barlas.noaa.task.TaskListener;
 
 public class BuoyActivity extends AppCompatActivity {
 
+    /**
+     * Examine last 24 observations
+     */
     private static final int BUOY_METRIC_LOOKBACK = 24;
 
+    /**
+     * Only query observations within last day
+     */
+    private static final long OBSERVATION_LOOK_BACK_TIME = TimeUnit.DAYS.toMillis(1);
+
     private static final String EXTRA_BUOY = "buoy";
+
+    private static final String TASK_CLIENT = "BuoyActivity";
 
     private static final String TITLE = "Buoy Station";
 
     private AsyncBuoyDb buoyDb;
     private BuoyTask buoyTask;
-
-    private GeoLocation location;
-    private Buoy buoy;
-    private TaskListener listener;
     private Logger logger;
 
-    private RecyclerView recyclerView;
+    private Buoy buoy;
+    private TaskListener listener;
+
     private BuoyRecyclerViewAdapter recyclerViewAdapter;
 
     @Override
@@ -56,13 +64,13 @@ public class BuoyActivity extends AppCompatActivity {
 
         LocationService locationService = ((LocationServiceLocator) getApplication()).locationService();
         Location loc = locationService.getLastBestLocation();
-        location = loc == null ? null : new GeoLocation(loc.getLatitude(), loc.getLongitude());
+        GeoLocation location = loc == null ? null : new GeoLocation(loc.getLatitude(), loc.getLongitude());
 
         setContentView(R.layout.activity_buoy);
 
-        recyclerViewAdapter = new BuoyRecyclerViewAdapter(this, location, buoy, new ArrayList<BuoyObservation>());
+        recyclerViewAdapter = new BuoyRecyclerViewAdapter(this, location, buoy);
 
-        recyclerView = (RecyclerView) findViewById(R.id.recycler_view);
+        RecyclerView recyclerView = (RecyclerView) findViewById(R.id.recycler_view);
         recyclerView.setHasFixedSize(true);
         recyclerView.setLayoutManager(new LinearLayoutManager(this));
         recyclerView.setAdapter(recyclerViewAdapter);
@@ -71,7 +79,7 @@ public class BuoyActivity extends AppCompatActivity {
         buoyTask = ((BuoyTaskLocator) getApplication()).buoyTask();
         logger = ((LoggerLocator) getApplication()).logger();
 
-        listener = new Listener();
+        listener = new BuoyTaskListener();
 
         buoyTask.register(listener);
 
@@ -80,7 +88,8 @@ public class BuoyActivity extends AppCompatActivity {
         getSupportActionBar().setDisplayHomeAsUpEnabled(true);
         getSupportActionBar().setTitle(TITLE);
 
-        buoyDb.getObservations(buoy.getId(), BUOY_METRIC_LOOKBACK, new BuoyObservationsCallback(true));
+        long lookBackTime = System.currentTimeMillis() - OBSERVATION_LOOK_BACK_TIME;
+        buoyDb.getObservations(buoy.getId(), lookBackTime, BUOY_METRIC_LOOKBACK, new BuoyObservationsCallback(true));
     }
 
     @Override
@@ -129,7 +138,7 @@ public class BuoyActivity extends AppCompatActivity {
             });
 
             if (startTask) {
-                buoyTask.start("BuoyActivity");
+                buoyTask.start(TASK_CLIENT);
             }
         }
 
@@ -139,28 +148,23 @@ public class BuoyActivity extends AppCompatActivity {
         }
     }
 
-    class Listener implements TaskListener {
+    class BuoyTaskListener implements TaskListener {
         @Override
-        public void onStart() {
-
-        }
+        public void onStart() {}
 
         @Override
         public void onUpdate(@NonNull String buoyId) {
-            if (BuoyActivity.this.buoy.getId().equals(buoyId)) {
-                buoyDb.getObservations(buoy.getId(), BUOY_METRIC_LOOKBACK, new BuoyObservationsCallback(false));
+            if (buoy.getId().equals(buoyId)) {
+                long lookBackTime = System.currentTimeMillis() - OBSERVATION_LOOK_BACK_TIME;
+                buoyDb.getObservations(buoy.getId(), lookBackTime, BUOY_METRIC_LOOKBACK, new BuoyObservationsCallback(false));
             }
         }
 
         @Override
-        public void onComplete() {
-
-        }
+        public void onComplete() {}
 
         @Override
-        public void onError() {
-
-        }
+        public void onError() {}
     }
 
 }

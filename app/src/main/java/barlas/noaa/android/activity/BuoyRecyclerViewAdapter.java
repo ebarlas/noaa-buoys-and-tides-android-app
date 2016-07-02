@@ -46,7 +46,7 @@ public class BuoyRecyclerViewAdapter extends RecyclerView.Adapter<BuoyRecyclerVi
     private static final String FORMAT_WIND_SPEED = "%.1f kts";
     private static final String FORMAT_DIRECTION = "%d° %s";
     private static final String FORMAT_TEMP = "%.1f° F";
-    private static final String FORMAT_DISTANCE = "%d miles away";
+    private static final String FORMAT_DISTANCE = "%,d miles away";
 
     private static final int TYPE_HEADER = 1;
     private static final int TYPE_GRAPH = 2;
@@ -68,11 +68,11 @@ public class BuoyRecyclerViewAdapter extends RecyclerView.Adapter<BuoyRecyclerVi
         }
     }
 
-    public BuoyRecyclerViewAdapter(Context context, GeoLocation location, Buoy buoy, List<BuoyObservation> observations) {
+    public BuoyRecyclerViewAdapter(Context context, GeoLocation location, Buoy buoy) {
         this.context = context;
         this.location = location;
         this.buoy = buoy;
-        updateObservations(observations);
+        updateObservations(new ArrayList<BuoyObservation>());
     }
 
     public void updateObservations(List<BuoyObservation> observations) {

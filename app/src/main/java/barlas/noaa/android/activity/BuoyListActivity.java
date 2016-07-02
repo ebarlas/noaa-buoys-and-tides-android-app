@@ -71,7 +71,7 @@ public class BuoyListActivity extends DrawerMainActivity {
 
     private static final String EXTRA_BUOY = "buoy";
 
-    private static final String TASK_CLIENT = "BuoyFragment";
+    private static final String TASK_CLIENT = "BuoyListActivity";
 
     private static final String EMPTY_TEXT = "No buoys selected.";
 
