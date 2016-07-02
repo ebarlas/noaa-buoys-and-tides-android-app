@@ -206,4 +206,15 @@ public class SqlAsyncBuoyDb extends SqlBuoyDb implements BuoyDb, AsyncBuoyDb {
             }
         }, callback));
     }
+
+    @NonNull
+    @Override
+    public Future<?> getObservations(@NonNull final String buoyId, final long time, @Size(min = 1) final int count, @NonNull Callback<List<BuoyObservation>> callback) {
+        return executorService.submit(new CallbackSupplier<>(new Supplier<List<BuoyObservation>>() {
+            @Override
+            public List<BuoyObservation> get() {
+                return getObservations(buoyId, time, count);
+            }
+        }, callback));
+    }
 }

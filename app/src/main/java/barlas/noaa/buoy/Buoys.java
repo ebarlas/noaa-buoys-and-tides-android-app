@@ -91,4 +91,13 @@ public class Buoys {
         return buoys;
     }
 
+    @NonNull
+    public static List<Buoy> getBuoys(@NonNull List<BuoyConfiguration> configurations) {
+        List<Buoy> filtered = new ArrayList<>();
+        for (BuoyConfiguration configuration : configurations) {
+            filtered.add(Buoys.getBuoy(configuration.getId()));
+        }
+        return filtered;
+    }
+
 }

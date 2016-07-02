@@ -13,6 +13,10 @@ import java.util.concurrent.TimeUnit;
 
 public class ConversionUtil {
 
+    private static final String FORMAT_MINUTES = "%,d minutes";
+    private static final String FORMAT_HOURS = "%,d hours";
+    private static final String FORMAT_HOURS_MINUTES = "%,d hours, %,d minutes";
+
     /**
      * For calendar to epoch time conversion
      */
@@ -111,14 +115,14 @@ public class ConversionUtil {
         minutes -= hours * TimeUnit.HOURS.toMinutes(1);
 
         if (hours == 0) {
-            return minutes + " minutes";
+            return String.format(FORMAT_MINUTES, minutes);
         }
 
         if (minutes == 0) {
-            return hours + " hours";
+            return String.format(FORMAT_HOURS, hours);
         }
 
-        return hours + " hours, " + minutes + " minutes";
+        return String.format(FORMAT_HOURS_MINUTES, hours, minutes);
     }
 
 }

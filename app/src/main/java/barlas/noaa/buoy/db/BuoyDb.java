@@ -141,4 +141,10 @@ public interface BuoyDb {
     @NonNull
     List<BuoyObservation> getObservations(@NonNull String buoyId, long time);
 
+    /**
+     * Get {@link List} of all {@link BuoyObservation} since target epoch time for buoy.
+     */
+    @NonNull
+    List<BuoyObservation> getObservations(@NonNull String buoyId, long time, int count);
+
 }

@@ -539,6 +539,12 @@ public class SqlBuoyDb extends SqlDbSupport implements BuoyDb {
         return getObservations(OBSERVATION_BUOYID + " = ? and " + OBSERVATION_TIME + " > ?", new String[]{buoyId, Long.toString(time)}, null);
     }
 
+    @Override
+    @NonNull
+    public List<BuoyObservation> getObservations(@NonNull String buoyId, long time, int count) {
+        return getObservations(OBSERVATION_BUOYID + " = ? and " + OBSERVATION_TIME + " > ?", new String[]{buoyId, Long.toString(time)}, Integer.toString(count));
+    }
+
     private List<BuoyObservation> getObservations(String selection, String[] selectionArgs, String limit) {
         SQLiteDatabase db = dbHelper.getReadableDatabase();
 

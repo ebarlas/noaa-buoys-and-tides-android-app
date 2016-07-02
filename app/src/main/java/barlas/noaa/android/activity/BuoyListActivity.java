@@ -22,6 +22,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import barlas.noaa.R;
@@ -48,7 +49,12 @@ public class BuoyListActivity extends DrawerMainActivity {
     /**
      * Examine last 5 observations
      */
-    private static final int OBSERVATION_LOOKBACK = 5;
+    private static final int OBSERVATION_LOOK_BACK_COUNT = 5;
+
+    /**
+     * Only query observations within last day
+     */
+    private static final long OBSERVATION_LOOK_BACK_TIME = TimeUnit.DAYS.toMillis(1);
 
     /**
      * Discrete dominant period ranges
@@ -61,10 +67,16 @@ public class BuoyListActivity extends DrawerMainActivity {
             new ColorMapping(18, Integer.MAX_VALUE, R.drawable.rect_purple)
     };
 
+    private static final String SORT_TYPE = "buoy";
+
     private static final String EXTRA_BUOY = "buoy";
 
+    private static final String TASK_CLIENT = "BuoyFragment";
+
+    private static final String EMPTY_TEXT = "No buoys configured.";
+
     private static final String FORMAT_WAVE = "%.1f ft @ %.1f s";
-    private static final String FORMAT_DISTANCE = "%d miles away";
+    private static final String FORMAT_DISTANCE = "%,d miles away";
     private static final String FORMAT_TIME = "%s ago";
 
     private static final double MAX_WAVEHT = 20;
@@ -76,6 +88,7 @@ public class BuoyListActivity extends DrawerMainActivity {
     private AsyncBuoyDb buoyDb;
     private BuoyTask buoyTask;
 
+    private TextView emptyView;
     private ListView listView;
     private BuoyListAdapter listAdapter;
     private ProgressBar progressBar;
@@ -101,12 +114,14 @@ public class BuoyListActivity extends DrawerMainActivity {
         FloatingActionButton fab = (FloatingActionButton) findViewById(R.id.fab);
         fab.setOnClickListener(new AddClickListener());
 
+        emptyView = (TextView) findViewById(R.id.txt_empty);
+
         progressBar = (ProgressBar) findViewById(R.id.progress_loading);
 
         LocationService locationService = ((LocationServiceLocator) getApplication()).locationService();
         location = locationService.getLastBestGeoLocation();
 
-        sortController = new SortController<>(this, "buoy", location);
+        sortController = new SortController<>(this, SORT_TYPE, location);
         stationSelector = new StationSelector<>(new OnAddRemoveBuoy(true), new OnAddRemoveBuoy(false));
 
         buoyTask.register(taskListener);
@@ -215,21 +230,26 @@ public class BuoyListActivity extends DrawerMainActivity {
                 @Override
                 public void run() {
                     buoys.clear();
-                    buoys.addAll(getBuoys(configurations));
+                    buoys.addAll(Buoys.getBuoys(configurations));
                     sortController.sort(buoys);
                     listAdapter.notifyDataSetChanged();
+                    emptyView.setText("");
 
                     // loading process has ended, stop progress spinner
                     if (configurations.isEmpty()) {
                         setProgressVisibility(false);
+                        emptyView.setText(EMPTY_TEXT);
                     }
                 }
             });
 
+            // query observations after look back timestamp
+            long lookBackTime = System.currentTimeMillis() - OBSERVATION_LOOK_BACK_TIME;
+
             AtomicInteger countDown = new AtomicInteger(configurations.size());
             for (BuoyConfiguration configuration : configurations) {
                 BuoyObservationCountDownCallback callback = new BuoyObservationCountDownCallback(countDown, configuration.getId());
-                buoyDb.getObservations(configuration.getId(), OBSERVATION_LOOKBACK, callback);
+                buoyDb.getObservations(configuration.getId(), lookBackTime, OBSERVATION_LOOK_BACK_COUNT, callback);
             }
         }
 
@@ -252,7 +272,7 @@ public class BuoyListActivity extends DrawerMainActivity {
             updateObservationsInUiThread(buoyId, obs);
 
             if (done) {
-                buoyTask.start("BuoyFragment");
+                buoyTask.start(TASK_CLIENT);
             }
         }
 
@@ -290,7 +310,7 @@ public class BuoyListActivity extends DrawerMainActivity {
         }
 
         @Override
-        public void onSuccess(final List<BuoyObservation> obs) {
+        public void onSuccess(List<BuoyObservation> obs) {
             updateObservationsInUiThread(buoyId, obs);
         }
 
@@ -346,7 +366,8 @@ public class BuoyListActivity extends DrawerMainActivity {
 
         @Override
         public void onUpdate(@NonNull String buoyId) {
-            buoyDb.getObservations(buoyId, OBSERVATION_LOOKBACK, new BuoyObservationCallback(buoyId));
+            long lookBackTime = System.currentTimeMillis() - OBSERVATION_LOOK_BACK_TIME;
+            buoyDb.getObservations(buoyId, lookBackTime, OBSERVATION_LOOK_BACK_COUNT, new BuoyObservationCallback(buoyId));
         }
 
         @Override
@@ -358,14 +379,6 @@ public class BuoyListActivity extends DrawerMainActivity {
         public void onError() {
             setProgressVisibilityInUiThread(false);
         }
-    }
-
-    private static List<Buoy> getBuoys(List<BuoyConfiguration> configurations) {
-        List<Buoy> filtered = new ArrayList<>();
-        for (BuoyConfiguration configuration : configurations) {
-            filtered.add(Buoys.getBuoy(configuration.getId()));
-        }
-        return filtered;
     }
 
     private static ColorMapping findColorMapping(double value) {
