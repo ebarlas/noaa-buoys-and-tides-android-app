@@ -16,6 +16,7 @@ import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import java.io.Serializable;
 import java.util.ArrayList;
@@ -42,7 +43,22 @@ public class BuoyAlertActivity extends AppCompatActivity {
 
     private static final Pattern PATTERN_NAME = Pattern.compile("[a-zA-Z0-9\\-\\+\\. ]+");
 
-    static final int REQUEST_EDIT_CONDITIONS = 42;
+    private static final String TITLE = "Alert Editor";
+
+    private static final String MSG_NAME_INVALID = "Alphanumeric name is required";
+    private static final String MSG_NAME_DUP = "Name is already in use";
+
+    private static final String MSG_BUOYS_DISABLED = "All buoys are disabled.";
+    private static final String TITLE_DIALOG_BUOYS = "Select Buoys";
+    private static final String TITLE_DIALOG_SOUND = "Select Sound";
+    private static final String BUTTON_OK = "OK";
+    private static final String BUTTON_CANCEL = "Cancel";
+
+    private static final String FORMAT_BUOYS = "%d buoys selected";
+    private static final String FORMAT_CONDITIONS = "%d conditions";
+    private static final String SOUND_NONE = "None";
+
+    private static final int REQUEST_EDIT_CONDITIONS = 42;
 
     private static final String EXTRA_EXPRESSIONS = "expressions";
     private static final String EXTRA_BUOY_IDS = "buoyids";
@@ -79,6 +95,7 @@ public class BuoyAlertActivity extends AppCompatActivity {
         buoyDb = ((BuoyDbLocator) getApplication()).asyncBuoyDb();
         logger = ((LoggerLocator) getApplication()).logger();
 
+        // save rule id for pre-existing buoy alerts
         Intent intent = getIntent();
         if (intent.hasExtra(EXTRA_RULE_ID)) {
             ruleId = getIntent().getLongExtra(EXTRA_RULE_ID, 0);
@@ -100,8 +117,9 @@ public class BuoyAlertActivity extends AppCompatActivity {
         getSupportActionBar().setDisplayShowHomeEnabled(true);
         getSupportActionBar().setDisplayHomeAsUpEnabled(true);
         getSupportActionBar().setHomeAsUpIndicator(R.drawable.ic_clear_white_24dp);
-        getSupportActionBar().setTitle("Alert Editor");
+        getSupportActionBar().setTitle(TITLE);
 
+        // restore previous state, if it exists
         if (savedInstanceState != null) {
             expressions = (List) savedInstanceState.getSerializable(EXTRA_EXPRESSIONS);
             buoyIds = (Set) savedInstanceState.getSerializable(EXTRA_BUOY_IDS);
@@ -182,9 +200,9 @@ public class BuoyAlertActivity extends AppCompatActivity {
                 final AudioOptionClickListener listener = new AudioOptionClickListener();
 
                 new AlertDialog.Builder(BuoyAlertActivity.this)
-                        .setTitle("Select Sound")
+                        .setTitle(TITLE_DIALOG_SOUND)
                         .setSingleChoiceItems(SoundRepository.options(), selected + 1, listener)
-                        .setPositiveButton("OK", new DialogInterface.OnClickListener() {
+                        .setPositiveButton(BUTTON_OK, new DialogInterface.OnClickListener() {
                             @Override
                             public void onClick(DialogInterface dialog, int id) {
                                 runOnUiThread(new Runnable() {
@@ -196,7 +214,7 @@ public class BuoyAlertActivity extends AppCompatActivity {
                                 });
                             }
                         })
-                        .setNegativeButton("Cancel", new DialogInterface.OnClickListener() {
+                        .setNegativeButton(BUTTON_CANCEL, new DialogInterface.OnClickListener() {
                             @Override
                             public void onClick(DialogInterface dialog, int id) {
                             }
@@ -227,13 +245,18 @@ public class BuoyAlertActivity extends AppCompatActivity {
             @Override
             public void onClick(View v) {
                 String[] names = toBuoyNames();
+                if (names.length == 0) {
+                    Toast.makeText(BuoyAlertActivity.this, MSG_BUOYS_DISABLED, Toast.LENGTH_SHORT).show();
+                    return;
+                }
+
                 boolean[] checked = toBuoySelections();
                 final DialogCheckboxListener listener = new DialogCheckboxListener();
 
                 new AlertDialog.Builder(BuoyAlertActivity.this)
-                        .setTitle("Select Buoys")
+                        .setTitle(TITLE_DIALOG_BUOYS)
                         .setMultiChoiceItems(names, checked, listener)
-                        .setPositiveButton("OK", new DialogInterface.OnClickListener() {
+                        .setPositiveButton(BUTTON_OK, new DialogInterface.OnClickListener() {
                             @Override
                             public void onClick(DialogInterface dialog, int id) {
                                 runOnUiThread(new Runnable() {
@@ -245,7 +268,7 @@ public class BuoyAlertActivity extends AppCompatActivity {
                                 });
                             }
                         })
-                        .setNegativeButton("Cancel", new DialogInterface.OnClickListener() {
+                        .setNegativeButton(BUTTON_CANCEL, new DialogInterface.OnClickListener() {
                             @Override
                             public void onClick(DialogInterface dialog, int id) {
                             }
@@ -305,9 +328,9 @@ public class BuoyAlertActivity extends AppCompatActivity {
     }
 
     private void syncCustomFromState() {
-        buoyTextView.setText(buoyIds.size() + " buoys selected");
-        conditionsTextView.setText(expressions.size() + " conditions");
-        soundTextView.setText(sound == null ? "None" : sound);
+        buoyTextView.setText(String.format(FORMAT_BUOYS, buoyIds.size()));
+        conditionsTextView.setText(String.format(FORMAT_CONDITIONS, expressions.size()));
+        soundTextView.setText(sound == null ? SOUND_NONE : sound);
     }
 
     class DialogCheckboxListener implements DialogInterface.OnMultiChoiceClickListener {
@@ -366,7 +389,7 @@ public class BuoyAlertActivity extends AppCompatActivity {
         if(item.getItemId() == R.id.save) {
             String text = nameEditText.getText().toString();
             if (!PATTERN_NAME.matcher(text).matches()) {
-                nameLayout.setError("Alphanumeric name is required");
+                nameLayout.setError(MSG_NAME_INVALID);
                 return true;
             }
 
@@ -409,7 +432,7 @@ public class BuoyAlertActivity extends AppCompatActivity {
                 runOnUiThread(new Runnable() {
                     @Override
                     public void run() {
-                        nameLayout.setError("Name is already in use");
+                        nameLayout.setError(MSG_NAME_DUP);
                     }
                 });
             } else {
@@ -437,7 +460,7 @@ public class BuoyAlertActivity extends AppCompatActivity {
                 runOnUiThread(new Runnable() {
                     @Override
                     public void run() {
-                        nameLayout.setError("Name is already in use");
+                        nameLayout.setError(MSG_NAME_DUP);
                     }
                 });
             } else {

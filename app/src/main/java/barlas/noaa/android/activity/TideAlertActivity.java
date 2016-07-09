@@ -16,6 +16,7 @@ import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import java.io.Serializable;
 import java.util.ArrayList;
@@ -42,6 +43,8 @@ import barlas.noaa.tide.task.TideTaskLocator;
 public class TideAlertActivity extends AppCompatActivity {
 
     private static final Pattern PATTERN_NAME = Pattern.compile("[a-zA-Z0-9 ]+");
+
+    private static final String MSG_STATIONS_DISABLED = "All tide stations are disabled.";
 
     private static final String URI_SOUND = "android.resource://%s/%s";
 
@@ -226,6 +229,11 @@ public class TideAlertActivity extends AppCompatActivity {
             @Override
             public void onClick(View v) {
                 String[] names = toTideStationNames();
+                if (names.length == 0) {
+                    Toast.makeText(TideAlertActivity.this, MSG_STATIONS_DISABLED, Toast.LENGTH_SHORT).show();
+                    return;
+                }
+
                 boolean[] checked = toTideStationSelections();
                 final SimpleDialogMultiChoiceListener listener = new SimpleDialogMultiChoiceListener(stationIndexes());
 
