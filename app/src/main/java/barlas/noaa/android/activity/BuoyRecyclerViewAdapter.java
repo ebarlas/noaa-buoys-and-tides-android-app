@@ -224,7 +224,7 @@ public class BuoyRecyclerViewAdapter extends RecyclerView.Adapter<BuoyRecyclerVi
 
     @Override
     public int getItemCount() {
-        return metrics.size() + (observation == null ? 0 : 1);
+        return 1 + (observation == null ? 0 : metrics.size());
     }
 
 }
