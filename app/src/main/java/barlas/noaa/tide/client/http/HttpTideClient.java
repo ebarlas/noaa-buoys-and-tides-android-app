@@ -18,7 +18,7 @@ public class HttpTideClient implements TideClient {
     private static final String BEGIN_RANGE = "{beginRange}";
     private static final String END_RANGE = "{endRange}";
 
-    private static final String URL_FORMAT = "http://opendap.co-ops.nos.noaa.gov/ioos-dif-sos/SOS" +
+    private static final String URL_FORMAT = "https://opendap.co-ops.nos.noaa.gov/ioos-dif-sos/SOS" +
             "?service=SOS" +
             "&request=GetObservation" +
             "&version=1.0.0" +
