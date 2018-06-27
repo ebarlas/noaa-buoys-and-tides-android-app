@@ -16,14 +16,14 @@ import barlas.noaa.http.Response;
 public class HttpBuoyClient implements BuoyClient {
 
     /**
-     * Sample: http://www.ndbc.noaa.gov/data/5day2/46013_5day.txt
+     * Sample: https://www.ndbc.noaa.gov/data/5day2/46013_5day.txt
      */
-    private static final String FIVE_DAY_URL_FORMAT = "http://www.ndbc.noaa.gov/data/5day2/%s_5day.txt";
+    private static final String FIVE_DAY_URL_FORMAT = "https://www.ndbc.noaa.gov/data/5day2/%s_5day.txt";
 
     /**
-     * Sample: http://www.ndbc.noaa.gov/data/realtime2/46013.txt
+     * Sample: https://www.ndbc.noaa.gov/data/realtime2/46013.txt
      */
-    private static final String FORTY_FIVE_DAY_URL_FORMAT = "http://www.ndbc.noaa.gov/data/realtime2/%s.txt";
+    private static final String FORTY_FIVE_DAY_URL_FORMAT = "https://www.ndbc.noaa.gov/data/realtime2/%s.txt";
 
     @Override
     public @NonNull List<BuoyObservation> getFiveDay(@NonNull String buoyId) throws IOException {
