@@ -24,7 +24,9 @@
             android:syncable="true" >
         </provider>
 
-        <service android:name=".android.sync.StubAuthenticatorService" >
+        <service
+            android:name=".android.sync.StubAuthenticatorService"
+            android:exported="false" >
             <intent-filter>
                 <action android:name="android.accounts.AccountAuthenticator" />
             </intent-filter>
@@ -36,7 +38,7 @@
 
         <service
             android:name=".android.sync.SyncService"
-            android:exported="true" >
+            android:exported="false" >
             <intent-filter>
                 <action android:name="android.content.SyncAdapter" />
             </intent-filter>
@@ -46,12 +48,15 @@
                 android:resource="@xml/syncadapter" />
         </service>
 
-        <service android:name=".tide.notification.impl.TideNotificationService">
+        <service
+            android:name=".tide.notification.impl.TideNotificationService"
+            android:exported="false">
         </service>
 
         <activity
             android:name=".android.activity.TideActivity"
             android:label="@string/title_activity_main"
+            android:exported="false"
             android:parentActivityName=".android.activity.TideListActivity">
             <meta-data
                 android:name="android.support.PARENT_ACTIVITY"
@@ -61,6 +66,7 @@
         <activity
             android:name=".android.activity.BuoyActivity"
             android:label="@string/title_activity_main"
+            android:exported="false"
             android:parentActivityName=".android.activity.BuoyListActivity">
             <meta-data
                 android:name="android.support.PARENT_ACTIVITY"
@@ -69,34 +75,40 @@
 
         <activity
             android:name=".android.activity.StationSelectionActivity"
-            android:label="@string/title_activity_main" >
+            android:label="@string/title_activity_main"
+            android:exported="false" >
         </activity>
 
         <activity
             android:windowSoftInputMode="stateUnchanged"
             android:name=".android.activity.BuoyAlertActivity"
-            android:label="@string/title_activity_main" >
+            android:label="@string/title_activity_main"
+            android:exported="false" >
         </activity>
 
         <activity
             android:windowSoftInputMode="stateUnchanged"
             android:name=".android.activity.TideAlertActivity"
-            android:label="@string/title_activity_main" >
+            android:label="@string/title_activity_main"
+            android:exported="false" >
         </activity>
 
         <activity
             android:name=".android.activity.BuoyConditionsActivity"
-            android:label="@string/title_activity_main" >
+            android:label="@string/title_activity_main"
+            android:exported="false" >
         </activity>
 
         <activity
             android:name=".android.activity.BuoyConditionActivity"
-            android:label="@string/title_activity_main" >
+            android:label="@string/title_activity_main"
+            android:exported="false" >
         </activity>
 
         <activity
             android:name=".android.activity.BuoyGraphActivity"
             android:label="@string/title_activity_main"
+            android:exported="false"
             android:parentActivityName=".android.activity.BuoyActivity">
             <meta-data
                 android:name="android.support.PARENT_ACTIVITY"
@@ -106,6 +118,7 @@
         <activity
             android:name=".android.activity.TideGraphActivity"
             android:label="@string/title_activity_main"
+            android:exported="false"
             android:parentActivityName=".android.activity.TideActivity">
             <meta-data
                 android:name="android.support.PARENT_ACTIVITY"
@@ -114,7 +127,8 @@
 
         <activity
             android:name=".android.activity.BuoyListActivity"
-            android:label="@string/title_activity_main" >
+            android:label="@string/title_activity_main"
+            android:exported="true" >
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -123,25 +137,31 @@
 
         <activity
             android:name=".android.activity.TideListActivity"
-            android:label="@string/title_activity_main" >
+            android:label="@string/title_activity_main"
+            android:exported="false" >
         </activity>
 
         <activity
             android:name=".android.activity.AlertActivity"
-            android:label="@string/title_activity_main" >
+            android:label="@string/title_activity_main"
+            android:exported="false" >
         </activity>
 
         <activity
             android:name=".android.activity.LogActivity"
-            android:label="@string/title_activity_main" >
+            android:label="@string/title_activity_main"
+            android:exported="false" >
         </activity>
 
         <activity
             android:name=".android.activity.SettingsActivity"
-            android:label="@string/title_activity_main" >
+            android:label="@string/title_activity_main"
+            android:exported="false" >
         </activity>
 
-        <receiver android:name=".tide.notification.impl.TideNotificationBroadcastReceiver" />
+        <receiver
+            android:name=".tide.notification.impl.TideNotificationBroadcastReceiver"
+            android:exported="false" />
     </application>
 
 </manifest>

@@ -67,13 +67,13 @@ public class TideNotificationManagerImpl implements TideNotificationManager {
         alarmIntent.putExtra(EXTRA_RULE, rule);
 
         // check existence of existing broadcast
-        PendingIntent pendingIntent = PendingIntent.getBroadcast(context, station.hashCode(), alarmIntent, PendingIntent.FLAG_NO_CREATE);
+        PendingIntent pendingIntent = PendingIntent.getBroadcast(context, station.hashCode(), alarmIntent, PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE);
         if (pendingIntent != null) {
             logger.info("tide notification already scheduled for [" + station + "]");
         }
 
         // build new broadcast pending intent
-        pendingIntent = PendingIntent.getBroadcast(context, station.hashCode(), alarmIntent, PendingIntent.FLAG_UPDATE_CURRENT);
+        pendingIntent = PendingIntent.getBroadcast(context, station.hashCode(), alarmIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
         // schedule broadcast
         AlarmManager alarmMgr = (AlarmManager)context.getSystemService(Context.ALARM_SERVICE);
@@ -87,7 +87,7 @@ public class TideNotificationManagerImpl implements TideNotificationManager {
         Intent alarmIntent = new Intent(context, TideNotificationBroadcastReceiver.class);
 
         // exist early if no scheduled broadcast
-        PendingIntent pendingIntent = PendingIntent.getBroadcast(context, station.hashCode(), alarmIntent, PendingIntent.FLAG_NO_CREATE);
+        PendingIntent pendingIntent = PendingIntent.getBroadcast(context, station.hashCode(), alarmIntent, PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE);
         if (pendingIntent == null) {
             return;
         }
@@ -122,7 +122,7 @@ public class TideNotificationManagerImpl implements TideNotificationManager {
         Intent intent = new Intent(context, activityClass);
         TaskStackBuilder stackBuilder = TaskStackBuilder.create(context);
         stackBuilder.addNextIntent(intent);
-        return stackBuilder.getPendingIntent(REQUEST_CODE_PENDING_INTENT, PendingIntent.FLAG_CANCEL_CURRENT);
+        return stackBuilder.getPendingIntent(REQUEST_CODE_PENDING_INTENT, PendingIntent.FLAG_CANCEL_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
     private Uri soundUri(Context context, String name) {
